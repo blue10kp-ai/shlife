@@ -6984,7 +6984,7 @@
     const s_sup = sec("지원 기능 (관리자)", ["관리자 화면 ‘문자 문구 (팀 기본)’ 바로 위의 <b>지원 기능</b> 박스에 있는 <b>[고객 등록]</b>을 누르면 새 고객 등록 페이지가 새 탭으로 열립니다. 담당 FC·이름·연락처·유입경로(신규유입/DB유입)를 넣어 저장하며, 같은 연락처나 같은 신한라이프 고객번호가 이미 있으면 멈춥니다. 등록 직후에는 고객 목록이 새로 읽을 때까지 보이지 않을 수 있습니다."]);
     const s_sms = sec("문자 문구", ["설정 화면의 ‘문자 문구’ 카드는 접혀 있으니 제목을 눌러 펼칩니다. 세일즈 화면에서 [문자]를 누르면 이 문구가 채워진 문자 작성 화면이 열립니다. 내가 저장한 문구가 있으면 그것을 쓰고, 없으면 관리자가 정해 준 팀 기본 문구(관리자 화면의 ‘문자 문구 (팀 기본)’)가 미리 들어 있습니다. 고치거나 지우면 내 설정으로 저장됩니다. 지우면 문구 없이 작성 화면만 열립니다.", `쓸 수 있는 항목: <b>${SMS_VARS}</b> — {고객명}=계약자 이름, {FC명}=담당 FC 이름, {상품명}, {이관일}(예: 11월 9일, 따행 목록에서는 비어 있음)`, "문자는 작성 화면을 연 뒤 직접 '보내기'를 눌러야 발송되며, 앱에는 '시도'만 기록됩니다. 일부 폰·문자앱·카카오톡 안의 브라우저에서는 문구가 채워지지 않을 수 있고, 45자를 넘으면 장문 문자로 나가거나 잘릴 수 있습니다."]);
     const s_db = sec("밸류업DB 목록·보고서 (v570, 2026-11-24)", ["<b>이달목표 › DB</b>: 배분 건마다 한 줄 — 이름·성별/나이 / 연락처와 [전화][문자] / 유입회사·유입일·지역(v574) / 유입메모(SOL DB 메모, 있을 때만). 정렬은 최신 유입일시가 위, 같으면 이름 가나다순입니다(유입일시가 없는 줄은 아래에 배분일 최신순).", "<b>세일즈 › 보고서</b>에서 DB를 고르면 DB 표는 이름·성별/나이·연락처·유입회사·유입일·유입메모·지역 칸이고 가운데 정렬입니다(v573: 유입DB명 칸 없음, 유입메모는 왼쪽 정렬, 유입메모·지역은 잘리지 않고 칸 안에서 줄바꿈 — PDF는 넘치면 다음 쪽으로). <b>v575</b>: 보고서는 고른 단계마다 따로 만들고(신규 → 계약 → 완료 → 지옥 순), 제목에 단계를 붙입니다(예: 2026년 11월 밸류업DB 리스트 - 신규). PDF는 쪽마다 고르게 나누고 줄 높이를 늘려 아래쪽 빈 공간을 채웁니다. <b>PDF</b>는 A4 가로 한 쪽 폭, 쪽마다 12명, 맨 왼쪽에 손글씨 메모 칸과 성향·통화·미팅 칸이 있습니다. <b>엑셀</b>도 같은 칸 순서입니다.", "성별/나이는 주민번호 앞 7자리로 계산하고, 유입일은 회사 유입 날짜(FC 배분일과 다름)입니다.", "<b>DB 시트(v571)</b>: 밸류업DB는 배분 1건마다 'DB' 시트 한 줄(배분받은 FC 파일)에 있습니다. DB 시트에 줄이 있는 FC는 그 시트를 읽고, [보관으로]·[지옥으로]·[신규로]도 그 줄의 DB상태·완료일에 씁니다(이력에 DB 번호를 함께 적음). 아직 DB 시트가 없는 FC는 예전처럼 고객 시트 칸을 읽습니다.", "<b>진행FC 표시(v572)</b>: DB를 배분받은 FC와 계약진행을 맡은 FC가 다르면, 배분받은 FC의 DB 목록에만 나오고 그 줄 이름 옆에 <b>진행: FC이름</b>이 붙습니다. 진행하는 FC는 계약진행 목록에서 봅니다. DB 건수·3개월 자동완료는 배분받은 FC 기준으로 한 번만 셉니다."]);
-    const s_ct = sec("설정 > 다양한 기능 > 구글 주소록 (v658, 2026-11-29)", ["<b>로그인한 내 계정</b>의 구글 주소록을 앱 데이터에 맞춥니다. 이름은 이름 칸 하나에 앞에 #을 붙여 넣습니다: DB <b>#고객이름_DB2611</b>, 이관 <b>#고객이름_이관2611</b>(FC 배정월), 신규 <b>#고객이름_신규2611</b>(등록월). 라벨은 같은 연월(2611)입니다. 따행은 넣지 않습니다.", "계약으로 바뀌면 이름 앞 #을 빼고 <b>고객이름고객(광주)</b>(시·군만, 주소가 없으면 괄호 없음), 라벨은 <b>고객</b>으로 바뀝니다.", "넣는 정보: 이름 · 휴대전화 · 주소 · 메모 한 줄(유입 · 배정월 · 배정 FC · 담당). 같은 번호 연락처가 있으면 새로 만들지 않고 이름과 라벨만 규칙대로 바꿉니다(그 연락처는 나중에 지우지 않고 라벨만 뗍니다).", "지우기: 지옥은 달이 바뀌면, DB 보관 · 이관 완료 · 신규 보관은 3개월 뒤 주소록에서 지웁니다. 앱이 맡은 연락처만 지우고 고객 정보(앱 데이터)는 그대로입니다. 구글 주소록 삭제는 되돌릴 수 없습니다.", "김현성에게 배정된 DB는 최수진 주소록에 넣습니다(김현성 주소록에는 넣지 않음).", "<b>앱 열 때 자동으로 맞추기</b>를 켜면 앱을 열 때 바뀐 것만 맞추고 위에 한 줄로 알려 줍니다. <b>맞출 것 보기</b>로 할 일을 먼저 보고 골라서 맞출 수도 있습니다. 기록은 FC 폴더 _앱설정\\주소록맞춤.json(번호는 적지 않음)."]);
+    const s_ct = sec("설정 > 다양한 기능 > 구글 주소록 (v658, 2026-11-29)", ["<b>로그인한 내 계정</b>의 구글 주소록을 앱 데이터에 맞춥니다. 이름은 이름 칸 하나에 앞에 #을 붙여 넣습니다: DB <b>#고객이름_DB2611</b>, 이관 <b>#고객이름_이관2611</b>(FC 배정월), 신규 <b>#고객이름_신규2611</b>(등록월). 라벨은 연월(2611)과 유입(DB·이관·신규)을 함께 붙이고, 이관은 계약 라벨도 붙입니다(v661). 따행은 넣지 않습니다.", "계약으로 바뀌면 이름 앞 #을 빼고 <b>고객이름고객(광주)</b>(시·군만, 주소가 없으면 괄호 없음), 라벨은 <b>고객</b>·<b>계약</b>과 처음 유입(DB·이관·신규) 라벨이 붙습니다(v661).", "넣는 정보: 이름 · 휴대전화 · 주소 · 메모 한 줄(유입 · 배정월 · 배정 FC · 담당). 같은 번호 연락처가 있으면 새로 만들지 않고 이름과 라벨만 규칙대로 바꿉니다(그 연락처는 나중에 지우지 않고 라벨만 뗍니다).", "지우기: 지옥은 달이 바뀌면, DB 보관 · 이관 완료 · 신규 보관은 3개월 뒤 주소록에서 지웁니다. 앱이 맡은 연락처만 지우고 고객 정보(앱 데이터)는 그대로입니다. 구글 주소록 삭제는 되돌릴 수 없습니다.", "김현성에게 배정된 DB는 최수진 주소록에 넣습니다(김현성 주소록에는 넣지 않음).", "<b>앱 열 때 자동으로 맞추기</b>를 켜면 앱을 열 때 바뀐 것만 맞추고 위에 한 줄로 알려 줍니다. <b>맞출 것 보기</b>로 할 일을 먼저 보고 골라서 맞출 수도 있습니다. 기록은 FC 폴더 _앱설정\\주소록맞춤.json(번호는 적지 않음)."]);
     const s_ct0 = sec("(옛) 주소록 관리 (v568, 2026-11-24)", ["설정 맨 위 <b>다양한 기능</b> 상자에 앞으로 여러 기능 버튼이 모입니다. 첫 번째가 <b>주소록 관리</b>입니다.", "<b>주소록 넣기</b>: 이번 달 이관 고객을 <b>내 구글 주소록</b>(로그인한 계정)에 '202611이관' 같은 라벨과 '신한FC' 라벨을 붙여 넣습니다. 이름·휴대전화·주소·메모 한 줄(상품·보험료·담당)을 넣고, 휴대전화가 같은 연락처가 이미 있으면 새로 만들지 않고 라벨과 빈 칸만 채웁니다. 번호가 없는 고객은 넣지 않습니다.", "<b>주소록 정리</b>: 앱이 넣은 연락처(신한FC 라벨)만 보여 주고, 이달목표에서 빠진 고객을 먼저 골라 둡니다. 고른 것만 지우며, 구글 주소록에서 <b>영구 삭제</b>되어 되돌릴 수 없습니다(고객 정보는 그대로).", "처음 누를 때 구글 창에서 주소록 권한을 한 번 허용합니다(이 앱에서만, 1시간마다 다시 연결). 관리자가 구글 콘솔에서 People API를 켜 두어야 합니다."]);
     const s_ntf = sec("중요 알림 · 오전 6시 로그아웃 (v557, 2026-11-24)", ["<b>중요 알림</b>: 로그인한 뒤 그날 처음 앱을 열면, 오늘에 해당하는 알림이 한 창에 모두 나옵니다. 버튼은 <b>[확인]</b> 하나뿐이고, 누르면 알림에 정해 둔 페이지로 이동합니다(시스템 알림이 먼저, 그다음 목록 위쪽 알림). 한 번 확인한 알림은 다시 나오지 않습니다(요일 알림은 그날만).", "<b>연체·실효 알림(v564)</b>: 내 FC의 연체리스트(나온 지 7일 안)나 실효리스트(이번 달·지난달)가 새로 나오면 로그인 직후 알림이 뜨고, [확인]을 누르면 세일즈 › 보고서의 연체/실효 리스트로 바로 갑니다. 한 번 확인하면 다시 뜨지 않고, 다음에 앱을 열면 첫 화면(대시보드)부터 보입니다. 연체나 실효가 없으면 PDF 다운 버튼은 숨깁니다.", "<b>시스템 알림</b>: 내 FC에 새 이관 계약이나 새 밸류업DB가 생기면 자동으로 알립니다. 처음 한 번은 지금 목록을 기억만 하고, 그 뒤로 새로 생긴 건수를 알려 줍니다.", "<b>관리자 › 전체 알림</b>(관리자만): 알림 추가·수정·삭제, 알림마다 켜기·끄기, 시스템 알림 전체 켜기·끄기(기본 켬). 알림마다 날짜(시작~끝) 또는 요일, 대상(전체·FC별), 확인하면 이동할 페이지를 정합니다. 날짜 알림에는 확인한 사람 수가 나옵니다.", "<b>오전 6시 로그아웃</b>: 매일 오전 6시가 지나면 모든 앱(신한FC·말만해요 등 같은 로그인을 쓰는 앱)이 로그아웃되고, 다음 로그인 때 구글 계정 고르기 창이 한 번 나옵니다. 구글 비밀번호를 다시 넣게 하지는 못하며, 폰 시계를 기준으로 합니다."]);
     const s_login = sec("로그인 (공통 로그인)", ["<b>로그인 승인/거부(v513)</b>: 신한FC 로그인은 관리자 화면 FC 사용 설정의 계정 카드 오른쪽 <b>[승인]/[거부]</b> 토글로만 정합니다(이메일·사번이 있다고 저절로 들어가지 않음). 거부인 계정으로 로그인하면 로그인 화면에 ‘아직 신한FC 로그인이 승인되지 않았습니다’가 뜨고 [다른 계정으로 로그인]이 보입니다. 승인으로 켜면 그 계정의 FC 폴더(본인 FC와 체크한 FC)와 설정 폴더를 Google Drive로 공유합니다. 거부로 끌 때는 공유도 해제할지 묻습니다 — 공유를 남기면 앱은 막혀도 드라이브에서 파일을 직접 열 수 있습니다. 이메일이 아직 없는 사람은 조직도에서 이메일을 먼저 넣어야 승인할 수 있습니다.", "<b>새 팀원</b>: 팀관리 > 후보자정보에서 [전환]하면 팀원정보에 옮겨지고, FC 사용 목록에 ‘이메일 미등록’으로 올라가며 로그인은 거부로 시작합니다. 팀원정보에 등록되어 데이터가 있는 FC는 계정이 없어도 관리자 화면(이달목표 사용자 선택·고객 FC 선택)에서 볼 수 있습니다.", "한 번 로그인하면 같은 브라우저(크롬·사파리 등)에서 다른 내 앱(차차차·항상일상·말만해요·메뉴메이커)도 다시 로그인하지 않고 바로 열립니다. 로그인은 약 1시간 유지되고, 끊기면 아무 앱에서 [다시 연결]을 한 번 누르면 나머지도 이어집니다.", "다른 앱에서만 로그인했고 이 앱에 필요한 권한이 모자라면 버튼이 ‘구글 연결 (권한 추가)’로 바뀝니다. 한 번 눌러 허용하세요.", "<b>로그아웃은 모든 앱에서</b> 함께 됩니다(오른쪽 위 전원 버튼). 아이폰은 홈 화면에 추가한 앱마다 저장 공간이 따로라 서로 나눠 쓰지 못합니다."]);
@@ -13063,7 +13063,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   const AB_ORIG = "신한FC원래연락처", AB_FILE = "주소록맞춤.json", AB_SINCE = "202611", AB_DB_TO = { "김현성": "최수진" };
   const AB_METRO = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "제주"];
   const AB = { fc: "", data: null, people: [], groups: [], plan: null, acts: [], sel: new Set(), busy: "", msg: "", file: null, dir: null, showAll: false, err: "" };
-  const abIsAppLabel = (l) => /^\d{4}$/.test(l) || l === "고객" || /^\d{6}(이관|DB|따행|진행)$/.test(l);
+  const abIsAppLabel = (l) => /^\d{4}$/.test(l) || l === "고객" || AB_KIND_LABELS.includes(l) || /^\d{6}(이관|DB|따행|진행)$/.test(l);
+  const AB_KIND_LABELS = ["DB", "이관", "신규", "계약"]; // v661: 유입 라벨 + 계약
   const abPeopleName = (p) => (((p.names || [])[0] || {}).displayName || ((p.names || [])[0] || {}).unstructuredName || "");
   const abGroupName = (rn) => (AB.groups.find((g) => g.resourceName === rn) || {}).name || "";
   const abLabels = (p) => (p.memberships || []).map((m) => m.contactGroupMembership && m.contactGroupMembership.contactGroupResourceName).filter(Boolean);
@@ -13126,8 +13127,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const phone = firstPhone(e.phone || fieldOf(e, "연락처")), addr = cleanAddr(fieldOf(e, "주소"));
       const ctr = s.st === "ctr" || ((s.st === "on" || s.kind === "신규") && direct(id));
       const it = { id, kind: s.kind, phone, addr, since: s.since, st: ctr ? "on" : s.st === "ctr" ? "on" : s.st, day: s.day };
-      if (ctr) { const rg = abRegion(addr); it.kind = "고객"; it.name = `${nm}고객${rg ? "(" + rg + ")" : ""}`; /* v660(사용자 "고객으로 변경되면 앞에 #도 제거해"): #은 DB·이관·신규에만 */ it.label = "고객"; it.note = `신한FC · 계약 · 담당 ${fc}`; }
-      else { it.name = `#${nm}_${s.kind}${s.ym4 || ymN.slice(2)}`; it.label = s.ym4 || ymN.slice(2); it.note = s.note; }
+      if (ctr) { const rg = abRegion(addr); it.kind = "고객"; it.name = `${nm}고객${rg ? "(" + rg + ")" : ""}`; /* v660(사용자 "고객으로 변경되면 앞에 #도 제거해"): #은 DB·이관·신규에만 */ it.label = "고객"; it.labels = ["고객", "계약", s.kind]; it.note = `신한FC · 계약 · ${s.kind} · 담당 ${fc}`; }
+      else { it.name = `#${nm}_${s.kind}${s.ym4 || ymN.slice(2)}`; it.label = s.ym4 || ymN.slice(2); it.labels = [it.label, s.kind, ...(s.kind === "이관" ? ["계약"] : [])]; it.note = s.note; } // v661(사용자 "유입이 밸류업DB면 DB, 이관이면 이관, 신규면 신규 라벨 … 년월 라벨도 같이 … 이관은 계약 라벨도")
       if (it.st !== "on") it.due = abDue(it.st, it.day);
       plan.push(it);
     });
@@ -13148,7 +13149,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
           if (!d) return acts.push({ act: "skip", it, why: "번호 없음" });
           return acts.push({ act: "add", it });
         }
-        const labs = abLabels(p).map(abGroupName), wantLab = labs.includes(it.label) && labs.filter(abIsAppLabel).length === 1;
+        const labs = abLabels(p).map(abGroupName), wl = it.labels || [it.label], wantLab = wl.every((l) => labs.includes(l)) && labs.filter(abIsAppLabel).length === wl.length;
         const sameName = abPeopleName(p) === it.name && !(((p.names || [])[0] || {}).familyName);
         if (!sameName || !wantLab || !abCustId(p)) acts.push({ act: "upd", it, p, from: abPeopleName(p), adopt: !abCustId(p) });
         return;
@@ -13160,7 +13161,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     return { acts, soon };
   }
   const AB_ACT = { add: "넣음", upd: "바꿈", del: "지움", strip: "라벨 뗌", skip: "빠짐" };
-  const abWhy = (a) => a.act === "upd" ? (a.from && a.from !== a.it.name ? `${a.from} → ${a.it.name}` : `${a.it.name} · 라벨 ${a.it.label}`) : a.act === "del" || a.act === "strip" ? `${a.it.name} · ${a.it.st === "hell" ? "지옥" : "보관 3개월"}` : a.act === "skip" ? `${a.it.name} · ${a.why}` : `${a.it.name} → ${a.it.label}`;
+  const abWhy = (a) => a.act === "upd" ? (a.from && a.from !== a.it.name ? `${a.from} → ${a.it.name}` : `${a.it.name} · 라벨 ${(a.it.labels || [a.it.label]).join("·")}`) : a.act === "del" || a.act === "strip" ? `${a.it.name} · ${a.it.st === "hell" ? "지옥" : "보관 3개월"}` : a.act === "skip" ? `${a.it.name} · ${a.why}` : `${a.it.name} → ${(a.it.labels || [a.it.label]).join("·")}`;
   async function abLoadPeople() {
     let people = [], pt = "";
     do { const d = await ctApi("people/me/connections?pageSize=1000&personFields=names,phoneNumbers,memberships,externalIds,biographies,addresses" + (pt ? "&pageToken=" + encodeURIComponent(pt) : "")); people = people.concat(d.connections || []); pt = d.nextPageToken || ""; } while (pt);
@@ -13178,13 +13179,13 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const a = list[k], it = a.it; AB.busy = `맞추는 중 ${k + 1}/${list.length}`; if (!quiet && AB.onBusy) AB.onBusy();
       try {
         if (a.act === "add") {
-          const g = await abGroup(it.label);
-          await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr ? { addresses: [{ formattedValue: it.addr, type: "home" }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], memberships: [{ contactGroupMembership: { contactGroupResourceName: g } }] } });
+          const gs = []; for (const l of it.labels || [it.label]) gs.push(await abGroup(l));
+          await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr ? { addresses: [{ formattedValue: it.addr, type: "home" }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], memberships: gs.map((x) => ({ contactGroupMembership: { contactGroupResourceName: x } })) } });
         } else if (a.act === "upd") {
-          const p = a.p, g = await abGroup(it.label), cur = abLabels(p);
-          const off = cur.filter((rn) => rn !== g && abIsAppLabel(abGroupName(rn)) && !(abGroupName(rn) === "고객" && (a.adopt || abIsOrig(p)))); // v659(사용자 "같이 씀"): '고객' 라벨은 원래 있던 라벨과 같이 씀 → 원래 연락처의 '고객'은 떼지 않음
+          const p = a.p, gs = []; for (const l of it.labels || [it.label]) gs.push(await abGroup(l)); const cur = abLabels(p);
+          const off = cur.filter((rn) => !gs.includes(rn) && abIsAppLabel(abGroupName(rn)) && !(abGroupName(rn) === "고객" && (a.adopt || abIsOrig(p)))); // v659(사용자 "같이 씀"): '고객' 라벨은 원래 있던 라벨과 같이 씀 → 원래 연락처의 '고객'은 떼지 않음
           for (const rn of off) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [p.resourceName] } });
-          if (!cur.includes(g)) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [p.resourceName] } });
+          for (const g of gs) if (!cur.includes(g)) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [p.resourceName] } });
           const fresh = await ctApi(p.resourceName + "?personFields=names,externalIds,biographies,addresses"); // 라벨을 바꾸면 etag가 바뀜
           const upd = { etag: fresh.etag, names: [{ givenName: it.name }] }, fields = ["names"];
           const ext = fresh.externalIds || [];
