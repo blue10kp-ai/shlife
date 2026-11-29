@@ -13182,7 +13182,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
           await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr ? { addresses: [{ formattedValue: it.addr, type: "home" }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], memberships: [{ contactGroupMembership: { contactGroupResourceName: g } }] } });
         } else if (a.act === "upd") {
           const p = a.p, g = await abGroup(it.label), cur = abLabels(p);
-          const off = cur.filter((rn) => rn !== g && abIsAppLabel(abGroupName(rn)));
+          const off = cur.filter((rn) => rn !== g && abIsAppLabel(abGroupName(rn)) && !(abGroupName(rn) === "고객" && (a.adopt || abIsOrig(p)))); // v659(사용자 "같이 씀"): '고객' 라벨은 원래 있던 라벨과 같이 씀 → 원래 연락처의 '고객'은 떼지 않음
           for (const rn of off) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [p.resourceName] } });
           if (!cur.includes(g)) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [p.resourceName] } });
           const fresh = await ctApi(p.resourceName + "?personFields=names,externalIds,biographies,addresses"); // 라벨을 바꾸면 etag가 바뀜
@@ -13196,7 +13196,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         } else if (a.act === "del") {
           await ctApi(a.p.resourceName + ":deleteContact", { method: "DELETE" });
         } else if (a.act === "strip") { // 원래 있던 연락처: 앱 라벨과 고객ID만 뗌(이름은 그대로)
-          for (const rn of abLabels(a.p).filter((x) => abIsAppLabel(abGroupName(x)))) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [a.p.resourceName] } });
+          for (const rn of abLabels(a.p).filter((x) => abIsAppLabel(abGroupName(x)) && abGroupName(x) !== "고객")) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [a.p.resourceName] } });
           const fresh = await ctApi(a.p.resourceName + "?personFields=externalIds");
           await ctApi(a.p.resourceName + ":updateContact?updatePersonFields=externalIds", { method: "PATCH", body: { etag: fresh.etag, externalIds: (fresh.externalIds || []).filter((x) => x.type !== CT_IDT && x.type !== AB_ORIG) } });
         }
