@@ -2408,3 +2408,33 @@ html.mode-newbie #pageSearch .nb-join { order: -1; }
 .cust-tel.cw-on { justify-content: flex-end; gap: 12px; }
 .cust-tel.cw-on .cw-btn { margin-right: auto; }
 .cust-tel.cw-on .acts { margin-left: 0; }
+
+/* v658 구글 주소록 */
+.ab-wrap .hint { margin: 4px 0 8px; }
+.ab-st { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t2); margin: 4px 0 10px; }
+.ab-st .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f8f5b; flex: 0 0 8px; }
+.ab-st .dot.off { background: #b4443a; }
+.ab-st .m { margin-left: auto; font-size: 12px; color: var(--t3); }
+.ab-labs { display: flex; gap: 6px; margin: 0 0 4px; }
+.ab-lb { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.ab-lb .n { font-size: 12px; color: var(--t3); }
+.ab-lb .c { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ab-row { display: flex; align-items: center; justify-content: space-between; min-height: 36px; border-top: 1px solid var(--line); font-size: 13px; gap: 8px; }
+.ab-row .k { color: var(--t2); }
+.ab-row .v { color: var(--t3); font-size: 12px; }
+.ab-sw { width: 20px; height: 20px; }
+.ab-sub { font-size: 12px; color: var(--t3); margin: 12px 0 4px; }
+.ab-lg { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; border-top: 1px solid var(--line); }
+.ab-lg.off { opacity: .55; }
+.ab-lg .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ab-lg .w { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ab-tg { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--t2); min-width: 28px; text-align: center; flex: 0 0 auto; }
+.ab-tg.add { color: #2f8f5b; border-color: color-mix(in srgb, #2f8f5b 40%, transparent); }
+.ab-tg.mv { color: #2b5aa6; border-color: color-mix(in srgb, #2b5aa6 40%, transparent); }
+.ab-tg.del { color: #b4443a; border-color: color-mix(in srgb, #b4443a 40%, transparent); }
+.ab-plan { max-height: 50vh; overflow-y: auto; }
+.ab-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.ab-foot p { flex: 1; margin: 0; font-size: 12px; color: var(--t3); }
+.ab-foot .btn-pri { height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--t1); color: var(--bg); font: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; }
+.ab-foot .btn-pri:disabled { opacity: .45; }
+.ab-foot .btn-sec { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--t1); font: inherit; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }

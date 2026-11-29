@@ -6984,7 +6984,8 @@
     const s_sup = sec("지원 기능 (관리자)", ["관리자 화면 ‘문자 문구 (팀 기본)’ 바로 위의 <b>지원 기능</b> 박스에 있는 <b>[고객 등록]</b>을 누르면 새 고객 등록 페이지가 새 탭으로 열립니다. 담당 FC·이름·연락처·유입경로(신규유입/DB유입)를 넣어 저장하며, 같은 연락처나 같은 신한라이프 고객번호가 이미 있으면 멈춥니다. 등록 직후에는 고객 목록이 새로 읽을 때까지 보이지 않을 수 있습니다."]);
     const s_sms = sec("문자 문구", ["설정 화면의 ‘문자 문구’ 카드는 접혀 있으니 제목을 눌러 펼칩니다. 세일즈 화면에서 [문자]를 누르면 이 문구가 채워진 문자 작성 화면이 열립니다. 내가 저장한 문구가 있으면 그것을 쓰고, 없으면 관리자가 정해 준 팀 기본 문구(관리자 화면의 ‘문자 문구 (팀 기본)’)가 미리 들어 있습니다. 고치거나 지우면 내 설정으로 저장됩니다. 지우면 문구 없이 작성 화면만 열립니다.", `쓸 수 있는 항목: <b>${SMS_VARS}</b> — {고객명}=계약자 이름, {FC명}=담당 FC 이름, {상품명}, {이관일}(예: 11월 9일, 따행 목록에서는 비어 있음)`, "문자는 작성 화면을 연 뒤 직접 '보내기'를 눌러야 발송되며, 앱에는 '시도'만 기록됩니다. 일부 폰·문자앱·카카오톡 안의 브라우저에서는 문구가 채워지지 않을 수 있고, 45자를 넘으면 장문 문자로 나가거나 잘릴 수 있습니다."]);
     const s_db = sec("밸류업DB 목록·보고서 (v570, 2026-11-24)", ["<b>이달목표 › DB</b>: 배분 건마다 한 줄 — 이름·성별/나이 / 연락처와 [전화][문자] / 유입회사·유입일·지역(v574) / 유입메모(SOL DB 메모, 있을 때만). 정렬은 최신 유입일시가 위, 같으면 이름 가나다순입니다(유입일시가 없는 줄은 아래에 배분일 최신순).", "<b>세일즈 › 보고서</b>에서 DB를 고르면 DB 표는 이름·성별/나이·연락처·유입회사·유입일·유입메모·지역 칸이고 가운데 정렬입니다(v573: 유입DB명 칸 없음, 유입메모는 왼쪽 정렬, 유입메모·지역은 잘리지 않고 칸 안에서 줄바꿈 — PDF는 넘치면 다음 쪽으로). <b>v575</b>: 보고서는 고른 단계마다 따로 만들고(신규 → 계약 → 완료 → 지옥 순), 제목에 단계를 붙입니다(예: 2026년 11월 밸류업DB 리스트 - 신규). PDF는 쪽마다 고르게 나누고 줄 높이를 늘려 아래쪽 빈 공간을 채웁니다. <b>PDF</b>는 A4 가로 한 쪽 폭, 쪽마다 12명, 맨 왼쪽에 손글씨 메모 칸과 성향·통화·미팅 칸이 있습니다. <b>엑셀</b>도 같은 칸 순서입니다.", "성별/나이는 주민번호 앞 7자리로 계산하고, 유입일은 회사 유입 날짜(FC 배분일과 다름)입니다.", "<b>DB 시트(v571)</b>: 밸류업DB는 배분 1건마다 'DB' 시트 한 줄(배분받은 FC 파일)에 있습니다. DB 시트에 줄이 있는 FC는 그 시트를 읽고, [보관으로]·[지옥으로]·[신규로]도 그 줄의 DB상태·완료일에 씁니다(이력에 DB 번호를 함께 적음). 아직 DB 시트가 없는 FC는 예전처럼 고객 시트 칸을 읽습니다.", "<b>진행FC 표시(v572)</b>: DB를 배분받은 FC와 계약진행을 맡은 FC가 다르면, 배분받은 FC의 DB 목록에만 나오고 그 줄 이름 옆에 <b>진행: FC이름</b>이 붙습니다. 진행하는 FC는 계약진행 목록에서 봅니다. DB 건수·3개월 자동완료는 배분받은 FC 기준으로 한 번만 셉니다."]);
-    const s_ct = sec("설정 > 다양한 기능 > 주소록 관리 (v568, 2026-11-24)", ["설정 맨 위 <b>다양한 기능</b> 상자에 앞으로 여러 기능 버튼이 모입니다. 첫 번째가 <b>주소록 관리</b>입니다.", "<b>주소록 넣기</b>: 이번 달 이관 고객을 <b>내 구글 주소록</b>(로그인한 계정)에 '202611이관' 같은 라벨과 '신한FC' 라벨을 붙여 넣습니다. 이름·휴대전화·주소·메모 한 줄(상품·보험료·담당)을 넣고, 휴대전화가 같은 연락처가 이미 있으면 새로 만들지 않고 라벨과 빈 칸만 채웁니다. 번호가 없는 고객은 넣지 않습니다.", "<b>주소록 정리</b>: 앱이 넣은 연락처(신한FC 라벨)만 보여 주고, 이달목표에서 빠진 고객을 먼저 골라 둡니다. 고른 것만 지우며, 구글 주소록에서 <b>영구 삭제</b>되어 되돌릴 수 없습니다(고객 정보는 그대로).", "처음 누를 때 구글 창에서 주소록 권한을 한 번 허용합니다(이 앱에서만, 1시간마다 다시 연결). 관리자가 구글 콘솔에서 People API를 켜 두어야 합니다."]);
+    const s_ct = sec("설정 > 다양한 기능 > 구글 주소록 (v658, 2026-11-29)", ["<b>로그인한 내 계정</b>의 구글 주소록을 앱 데이터에 맞춥니다. 이름은 이름 칸 하나에 앞에 #을 붙여 넣습니다: DB <b>#고객이름_DB2611</b>, 이관 <b>#고객이름_이관2611</b>(FC 배정월), 신규 <b>#고객이름_신규2611</b>(등록월). 라벨은 같은 연월(2611)입니다. 따행은 넣지 않습니다.", "계약으로 바뀌면 이름이 <b>#고객이름고객(광주)</b>(시·군만, 주소가 없으면 괄호 없음), 라벨은 <b>고객</b>으로 바뀝니다.", "넣는 정보: 이름 · 휴대전화 · 주소 · 메모 한 줄(유입 · 배정월 · 배정 FC · 담당). 같은 번호 연락처가 있으면 새로 만들지 않고 이름과 라벨만 규칙대로 바꿉니다(그 연락처는 나중에 지우지 않고 라벨만 뗍니다).", "지우기: 지옥은 달이 바뀌면, DB 보관 · 이관 완료 · 신규 보관은 3개월 뒤 주소록에서 지웁니다. 앱이 맡은 연락처만 지우고 고객 정보(앱 데이터)는 그대로입니다. 구글 주소록 삭제는 되돌릴 수 없습니다.", "김현성에게 배정된 DB는 최수진 주소록에 넣습니다(김현성 주소록에는 넣지 않음).", "<b>앱 열 때 자동으로 맞추기</b>를 켜면 앱을 열 때 바뀐 것만 맞추고 위에 한 줄로 알려 줍니다. <b>맞출 것 보기</b>로 할 일을 먼저 보고 골라서 맞출 수도 있습니다. 기록은 FC 폴더 _앱설정\\주소록맞춤.json(번호는 적지 않음)."]);
+    const s_ct0 = sec("(옛) 주소록 관리 (v568, 2026-11-24)", ["설정 맨 위 <b>다양한 기능</b> 상자에 앞으로 여러 기능 버튼이 모입니다. 첫 번째가 <b>주소록 관리</b>입니다.", "<b>주소록 넣기</b>: 이번 달 이관 고객을 <b>내 구글 주소록</b>(로그인한 계정)에 '202611이관' 같은 라벨과 '신한FC' 라벨을 붙여 넣습니다. 이름·휴대전화·주소·메모 한 줄(상품·보험료·담당)을 넣고, 휴대전화가 같은 연락처가 이미 있으면 새로 만들지 않고 라벨과 빈 칸만 채웁니다. 번호가 없는 고객은 넣지 않습니다.", "<b>주소록 정리</b>: 앱이 넣은 연락처(신한FC 라벨)만 보여 주고, 이달목표에서 빠진 고객을 먼저 골라 둡니다. 고른 것만 지우며, 구글 주소록에서 <b>영구 삭제</b>되어 되돌릴 수 없습니다(고객 정보는 그대로).", "처음 누를 때 구글 창에서 주소록 권한을 한 번 허용합니다(이 앱에서만, 1시간마다 다시 연결). 관리자가 구글 콘솔에서 People API를 켜 두어야 합니다."]);
     const s_ntf = sec("중요 알림 · 오전 6시 로그아웃 (v557, 2026-11-24)", ["<b>중요 알림</b>: 로그인한 뒤 그날 처음 앱을 열면, 오늘에 해당하는 알림이 한 창에 모두 나옵니다. 버튼은 <b>[확인]</b> 하나뿐이고, 누르면 알림에 정해 둔 페이지로 이동합니다(시스템 알림이 먼저, 그다음 목록 위쪽 알림). 한 번 확인한 알림은 다시 나오지 않습니다(요일 알림은 그날만).", "<b>연체·실효 알림(v564)</b>: 내 FC의 연체리스트(나온 지 7일 안)나 실효리스트(이번 달·지난달)가 새로 나오면 로그인 직후 알림이 뜨고, [확인]을 누르면 세일즈 › 보고서의 연체/실효 리스트로 바로 갑니다. 한 번 확인하면 다시 뜨지 않고, 다음에 앱을 열면 첫 화면(대시보드)부터 보입니다. 연체나 실효가 없으면 PDF 다운 버튼은 숨깁니다.", "<b>시스템 알림</b>: 내 FC에 새 이관 계약이나 새 밸류업DB가 생기면 자동으로 알립니다. 처음 한 번은 지금 목록을 기억만 하고, 그 뒤로 새로 생긴 건수를 알려 줍니다.", "<b>관리자 › 전체 알림</b>(관리자만): 알림 추가·수정·삭제, 알림마다 켜기·끄기, 시스템 알림 전체 켜기·끄기(기본 켬). 알림마다 날짜(시작~끝) 또는 요일, 대상(전체·FC별), 확인하면 이동할 페이지를 정합니다. 날짜 알림에는 확인한 사람 수가 나옵니다.", "<b>오전 6시 로그아웃</b>: 매일 오전 6시가 지나면 모든 앱(신한FC·말만해요 등 같은 로그인을 쓰는 앱)이 로그아웃되고, 다음 로그인 때 구글 계정 고르기 창이 한 번 나옵니다. 구글 비밀번호를 다시 넣게 하지는 못하며, 폰 시계를 기준으로 합니다."]);
     const s_login = sec("로그인 (공통 로그인)", ["<b>로그인 승인/거부(v513)</b>: 신한FC 로그인은 관리자 화면 FC 사용 설정의 계정 카드 오른쪽 <b>[승인]/[거부]</b> 토글로만 정합니다(이메일·사번이 있다고 저절로 들어가지 않음). 거부인 계정으로 로그인하면 로그인 화면에 ‘아직 신한FC 로그인이 승인되지 않았습니다’가 뜨고 [다른 계정으로 로그인]이 보입니다. 승인으로 켜면 그 계정의 FC 폴더(본인 FC와 체크한 FC)와 설정 폴더를 Google Drive로 공유합니다. 거부로 끌 때는 공유도 해제할지 묻습니다 — 공유를 남기면 앱은 막혀도 드라이브에서 파일을 직접 열 수 있습니다. 이메일이 아직 없는 사람은 조직도에서 이메일을 먼저 넣어야 승인할 수 있습니다.", "<b>새 팀원</b>: 팀관리 > 후보자정보에서 [전환]하면 팀원정보에 옮겨지고, FC 사용 목록에 ‘이메일 미등록’으로 올라가며 로그인은 거부로 시작합니다. 팀원정보에 등록되어 데이터가 있는 FC는 계정이 없어도 관리자 화면(이달목표 사용자 선택·고객 FC 선택)에서 볼 수 있습니다.", "한 번 로그인하면 같은 브라우저(크롬·사파리 등)에서 다른 내 앱(차차차·항상일상·말만해요·메뉴메이커)도 다시 로그인하지 않고 바로 열립니다. 로그인은 약 1시간 유지되고, 끊기면 아무 앱에서 [다시 연결]을 한 번 누르면 나머지도 이어집니다.", "다른 앱에서만 로그인했고 이 앱에 필요한 권한이 모자라면 버튼이 ‘구글 연결 (권한 추가)’로 바뀝니다. 한 번 눌러 허용하세요.", "<b>로그아웃은 모든 앱에서</b> 함께 됩니다(오른쪽 위 전원 버튼). 아이폰은 홈 화면에 추가한 앱마다 저장 공간이 따로라 서로 나눠 쓰지 못합니다."]);
     const s_go = sec("말만해요 연결", ["말만해요에서 “김현성 고객 검색해줘”처럼 말하면 말만해요 화면 안에 이 앱의 고객 검색 목록이 나타납니다. 한 명만 나와도 목록이 먼저 보이고, 고객을 누르면 그 안에서 고객 정보가 열립니다. 이때는 앱 전체가 아니라 그 페이지만 보입니다(위쪽 바·아래 메뉴 없음). 목록→고객 정보, 정보·계약·분석·상담 탭 이동은 그대로이고, 뒤로가기는 말만해요의 왼쪽 위 버튼이 한 단계씩 되돌립니다.", "말만해요의 [앱으로 열기]를 누르면 보던 바로 그 화면(검색 목록 또는 그 고객 정보)으로 신한FC m이 전체 화면으로 열립니다. 말만해요 안에서는 로그아웃 버튼이 없고(로그아웃은 말만해요에서), 로그인이 풀렸으면 ‘말만해요에서 다시 로그인’ 안내가 나옵니다.", "“오늘 일정 보여줘”처럼 일정을 물으면 일정 화면(하루 보기)만 말만해요 안에 나타납니다. 날짜 이동·추가 버튼은 그대로 쓰고, [앱으로 열기]를 누르면 보던 날짜로 열립니다.", "검색한 이름은 주소의 # 뒤에만 실려 서버로 전송되지 않습니다."]);
@@ -7202,6 +7203,7 @@
   const GTOKEN_V = GD ? 3 : 2;
   const GSCOPE = "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events" +
     " https://www.googleapis.com/auth/tasks" + // v221: 구글 할 일 권한도 로그인 때 한 번에 받음
+    " https://www.googleapis.com/auth/contacts" + // v658: 주소록 업데이트(앱을 열 때 자동으로 맞추려면 로그인 출입증에 있어야 함). 필수 권한(GNEED)은 아님
     (GD ? " https://www.googleapis.com/auth/drive openid email" : "");
   // ---- 공통 로그인: 모든 앱이 localStorage `blue10kp.gauth` {v,token,exp,scopes,email}를 같이 씀 (app\_공통\공통로그인.md) ----
   const GAUTH_KEY = "blue10kp.gauth";
@@ -13021,9 +13023,12 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   //   로그인한 사람 본인 구글 주소록(People API)에 이달이관 고객을 'YYYYMM이관' 라벨로 넣고(번호가 같은 연락처는 라벨·빈 칸만), 앱이 넣은 연락처('신한FC' 라벨) 중 고른 것만 지움.
   //   권한(contacts)은 [주소록 관리]에서 처음 넣기·정리할 때만 따로 요청, 출입증은 이 앱 전용 키(shlife.gcontacts). 연락처 값은 화면(메모리)과 구글에만 둠. 안: 작업데이터\20261124 - 주소록 연동 안.md
   const CT_SCOPE = "https://www.googleapis.com/auth/contacts", CT_KEY = "shlife.gcontacts", CT_API = "https://people.googleapis.com/v1/", CT_APP = "신한FC", CT_IDT = "신한FC고객ID";
-  const featCardHtml = () => `<div class="card feat-card"><h3 class="sec-title">다양한 기능</h3><div class="feat-btns"><button type="button" class="secondary" data-feat="contacts">주소록 관리</button></div></div>`;
+  const featCardHtml = () => `<div class="card feat-card"><h3 class="sec-title">다양한 기능</h3><div class="feat-btns"><button type="button" class="secondary" data-feat="contacts">구글 주소록</button></div></div>`;
   document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-feat]"); if (b && b.dataset.feat === "contacts") openContacts(); });
-  function ctStored() { try { const t = JSON.parse(localStorage.getItem(CT_KEY) || "null"); if (t && t.exp > Date.now() + 60000) return t.token; } catch (e) { /* 무시 */ } return ""; }
+  function ctStored() {
+    const a = readGAuth(); if (a && a.exp > Date.now() + 60000 && (a.scopes || []).some((x) => String(x) === CT_SCOPE)) return a.token; // v658: 로그인 때 받은 주소록 권한
+    try { const t = JSON.parse(localStorage.getItem(CT_KEY) || "null"); if (t && t.exp > Date.now() + 60000) return t.token; } catch (e) { /* 무시 */ } return "";
+  }
   function ctRequest() {
     return new Promise((resolve, reject) => {
       const g = window.google && window.google.accounts && window.google.accounts.oauth2;
@@ -13051,144 +13056,257 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     return res.status === 204 ? {} : res.json();
   }
   const ctDigits = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("82")) d = "0" + d.slice(2); return d; };
-  const CT = { kind: "transfer", fc: "", ym: "", rows: [], people: [], groups: [], mode: "", sel: new Set(), busy: false, msg: "" };
-  async function ctLoadAll() { // 내 주소록 전체(번호·라벨·고객ID·메모·주소)와 라벨 목록
+  // ---------- v658(2026-11-29 사용자 "이대로 코딩"): 주소록 업데이트 — 확정 계획 `_인수인계\20261129 - 주소록 업데이트 계획(리더).md`, 설계 `작업데이터\20261129 - 주소록 업데이트 설계.md` ----------
+  //   로그인한 FC 본인 구글 주소록을 앱 데이터에 맞춤. 이름 칸 하나(#고객이름_DB2611 / _이관2611 / _신규2611 → 계약되면 #고객이름고객(광주)), 라벨 YYMM / '고객'. 따행은 넣지 않음.
+  //   지우기: 지옥 = 달이 바뀌면, 보관·완료 = 3개월 뒤. 앱이 맡은 연락처(externalIds 신한FC고객ID)만. 원래 있던 연락처(같은 번호)는 지우지 않고 라벨만 뗌. 앱 데이터는 건드리지 않음.
+  //   김현성에게 배정된 DB = 최수진 주소록(김현성 주소록에는 안 넣음). 맞추는 때 = FC가 자기 계정으로 앱을 열 때(자동 켬일 때) + [맞출 것 보기].
+  const AB_ORIG = "신한FC원래연락처", AB_FILE = "주소록맞춤.json", AB_SINCE = "202611", AB_DB_TO = { "김현성": "최수진" };
+  const AB_METRO = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "제주"];
+  const AB = { fc: "", data: null, people: [], groups: [], plan: null, acts: [], sel: new Set(), busy: "", msg: "", file: null, dir: null, showAll: false, err: "" };
+  const abIsAppLabel = (l) => /^\d{4}$/.test(l) || l === "고객" || /^\d{6}(이관|DB|따행|진행)$/.test(l);
+  const abPeopleName = (p) => (((p.names || [])[0] || {}).displayName || ((p.names || [])[0] || {}).unstructuredName || "");
+  const abGroupName = (rn) => (AB.groups.find((g) => g.resourceName === rn) || {}).name || "";
+  const abLabels = (p) => (p.memberships || []).map((m) => m.contactGroupMembership && m.contactGroupMembership.contactGroupResourceName).filter(Boolean);
+  const abCustId = (p) => ((p.externalIds || []).find((x) => x.type === CT_IDT) || {}).value || "";
+  const abIsOrig = (p) => (p.externalIds || []).some((x) => x.type === AB_ORIG);
+  function abRegion(addr) { // 시·군 이름 하나: '광주 광산구' → 광주, '전남 화순군' → 화순
+    const t = String(oldRegion(cleanAddr(addr || "")) || "").split(/\s+/).filter(Boolean);
+    if (!t.length) return "";
+    if (AB_METRO.includes(t[0])) return t[0];
+    const s = t[1] || ""; if (!/(시|군)$/.test(s)) return "";
+    return s.length > 2 ? s.replace(/(시|군)$/, "") : s;
+  }
+  const abYm4 = (d) => { const k = dateKey(d); return k ? k.slice(2, 6) : ""; };
+  function abAddMonths(day, n) { const k = dateKey(day); if (!k) return ""; const d = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1 + n, +k.slice(6, 8) || 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+  function abDue(st, day) { // 지울 날(YYYY-MM-DD). 지옥 = 다음 달 1일, 보관·완료 = 3개월 뒤
+    if (st === "hell") { const k = dateKey(day) || dateKey(todayStr()); const d = new Date(+k.slice(0, 4), +k.slice(4, 6), 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`; }
+    return abAddMonths(day || todayStr(), 3);
+  }
+  // 이 FC 주소록에 있어야 할 고객: custId → { name, label, phone, addr, note, st: on|arch|hell, day, kind }
+  function abPlan(data, fc) {
+    const out = new Map(), ymN = ymNow();
+    const custOf = (id) => { const ents = data.custById.get(id) || []; return ents.find((e) => e.fc === primaryFc(ents) && e.sheet === CUST_SHEET) || ents.find((e) => e.sheet === CUST_SHEET) || ents[0] || null; };
+    const direct = (id) => data.contracts.some((c) => c.type !== "이관" && String(c.row["계약자ID"] || "").trim() === id && !DEAD_STATUS.includes(c.row["계약상태"] || c.row["상태"] || ""));
+    const put = (id, src) => { // 고객마다 하나: 진행 중(on)이 있으면 on, 아니면 지울 날이 가장 늦은 것
+      if (!id) return; const cur = out.get(id);
+      if (!cur) return out.set(id, src);
+      if (cur.st === "on" && src.st !== "on") return;
+      if (src.st === "on" && cur.st !== "on") return out.set(id, src);
+      if (src.st === "on") { if (dateKey(src.day) > dateKey(cur.day)) out.set(id, src); return; }
+      if (abDue(src.st, src.day) > abDue(cur.st, cur.day)) out.set(id, src);
+    };
+    // DB (김현성에게 배정된 DB는 최수진 쪽)
+    valueupRows(data).forEach((r) => {
+      const owner = r.asgFc ? r.fc : (AB_DB_TO[r.srcFc] || r.srcFc), asg = r.asgFc || r.srcFc;
+      if (owner !== fc || !r.custId) return;
+      const ym4 = abYm4(r.cdate) || abYm4(r.inAt);
+      const st = r.ctr ? "ctr" : r.del ? "hell" : r.dbOffM ? "arch" : "on";
+      put(r.custId, { kind: "DB", ym4, st, day: st === "on" || st === "ctr" ? r.cdate : r.archDay || r.dbDay || r.delDay, since: (dateKey(r.cdate) || "").slice(0, 6) >= AB_SINCE, note: `신한FC · DB · 배정 ${ym4} · 배정 ${asg} · 담당 ${fc}` });
+    });
+    // 이관(계약 단위 → 고객 하나로)
+    transferRows(data, ymNow(), false).forEach((r) => {
+      if (r.srcFc !== fc || !r.custId) return;
+      const ym4 = abYm4(r.idate), st = r.del ? "hell" : r.archDay ? "arch" : "on";
+      put(r.custId, { kind: "이관", ym4, st, day: st === "on" ? r.idate : String(r.archDay || "").replace(/^D:/, ""), since: monthOf(r.idate) >= AB_SINCE, note: `신한FC · 이관 · 배정 ${ym4} · 담당 ${fc}` });
+    });
+    // 신규유입(이관·DB 아닌 고객) — 앱 등록월
+    data.lists.forEach((e) => {
+      const id = idOf(e); if (!id || e.sheet !== CUST_SHEET || e.fc !== fc || out.has(id)) return;
+      const ents = data.custById.get(id) || [e]; if (primaryFc(ents) !== fc) return;
+      if (routeShow(fieldOf(e, "최초유입경로")) !== "신규유입") return;
+      const reg = fieldOf(e, "입력일시") || fieldOf(e, "등록일"); if (monthOf(reg) < AB_SINCE) return;
+      const ex = fieldOf(e, "진행제외"), ym4 = abYm4(reg);
+      put(id, { kind: "신규", ym4, st: ex && !direct(id) ? "arch" : "on", day: ex || reg, since: true, note: `신한FC · 신규 · 등록 ${ym4} · 담당 ${fc}` });
+    });
+    // 이름·라벨 정하기 + 계약으로 바뀐 고객
+    const plan = [];
+    out.forEach((s, id) => {
+      const e = custOf(id); if (!e) return;
+      const nm = baseName(nameShow(e.name || "")).replace(/\s+/g, "");
+      const phone = firstPhone(e.phone || fieldOf(e, "연락처")), addr = cleanAddr(fieldOf(e, "주소"));
+      const ctr = s.st === "ctr" || ((s.st === "on" || s.kind === "신규") && direct(id));
+      const it = { id, kind: s.kind, phone, addr, since: s.since, st: ctr ? "on" : s.st === "ctr" ? "on" : s.st, day: s.day };
+      if (ctr) { const rg = abRegion(addr); it.kind = "고객"; it.name = `#${nm}고객${rg ? "(" + rg + ")" : ""}`; it.label = "고객"; it.note = `신한FC · 계약 · 담당 ${fc}`; }
+      else { it.name = `#${nm}_${s.kind}${s.ym4 || ymN.slice(2)}`; it.label = s.ym4 || ymN.slice(2); it.note = s.note; }
+      if (it.st !== "on") it.due = abDue(it.st, it.day);
+      plan.push(it);
+    });
+    return plan;
+  }
+  // 주소록과 견줘 할 일: add / upd / del / strip, 그리고 지울 예정(soon)·번호 없음(skip)
+  function abDiff(plan) {
+    const byId = new Map(), byPh = new Map(), today = todayStr(), acts = [], soon = [];
+    AB.people.forEach((p) => { const id = abCustId(p); if (id) byId.set(id, p); (p.phoneNumbers || []).forEach((x) => { const d = ctDigits(x.value); if (d && !byPh.has(d)) byPh.set(d, p); }); });
+    plan.forEach((it) => {
+      const d = ctDigits(it.phone);
+      if (it.st === "on") {
+        let p = byId.get(it.id) || (d ? byPh.get(d) : null);
+        if (p && abCustId(p) && abCustId(p) !== it.id) return; // 다른 고객에 묶인 연락처는 건드리지 않음
+        if (p && !abCustId(p) && it.kind === "고객" && !it.since) return; // 예전 계약 고객의 원래 연락처는 바꾸지 않음
+        if (!p) {
+          if (it.kind === "고객" && !it.since) return; // 예전 계약 고객은 새로 넣지 않음(앱이 맡던 고객만 전환)
+          if (!d) return acts.push({ act: "skip", it, why: "번호 없음" });
+          return acts.push({ act: "add", it });
+        }
+        const labs = abLabels(p).map(abGroupName), wantLab = labs.includes(it.label) && labs.filter(abIsAppLabel).length === 1;
+        const sameName = abPeopleName(p) === it.name && !(((p.names || [])[0] || {}).familyName);
+        if (!sameName || !wantLab || !abCustId(p)) acts.push({ act: "upd", it, p, from: abPeopleName(p), adopt: !abCustId(p) });
+        return;
+      }
+      const p = byId.get(it.id); if (!p) return; // 지울 것은 앱이 맡은 연락처만
+      if (it.due && it.due > today) { soon.push({ it, p }); return; }
+      acts.push({ act: abIsOrig(p) ? "strip" : "del", it, p });
+    });
+    return { acts, soon };
+  }
+  const AB_ACT = { add: "넣음", upd: "바꿈", del: "지움", strip: "라벨 뗌", skip: "빠짐" };
+  const abWhy = (a) => a.act === "upd" ? (a.from && a.from !== a.it.name ? `${a.from} → ${a.it.name}` : `${a.it.name} · 라벨 ${a.it.label}`) : a.act === "del" || a.act === "strip" ? `${a.it.name} · ${a.it.st === "hell" ? "지옥" : "보관 3개월"}` : a.act === "skip" ? `${a.it.name} · ${a.why}` : `${a.it.name} → ${a.it.label}`;
+  async function abLoadPeople() {
     let people = [], pt = "";
     do { const d = await ctApi("people/me/connections?pageSize=1000&personFields=names,phoneNumbers,memberships,externalIds,biographies,addresses" + (pt ? "&pageToken=" + encodeURIComponent(pt) : "")); people = people.concat(d.connections || []); pt = d.nextPageToken || ""; } while (pt);
     const g = await ctApi("contactGroups?pageSize=1000");
-    CT.people = people; CT.groups = (g.contactGroups || []).filter((x) => x.groupType === "USER_CONTACT_GROUP" || !x.groupType);
+    AB.people = people; AB.groups = (g.contactGroups || []).filter((x) => x.groupType === "USER_CONTACT_GROUP" || !x.groupType);
   }
-  const ctGroupName = (rn) => (CT.groups.find((g) => g.resourceName === rn) || {}).name || "";
-  const ctLabels = (p) => (p.memberships || []).map((m) => m.contactGroupMembership && ctGroupName(m.contactGroupMembership.contactGroupResourceName)).filter(Boolean);
-  const ctCustId = (p) => ((p.externalIds || []).find((x) => x.type === CT_IDT) || {}).value || "";
-  const ctIsApp = (p) => ctLabels(p).includes(CT_APP) || !!ctCustId(p);
-  async function ctGroup(name) { // 라벨 찾기·없으면 만들기 → resourceName
-    const g = CT.groups.find((x) => x.name === name); if (g) return g.resourceName;
+  async function abGroup(name) {
+    const g = AB.groups.find((x) => x.name === name); if (g) return g.resourceName;
     const r = await ctApi("contactGroups", { method: "POST", body: { contactGroup: { name } } });
-    CT.groups.push(r); return r.resourceName;
+    AB.groups.push(r); return r.resourceName;
   }
+  async function abRun(list, quiet) { // 하나씩 차례로(같은 사용자 쓰기는 차례로)
+    const done = [], fail = [];
+    for (let k = 0; k < list.length; k++) {
+      const a = list[k], it = a.it; AB.busy = `맞추는 중 ${k + 1}/${list.length}`; if (!quiet && AB.onBusy) AB.onBusy();
+      try {
+        if (a.act === "add") {
+          const g = await abGroup(it.label);
+          await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr ? { addresses: [{ formattedValue: it.addr, type: "home" }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], memberships: [{ contactGroupMembership: { contactGroupResourceName: g } }] } });
+        } else if (a.act === "upd") {
+          const p = a.p, g = await abGroup(it.label), cur = abLabels(p);
+          const off = cur.filter((rn) => rn !== g && abIsAppLabel(abGroupName(rn)));
+          for (const rn of off) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [p.resourceName] } });
+          if (!cur.includes(g)) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [p.resourceName] } });
+          const fresh = await ctApi(p.resourceName + "?personFields=names,externalIds,biographies,addresses"); // 라벨을 바꾸면 etag가 바뀜
+          const upd = { etag: fresh.etag, names: [{ givenName: it.name }] }, fields = ["names"];
+          const ext = fresh.externalIds || [];
+          if (!ext.some((x) => x.type === CT_IDT)) { upd.externalIds = [...ext, { value: it.id, type: CT_IDT }, ...(a.adopt ? [{ value: "Y", type: AB_ORIG }] : [])]; fields.push("externalIds"); }
+          if (!(fresh.addresses || []).length && it.addr) { upd.addresses = [{ formattedValue: it.addr, type: "home" }]; fields.push("addresses"); }
+          const bio = ((fresh.biographies || [])[0] || {}).value || "";
+          if (!bio || /^신한FC/.test(bio)) { upd.biographies = [{ value: it.note, contentType: "TEXT_PLAIN" }]; fields.push("biographies"); }
+          await ctApi(p.resourceName + ":updateContact?updatePersonFields=" + fields.join(","), { method: "PATCH", body: upd });
+        } else if (a.act === "del") {
+          await ctApi(a.p.resourceName + ":deleteContact", { method: "DELETE" });
+        } else if (a.act === "strip") { // 원래 있던 연락처: 앱 라벨과 고객ID만 뗌(이름은 그대로)
+          for (const rn of abLabels(a.p).filter((x) => abIsAppLabel(abGroupName(x)))) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [a.p.resourceName] } });
+          const fresh = await ctApi(a.p.resourceName + "?personFields=externalIds");
+          await ctApi(a.p.resourceName + ":updateContact?updatePersonFields=externalIds", { method: "PATCH", body: { etag: fresh.etag, externalIds: (fresh.externalIds || []).filter((x) => x.type !== CT_IDT && x.type !== AB_ORIG) } });
+        }
+        done.push(a);
+      } catch (e) { fail.push({ a, err: String(e.message || e).slice(0, 60) }); if (/People API|시간이 지났|권한/.test(e.message)) break; }
+    }
+    AB.busy = ""; return { done, fail };
+  }
+  async function abDir() { const id = fcDirIds[AB.fc]; if (!id) return null; return AB.dir || (AB.dir = await startSubDir({ id }, true)); }
+  async function abReadFile() { try { const d = await abDir(); AB.file = (d && (await stReadJsonIn(d, AB_FILE))) || {}; } catch (e) { AB.file = AB.file || {}; } return AB.file; }
+  async function abWriteFile(res) {
+    const f = AB.file || {}, at = nowStamp();
+    const rows = res ? [...res.done.map((a) => ({ at, act: a.act, text: abWhy(a) })), ...res.fail.map((x) => ({ at, act: "fail", text: abWhy(x.a) + " · " + x.err }))] : [];
+    f.log = [...rows.reverse(), ...(f.log || [])].slice(0, 200);
+    if (res) f.last = at;
+    AB.file = f;
+    try { const d = await abDir(); if (d) await stWriteJsonIn(d, AB_FILE, f); } catch (e) { console.warn("주소록 기록 저장 실패", e); }
+  }
+  async function abPrepare() { // 데이터·주소록 읽고 할 일 계산
+    AB.data = await loadSalesData(); AB.fc = await myFcName();
+    if (!AB.fc) throw new Error("권한 파일에 이 계정의 FC 이름이 없어 주소록을 맞출 수 없습니다.");
+    await abLoadPeople();
+    AB.plan = abPlan(AB.data, AB.fc); const d = abDiff(AB.plan); AB.acts = d.acts; AB.soon = d.soon;
+  }
+  // 앱을 열 때: 자동이 켜져 있고 주소록 권한 출입증이 있으면 바뀐 것만 맞춤(창을 띄우지 않음)
+  async function abAuto() {
+    try {
+      if (!ctStored()) return;
+      AB.fc = await myFcName(); if (!AB.fc) return;
+      const f = await abReadFile(); if (!f.auto) return;
+      try { const k = "shlife.abAt." + gAccount(); if (Date.now() - (+localStorage.getItem(k) || 0) < 30 * 60000) return; localStorage.setItem(k, String(Date.now())); } catch (e) { /* 그냥 진행 */ }
+      await abPrepare();
+      const todo = AB.acts.filter((a) => a.act !== "skip"); if (!todo.length) return;
+      const res = await abRun(todo, true); await abWriteFile(res);
+      const n = (t) => res.done.filter((a) => a.act === t).length;
+      toast(`주소록 맞춤 넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}` : ""}`);
+    } catch (e) { console.warn("주소록 자동 맞춤", e); }
+  }
+  // 설정 › 구글 주소록 화면
   async function openContacts() {
     show("adminView");
-    const body = $("adminBody");
-    body.innerHTML = `<div class="card ct-wrap"><p class="hint">불러오는 중…</p></div>`;
-    try {
-      const data = await loadSalesData(), myFc = await myFcName();
-      const fcs = [...new Set(data.lists.map((e) => e.fc).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
-      CT.fcs = fcs; CT.fc = CT.fc && fcs.includes(CT.fc) ? CT.fc : fcs.includes(myFc) ? myFc : fcs[0] || ""; CT.ym = ymNow(); CT.data = data;
-      CT.mode = ""; CT.sel = new Set(); CT.msg = ""; ctRows(); renderContacts(); window.scrollTo(0, 0);
-    } catch (e) { body.innerHTML = ""; handleError(e); }
+    AB.sel = new Set(); AB.msg = ""; AB.err = ""; AB.plan = null; AB.acts = []; AB.soon = []; AB.showAll = false;
+    AB.onBusy = renderContacts; AB.busy = "불러오는 중…"; renderContacts(); window.scrollTo(0, 0);
+    try { AB.fc = await myFcName(); await abReadFile(); } catch (e) { /* 아래에서 안내 */ }
+    AB.busy = ""; renderContacts();
   }
-  // v655(2026-11-28 사용자 지시): 주소록 이름 = 이관이면 "이름_이관(2611)", DB면 "이름_DB(2611)" (괄호 = 이관일·FC 배분일의 연월 YYMM, 없으면 이번 달). [이관][DB] 골라 넣기
-  const ctYm4 = (d) => { const k = dateKey(d); return k ? k.slice(2, 6) : CT.ym.slice(2, 6); };
-  const ctName = (nm, tag, d) => `${nm}_${tag}(${ctYm4(d)})`;
-  // v656(2026-11-28 사용자 지시 "따행 진행 모두 추가 … 유입을 드롭박스로"): 유입 = 이관 · DB · 따행 · 진행(계약진행 '진행' 보기)
-  const CT_KINDS = [["transfer", "이관"], ["valueup", "DB"], ["dda", "따행"], ["prog", "진행"]];
-  const ctTag = () => (CT_KINDS.find(([k]) => k === CT.kind) || CT_KINDS[0])[1];
-  const ctUniq = (list) => { const seen = new Set(); return list.filter((r) => { const k = r.custId || r.base; if (seen.has(k)) return false; seen.add(k); return true; }); };
-  function ctRows() { // 이달이관·이달 DB(이 FC, 보관·삭제 아닌 줄) → 고객 한 명씩
-    const seen = new Set(), seenD = new Set();
-    CT.rowsD = valueupRows(CT.data).filter((r) => r.srcFc === CT.fc && !r.dbOff).filter((r) => { const k = r.custId || r.holder; if (seenD.has(k)) return false; seenD.add(k); return true; })
-      .map((r) => ({ custId: r.custId, base: r.holder, name: ctName(r.holder, "DB", r.cdate), phone: firstPhone(r.phoneText || r.phone || ""), addr: r.addr || "", note: `${CT_APP} DB 배분 ${String(r.cdate || "").slice(0, 10)} · ${r.comp || ""}${r.product ? " · " + r.product : ""} · 담당 ${CT.fc}` }));
-    CT.rowsT = transferRows(CT.data, CT.ym, false).filter((r) => r.srcFc === CT.fc && !r.archDay && !r.del).filter((r) => { const k = r.custId || r.holder; if (seen.has(k)) return false; seen.add(k); return true; })
-      .map((r) => ({ custId: r.custId, base: r.holder, name: ctName(r.holder, "이관", r.idate), phone: firstPhone(r.phoneText || r.phone || ""), addr: r.addr || "", note: `${CT_APP} 이관 ${CT.ym.slice(0, 4)}-${CT.ym.slice(4)} · ${r.product || ""}${r.fee ? " · " + wonText(r.fee) : ""} · 담당 ${CT.fc}` }));
-    CT.rowsA = ctUniq(ddaRows(CT.data, CT.ym).filter((r) => r.srcFc === CT.fc && !r.archDay && !r.del)
-      .map((r) => ({ custId: r.custId, base: r.holder, name: ctName(r.holder, "따행", CT.ym + "01"), phone: firstPhone(r.phoneText || r.phone || ""), addr: r.addr || "", note: `${CT_APP} 따행 ${CT.ym.slice(0, 4)}-${CT.ym.slice(4)}${(r.prods || []).length ? " · " + r.prods.map((p) => p.name).join(", ") : ""} · 담당 ${CT.fc}` })));
-    CT.rowsP = ctUniq(progRows(CT.data, CT.fc).filter((r) => pgView(r) === "진행").map((r) => {
-      const e = r.ents.find((x) => x.fc === r.fc) || r.ents[0] || null, ph = e ? (e.phone || fieldOf(e, "연락처")) : "";
-      return { custId: r.custId, base: r.name, name: ctName(r.name, "진행", r.start), phone: firstPhone(ph || ""), addr: e ? cleanAddr(fieldOf(e, "주소")) : "", note: `${CT_APP} 계약진행 ${String(r.start || "").slice(0, 10)} · ${r.stage}${r.prod ? " · " + r.prod : ""} · 담당 ${CT.fc}` };
-    }));
-    CT.rows = { valueup: CT.rowsD, dda: CT.rowsA, prog: CT.rowsP }[CT.kind] || CT.rowsT;
-  }
-  const ctLabel = () => CT.ym + ctTag();
   function renderContacts() {
-    const body = $("adminBody"), acc = gAccount();
-    const fcSel = CT.fcs.length > 1 ? `<select id="ctFc" aria-label="FC">${CT.fcs.map((f) => `<option${f === CT.fc ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>` : `<b>${esc(CT.fc)}</b>`;
-    let list = "";
-    if (CT.mode === "add") {
-      const items = CT.rows.map((r, i) => { const d = ctDigits(r.phone), hit = d ? CT.people.find((p) => (p.phoneNumbers || []).some((x) => ctDigits(x.value) === d)) : null, has = hit && ctLabels(hit).includes(ctLabel()); return { r, i, d, hit, st: !d ? "번호 없음" : has ? "이미 있음" : hit ? "라벨만 더함" : "새로 넣음" }; });
-      CT.addItems = items;
-      const n = { new: items.filter((x) => x.st === "새로 넣음").length, lab: items.filter((x) => x.st === "라벨만 더함").length, no: items.filter((x) => x.st === "번호 없음").length, has: items.filter((x) => x.st === "이미 있음").length };
-      list = `<div class="ct-sum">라벨 <b>${esc(ctLabel())}</b> · 새로 ${n.new} · 라벨만 더함 ${n.lab}${n.has ? ` · 이미 있음 ${n.has}` : ""}${n.no ? ` · 번호 없음 ${n.no}` : ""}</div>
-        <div class="ct-list">${items.map((x) => `<label class="ct-it${x.st === "번호 없음" || x.st === "이미 있음" ? " off" : ""}"><input type="checkbox" class="cb" data-ct-sel="${x.i}" ${CT.sel.has(x.i) ? "checked" : ""} ${x.st === "번호 없음" || x.st === "이미 있음" ? "disabled" : ""}><span class="ct-nm">${esc(x.r.name)}<small>${x.r.phone ? esc(String(x.r.phone).replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")) : "번호가 없어 넣을 수 없음"}${x.hit ? " · 이미 있는 연락처" : ""}</small></span><span class="ct-tg ${x.st === "새로 넣음" ? "new" : x.st === "번호 없음" ? "no" : ""}">${x.st}</span></label>`).join("") || '<p class="hint">이번 달 이관 고객이 없습니다.</p>'}</div>
-        <p class="hint ct-note">이름·휴대전화·주소와 메모 한 줄(상품·보험료·담당)을 넣습니다. 이미 있는 사람은 새로 만들지 않고 라벨과 빈 칸만 채웁니다.</p>
-        <button type="button" class="ntf-save" data-ct-go="add" ${CT.sel.size && !CT.busy ? "" : "disabled"}>${CT.busy ? esc(CT.busy) : CT.sel.size + "명 넣기"}</button>`;
-    } else if (CT.mode === "clean") {
-      const keep = new Set([...(CT.rowsT || []), ...(CT.rowsD || []), ...(CT.rowsA || []), ...(CT.rowsP || [])].map((r) => r.custId).filter(Boolean));
-      const items = CT.people.filter(ctIsApp).map((p, i) => { const id = ctCustId(p), labs = ctLabels(p).filter((l) => /^\d{6}/.test(l)); return { p, i, id, labs, cand: !id || !keep.has(id) }; }).sort((a, b) => (b.cand - a.cand) || String(a.labs[0] || "").localeCompare(String(b.labs[0] || "")));
-      CT.cleanItems = items;
-      list = `<div class="ct-sum">앱이 넣은 연락처 ${items.length}명 · 이달목표에서 빠진 고객 ${items.filter((x) => x.cand).length}명을 먼저 골라 두었습니다</div>
-        <div class="ct-list">${items.map((x, k) => `<label class="ct-it"><input type="checkbox" class="cb" data-ct-sel="${k}" ${CT.sel.has(k) ? "checked" : ""}><span class="ct-nm">${esc(((x.p.names || [])[0] || {}).displayName || "(이름 없음)")}<small>${esc(x.labs.join(" · ") || CT_APP)}${x.cand ? " · 이달목표에 없음" : " · 이달목표에 있음"}</small></span><span class="ct-tg ${x.cand ? "del" : ""}">${x.cand ? "지울 후보" : "남김"}</span></label>`).join("") || '<p class="hint">앱이 넣은 연락처가 없습니다.</p>'}</div>
-        <button type="button" class="ntf-save ct-del" data-ct-go="clean" ${CT.sel.size && !CT.busy ? "" : "disabled"}>${CT.busy ? esc(CT.busy) : CT.sel.size + "명 지우기"}</button>`;
+    const body = $("adminBody"); if (!body) return;
+    const f = AB.file || {}, acc = gAccount(), conn = !!ctStored();
+    const counts = new Map(); AB.people.filter((p) => abCustId(p)).forEach((p) => abLabels(p).map(abGroupName).filter(abIsAppLabel).forEach((l) => counts.set(l, (counts.get(l) || 0) + 1)));
+    const yms = [...counts.keys()].filter((l) => /^\d{4}$/.test(l)).sort().reverse().slice(0, 2), boxes = [...yms, "고객"];
+    const labBox = AB.people.length ? `<div class="ab-labs">${boxes.map((l) => `<div class="ab-lb"><div class="n">${esc(l)}</div><div class="c">${counts.get(l) || 0}</div></div>`).join("")}</div>` : "";
+    const soon = AB.soon || [], hellN = soon.filter((x) => x.it.st === "hell").length, archN = soon.length - hellN;
+    const log = (f.log || []).slice(0, AB.showAll ? 200 : 5);
+    const tgc = (a) => (a === "add" ? "add" : a === "upd" ? "mv" : a === "del" || a === "strip" || a === "fail" ? "del" : "");
+    const logHtml = log.length ? log.map((x) => `<div class="ab-lg"><span class="ab-tg ${tgc(x.act)}">${esc(AB_ACT[x.act] || (x.act === "fail" ? "실패" : x.act))}</span><span class="t">${esc(x.text)}</span><span class="w">${esc(String(x.at || "").slice(5, 16))}</span></div>`).join("") : `<p class="hint">아직 맞춘 기록이 없습니다.</p>`;
+    let planHtml = "";
+    if (AB.plan) {
+      const todo = AB.acts;
+      planHtml = `<div class="ab-sub">맞출 것 ${todo.filter((a) => a.act !== "skip").length}건${todo.some((a) => a.act === "skip") ? ` · 번호 없음 ${todo.filter((a) => a.act === "skip").length}` : ""}</div>` +
+        (todo.length ? `<div class="ab-plan">${todo.map((a, i) => `<label class="ab-lg${a.act === "skip" ? " off" : ""}"><input type="checkbox" class="cb" data-ab-sel="${i}" ${AB.sel.has(i) ? "checked" : ""} ${a.act === "skip" ? "disabled" : ""}><span class="ab-tg ${tgc(a.act)}">${AB_ACT[a.act]}</span><span class="t">${esc(abWhy(a))}</span></label>`).join("")}</div>
+        <div class="ab-foot"><p>지우는 것은 구글 주소록에서 영구 삭제(앱 데이터는 그대로)</p><button type="button" class="btn-pri" data-ab-go ${AB.sel.size && !AB.busy ? "" : "disabled"}>${AB.busy ? esc(AB.busy) : AB.sel.size + "건 맞추기"}</button></div>` : `<p class="hint">주소록이 앱 데이터와 맞습니다.</p>`);
     }
-    body.innerHTML = `<div class="card ct-wrap"><div class="ct-head"><button type="button" class="ev-edit org-back-btn" data-ct-back>‹ 설정</button><h3 class="sec-title">주소록 관리</h3></div>
-      <p class="hint ct-acc">내 구글 주소록${acc ? `(${esc(acc)})` : ""}에 넣고 지웁니다. 앱이 넣은 연락처만 지울 수 있습니다.</p>
-      <div class="ct-bar"><span><label class="ct-kind">유입 <select id="ctKind" aria-label="유입">${CT_KINDS.map(([k, l]) => `<option value="${k}"${k === CT.kind ? " selected" : ""}>${l}</option>`).join("")}</select></label> · ${fcSel} · ${esc(CT.ym.slice(0, 4))}-${esc(CT.ym.slice(4))} · ${CT.rows.length}명</span></div><div class="ct-acts"><button type="button" class="ct-b${CT.mode === "add" ? " on" : ""}" data-ct-mode="add">주소록 넣기</button><button type="button" class="ct-b${CT.mode === "clean" ? " on" : ""}" data-ct-mode="clean">주소록 정리</button></div>
-      ${CT.msg ? `<div class="ct-msg">${CT.msg}</div>` : ""}${list}</div>`;
+    body.innerHTML = `<div class="card ab-wrap"><div class="ct-head"><button type="button" class="ev-edit org-back-btn" data-ab-back>‹ 설정</button><h3 class="sec-title">구글 주소록</h3></div>
+      <p class="hint">앱을 열 때 내 주소록을 앱 데이터에 맞춥니다. 지우는 것은 앱이 맡은 연락처만입니다.</p>
+      <div class="ab-st"><span class="dot${conn ? "" : " off"}"></span>${conn ? "연결됨" : "연결 필요"} · ${esc(AB.fc || "FC 없음")}${acc ? ` (${esc(acc)})` : ""}<span class="m">${f.last ? esc(String(f.last).slice(5, 16)) + " 맞춤" : ""}</span></div>
+      ${labBox}
+      <label class="ab-row"><span class="k">앱 열 때 자동으로 맞추기</span><input type="checkbox" class="ab-sw" data-ab-auto ${f.auto ? "checked" : ""} ${AB.busy ? "disabled" : ""}></label>
+      ${AB.plan ? `<div class="ab-row"><span class="k">지울 예정</span><span class="v">${soon.length ? `지옥 ${hellN} · 보관 3개월 ${archN}` : "없음"}</span></div>` : ""}
+      ${AB.err ? `<div class="ct-msg">${AB.err} <button type="button" class="ev-edit" data-ab-plan>다시 연결</button></div>` : ""}${AB.msg ? `<div class="ct-msg">${AB.msg}</div>` : ""}
+      ${planHtml}
+      <div class="ab-sub">최근 바뀐 것</div>${logHtml}
+      <div class="ab-foot"><p></p><button type="button" class="btn-sec" data-ab-all>${AB.showAll ? "접기" : "전체 기록"}</button>${AB.plan ? "" : `<button type="button" class="btn-pri" data-ab-plan ${AB.busy ? "disabled" : ""}>${AB.busy ? esc(AB.busy) : "맞출 것 보기"}</button>`}</div></div>`;
   }
-  async function ctMode(m) {
-    CT.mode = m; CT.sel = new Set(); CT.msg = ""; CT.busy = "주소록을 읽는 중…"; renderContacts();
-    try { await ctLoadAll(); }
-    catch (e) { CT.mode = ""; CT.busy = false; CT.msg = esc(e.message || String(e)) + ` <button type="button" class="ev-edit" data-ct-mode="${m}">다시 연결</button>`; renderContacts(); return; }
-    CT.busy = false;
-    if (m === "add") { renderContacts(); (CT.addItems || []).forEach((x) => { if (x.st === "새로 넣음" || x.st === "라벨만 더함") CT.sel.add(x.i); }); }
-    else { renderContacts(); (CT.cleanItems || []).forEach((x, k) => { if (x.cand) CT.sel.add(k); }); }
-    renderContacts();
+  if (location.hostname === "127.0.0.1") window.__ab = { abPlan, abDiff, loadSalesData, AB }; // 로컬 시험용(배포 주소에서는 없음)
+  async function abShowPlan() {
+    AB.err = ""; AB.msg = ""; AB.busy = "주소록을 읽는 중…"; renderContacts();
+    try { await abPrepare(); AB.sel = new Set(AB.acts.map((a, i) => (a.act === "skip" ? -1 : i)).filter((i) => i >= 0)); }
+    catch (e) { AB.err = esc(e.message || String(e)); AB.plan = null; }
+    AB.busy = ""; renderContacts();
   }
-  async function ctAdd() {
-    const items = (CT.addItems || []).filter((x) => CT.sel.has(x.i)); if (!items.length) return;
-    let ok = 0, lab = 0; const fail = [];
-    try {
-      const gLab = await ctGroup(ctLabel()), gApp = await ctGroup(CT_APP);
-      for (let k = 0; k < items.length; k++) { // 같은 사용자 쓰기는 차례로(People API 안내)
-        const x = items[k]; CT.busy = `넣는 중 ${k + 1}/${items.length}`; renderContacts();
-        try {
-          if (x.hit) {
-            const add = [gLab, gApp].filter((g) => !(x.hit.memberships || []).some((m) => m.contactGroupMembership && m.contactGroupMembership.contactGroupResourceName === g));
-            for (const g of add) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [x.hit.resourceName] } });
-            const upd = {}, fields = [];
-            if (ctIsApp(x.hit) && ((x.hit.names || [])[0] || {}).displayName !== x.r.name) { upd.names = [{ unstructuredName: x.r.name }]; fields.push("names"); } // v655: 앱이 넣은 연락처는 이름도 새 모양
-            if (!(x.hit.addresses || []).length && x.r.addr) { upd.addresses = [{ formattedValue: x.r.addr, type: "home" }]; fields.push("addresses"); }
-            if (!(x.hit.biographies || []).length) { upd.biographies = [{ value: x.r.note, contentType: "TEXT_PLAIN" }]; fields.push("biographies"); }
-            if (!ctCustId(x.hit) && x.r.custId) { upd.externalIds = [...(x.hit.externalIds || []), { value: x.r.custId, type: CT_IDT }]; fields.push("externalIds"); }
-            if (fields.length) await ctApi(x.hit.resourceName + ":updateContact?updatePersonFields=" + fields.join(","), { method: "PATCH", body: { etag: x.hit.etag, ...upd } });
-            lab++;
-          } else {
-            await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ unstructuredName: x.r.name }], phoneNumbers: [{ value: x.r.phone, type: "mobile" }], ...(x.r.addr ? { addresses: [{ formattedValue: x.r.addr, type: "home" }] } : {}), biographies: [{ value: x.r.note, contentType: "TEXT_PLAIN" }], ...(x.r.custId ? { externalIds: [{ value: x.r.custId, type: CT_IDT }] } : {}), memberships: [{ contactGroupMembership: { contactGroupResourceName: gLab } }, { contactGroupMembership: { contactGroupResourceName: gApp } }] } });
-            ok++;
-          }
-        } catch (e) { fail.push(x.r.name + "(" + String(e.message || e).slice(0, 40) + ")"); if (/People API|시간이 지났|권한/.test(e.message)) break; }
-      }
-    } catch (e) { fail.push(String(e.message || e)); }
-    CT.busy = false; CT.mode = ""; CT.sel = new Set();
-    CT.msg = `넣음 ${ok} · 라벨 더함 ${lab}${fail.length ? ` · 실패 ${fail.length}: ${esc(fail.join(", "))}` : ""}`;
-    renderContacts(); toast(fail.length ? "일부를 넣지 못했습니다." : "주소록에 넣었습니다.");
+  async function abGo() {
+    const list = AB.acts.filter((a, i) => AB.sel.has(i)); if (!list.length) return;
+    const nDel = list.filter((a) => a.act === "del").length;
+    if (nDel && !confirm(`${nDel}명을 구글 주소록에서 지웁니다.\n영구 삭제되며 되돌릴 수 없습니다. 고객 정보(앱 데이터)는 지워지지 않습니다.`)) return;
+    const res = await abRun(list); await abWriteFile(res);
+    const n = (t) => res.done.filter((a) => a.act === t).length;
+    AB.msg = `넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}: ${esc(res.fail.map((x) => x.a.it.name + "(" + x.err + ")").join(", "))}` : ""}`;
+    AB.plan = null; AB.acts = []; AB.sel = new Set(); renderContacts();
+    toast(res.fail.length ? "일부를 맞추지 못했습니다." : "주소록을 맞췄습니다.");
   }
-  async function ctClean() {
-    const items = (CT.cleanItems || []).filter((x, k) => CT.sel.has(k)); if (!items.length) return;
-    if (!confirm(`${items.length}명을 주소록에서 지울까요?\n\n구글 주소록에서 영구 삭제되며 되돌릴 수 없습니다. 고객 정보(앱 데이터)는 지워지지 않습니다.`)) return;
-    let ok = 0; const fail = [];
-    for (let k = 0; k < items.length; k++) {
-      CT.busy = `지우는 중 ${k + 1}/${items.length}`; renderContacts();
-      try { await ctApi(items[k].p.resourceName + ":deleteContact", { method: "DELETE" }); ok++; } catch (e) { fail.push((((items[k].p.names || [])[0] || {}).displayName || "") + "(" + String(e.message || e).slice(0, 40) + ")"); }
-    }
-    CT.busy = false; CT.mode = ""; CT.sel = new Set();
-    CT.msg = `지움 ${ok}${fail.length ? ` · 실패 ${fail.length}: ${esc(fail.join(", "))}` : ""}`;
-    renderContacts(); toast(fail.length ? "일부를 지우지 못했습니다." : "주소록에서 지웠습니다.");
+  async function abSetAuto(on) {
+    if (on && !ctStored()) { try { await ctRequest(); } catch (e) { AB.err = esc(e.message || String(e)); renderContacts(); return; } }
+    if (!AB.file) await abReadFile();
+    AB.file.auto = !!on; renderContacts();
+    await abWriteFile(null); toast(on ? "앱을 열 때 주소록을 맞춥니다." : "자동 맞추기를 껐습니다.");
   }
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest && ev.target.closest("[data-ct-back],[data-ct-mode],[data-ct-go]"); if (!t || CT.busy) return;
-    if (t.dataset.ctBack != null) { if (isAdmin()) openAdmin(); else openMySettings(); return; }
-    if (t.dataset.ctMode) return ctMode(t.dataset.ctMode);
-    if (t.dataset.ctGo === "add") return ctAdd();
-    if (t.dataset.ctGo === "clean") return ctClean();
+    const t = ev.target.closest && ev.target.closest("[data-ab-back],[data-ab-plan],[data-ab-go],[data-ab-all]"); if (!t || AB.busy) return;
+    if (t.dataset.abBack != null) { if (isAdmin()) openAdmin(); else openMySettings(); return; }
+    if (t.dataset.abPlan != null) { if (!ctStored()) { ctRequest().then(abShowPlan, (e) => { AB.err = esc(e.message || String(e)); renderContacts(); }); return; } return abShowPlan(); }
+    if (t.dataset.abGo != null) return abGo();
+    if (t.dataset.abAll != null) { AB.showAll = !AB.showAll; renderContacts(); }
   });
   document.addEventListener("change", (ev) => {
-    const t = ev.target;
-    if (t && t.id === "ctKind") { CT.kind = CT_KINDS.some(([k]) => k === t.value) ? t.value : "transfer"; CT.mode = ""; CT.sel = new Set(); CT.msg = ""; ctRows(); renderContacts(); return; }
-    if (t && t.id === "ctFc") { CT.fc = t.value; CT.mode = ""; CT.sel = new Set(); CT.msg = ""; ctRows(); renderContacts(); return; }
-    const s = t && t.closest && t.closest("[data-ct-sel]"); if (!s) return;
-    const i = +s.dataset.ctSel; s.checked ? CT.sel.add(i) : CT.sel.delete(i);
-    const b = document.querySelector("[data-ct-go]"); if (b) { b.disabled = !CT.sel.size; b.textContent = CT.sel.size + (CT.mode === "add" ? "명 넣기" : "명 지우기"); }
+    const t = ev.target; if (!t) return;
+    if (t.matches && t.matches("[data-ab-auto]")) return abSetAuto(t.checked);
+    const s = t.closest && t.closest("[data-ab-sel]"); if (!s) return;
+    const i = +s.dataset.abSel; s.checked ? AB.sel.add(i) : AB.sel.delete(i);
+    const b = document.querySelector("[data-ab-go]"); if (b) { b.disabled = !AB.sel.size; b.textContent = AB.sel.size + "건 맞추기"; }
   });
   function startApp() {
     isRegistered().then((ok) => {
@@ -13241,6 +13359,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     if (!isAdmin()) syncStartShared();
     if (readStartPref().ai && !EMBED) setTimeout(aiOpen, 400); // 설정 > 시작 화면 > AI 도우미 바로 열기
     setTimeout(askContactNote, 1500); // 전화·문자 중에 앱이 닫혔다가 다시 열린 경우
+    setTimeout(() => { if (!goReq) abAuto(); }, 7000); // v658: 주소록 자동 맞춤(켜 둔 계정만, 첫 화면 뒤)
     loadSettings(); // 관리자 설정 (회사 주소, 데이터 절약 모드 등)
     if (!isAdmin()) loadMyPrefs(); // 일반 사용자 설정 (캘린더·데이터 절약)
     loadLists().then((recs) => { syncMalIndex(recs).catch(() => {}); renderFcOpts(recs).catch(() => {}); showScope(); if ($("searchStatus").textContent === "고객 목록을 불러오는 중…") $("searchStatus").textContent = ""; }).catch(handleError); // 미리 불러오기
