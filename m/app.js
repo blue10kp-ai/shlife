@@ -4137,7 +4137,7 @@
   function openTeam() {
     if (!isAdmin()) return;
     show("teamView");
-    $("teamView").innerHTML = `<div class="card"><div class="team-head"><h3 class="sec-title">팀관리</h3><div class="team-btns"><button type="button" class="ev-edit" data-team-org>조직도</button><button type="button" class="ev-edit" data-team-info>팀원정보</button><button type="button" class="ev-edit" data-team-cand>후보자정보</button><button type="button" class="ev-edit" data-team-intro>도입현황</button></div></div></div>`;
+    $("teamView").innerHTML = `<div class="card"><div class="team-head"><h3 class="sec-title">팀관리</h3><div class="team-btns"><button type="button" class="ev-edit" data-team-org>조직도</button><button type="button" class="ev-edit" data-team-info>팀원정보</button><button type="button" class="ev-edit" data-team-cand>후보자정보</button><button type="button" class="ev-edit" data-team-promo>승급관리</button></div></div></div>`;
   }
   // v465(2026-11-19 사용자 지시): 팀관리 > [팀원정보]. 관리자만. 관리자 드라이브의 Claude/팀 폴더에 있는 팀원 파일을 그때그때 읽어 보여 주고(기기에 내용을 남기지 않음), 기본 항목을 고쳐 같은 파일에 저장
   //   위 드롭다운 = 팀원(직급순 → 사번순), 처음에는 로그인한 본인이 선택됨
@@ -4145,7 +4145,7 @@
   const TM_RANK = { ESL: 0, SL: 1, FC: 2 };
   // v468(2026-11-19 사용자 지시): 이름·사번·직급은 위 드롭다운에 있어 줄에서 뺌, 단계·신분 삭제, 맨 위 주민번호, 연락처 앞에 통신사, 메모 밑 구분선 뒤 사이트 계정(비번)
   //   줄 = [라벨, [[파일의 칸 이름, 입력 종류, 입력칸 안내]…]]. 종류 secret = 가려서 보여 주고 [보기]·[복사]
-  const TM_ROWS = [["주민번호", [["주민번호", "secret", "000000-0000000"]]], ["연락처", [["통신사", "text", "통신사"], ["연락처", "tel", "010-0000-0000"]]], ["이메일", [["이메일", "email", ""]]], ["주소", [["주소", "text", ""]]], ["도입자", [["도입자", "text", ""]]], ["소개자", [["소개자", "text", "도입자에게 소개한 사람"]]], ["입사일", [["입사일", "date", ""]]], ["오늘 키값", [["오늘키값", "text", "키 또는 가입설계동의 링크"]]], ["메모", [["메모", "area", ""]]]];
+  const TM_ROWS = [["주민번호", [["주민번호", "secret", "000000-0000000"]]], ["연락처", [["통신사", "text", "통신사"], ["연락처", "tel", "010-0000-0000"]]], ["이메일", [["이메일", "email", ""]]], ["주소", [["주소", "text", ""]]], ["도입자", [["도입자", "text", ""]]], ["소개자", [["소개자", "text", "도입자에게 소개한 사람"]]], ["입사일", [["입사일", "date", ""]]], ["SL 자격 시작", [["SL자격시작월", "month", "연월 고르기"]]], ["승급 자격", [["업무정지없음", "check", "업무정지 없음"], ["변액자격", "check", "변액 판매자격"], ["필수교육", "check", "필수교육·GROW"]]], ["오늘 키값", [["오늘키값", "text", "키 또는 가입설계동의 링크"]]], ["메모", [["메모", "area", ""]]]];
   // v634(2026-11-27 사용자 지시): 오늘 키값 = today.shinhanlife.co.kr/om/<키>. 링크 전체를 넣어도 키만 뽑아 저장, 저장하면 설정 파일 todayKeys[FC이름]에도 넣어 FC·신입 화면의 가입설계동의 링크에 씀
   const todayKeyOf = (v) => { const t = String(v || "").trim(); if (!t) return ""; const m = t.match(/today\.shinhanlife\.co\.kr\/om\/([A-Za-z0-9_-]+)/i); if (m) return m[1]; const k = t.replace(/^\/+|\/+$/g, "").split("/")[0]; return /^[A-Za-z0-9_-]{6,}$/.test(k) ? k : null; };
   const todayJoinUrl = (k) => `https://today.shinhanlife.co.kr/om/${k}/omcomsm039m.mdv`;
@@ -4211,11 +4211,150 @@
   document.addEventListener("click", (ev) => {
     const t = ev.target && ev.target.closest && ev.target.closest("[data-team-intro],[data-ib-back],[data-ib-recent]");
     if (!t) return;
-    if (t.hasAttribute("data-team-intro")) { IB.recent = false; IB.y = new Date().getFullYear(); openIntroBoard(); return; }
-    if (t.hasAttribute("data-ib-back")) { openTeam(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute("data-team-intro")) { IB.from = t.dataset.ibFrom || ""; IB.recent = false; IB.y = new Date().getFullYear(); openIntroBoard(); return; }
+    if (t.hasAttribute("data-ib-back")) { if (IB.from === "pr") { openPromo(); return; } openTeam(); window.scrollTo(0, 0); return; } // v669: 승급관리에서 왔으면 승급관리로
     if (t.hasAttribute("data-ib-recent")) { IB.recent = !IB.recent; renderIntroBoard(); }
   });
   document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.matches && t.matches("[data-ib-year]")) { IB.y = +t.value; renderIntroBoard(); } });
+  // ===== v669(2026-11-30 사용자 지시 "승급관리") 팀관리 > [승급관리] (도입현황 자리) =====
+  //   기준: 2026 TFC 영업관리지침. 승급(26년 4월 평가~) G SL 3차월·직도 2 / S SL 6차월·직도 4(부문1) 또는 직도 3 + 직할 가동 15·정예 6·CMIP 500만 or CANP 3000만(부문2)
+  //   / E SL 9차월·직도 6 + 16·8·750만/4500만(부문1) 또는 직도 4 + 21·10·1000만/6000만(부문2), 모두 본인 3개월 CMIP 100만 or CANP 600만
+  //   업적 기간: G·S SL = 평가월 전 3개월, E SL = 전전월까지 3개월. 직도 = 기준월(G·S 전월, E 전전월)에 정산 1건 이상 가동한 직접도입, 평가월 재직
+  //   유지(26년 7월~): G·S SL 3개월마다(본인 100만/600만 + 본인·직도 가동 6/10, CMIP 180만/300만 or CANP 1100만/1800만)
+  //   E SL 1년마다: 3개월 합산(가동 15·정예 7·CMIP 450만 or CANP 2700만) 또는 11개월 평균(5·3·150만/900만) + 팀도입 12개월 3명(직도 1명 이상, 잔존 1명 이상)
+  //   가동 = 월 정산 0.3건 이상(0.3~1명 인정), 정예화 = 월 4건 이상 또는 CMIP 30만 또는 CANP 150만. 업적 = Claude/업적/performance.json, 팀원·도입 = 팀원 파일
+  const PR = { ev: "", mode: "sum", ppl: [], perf: null };
+  const PR_UP = { F: "G", G: "S", S: "E" }, PR_NM = { F: "FC", G: "G SL", S: "S SL", E: "E SL" };
+  const PR_REQ = {
+    G: { ch: 3, opts: [{ nm: "", dir: 2 }] },
+    S: { ch: 6, opts: [{ nm: "부문1", dir: 4 }, { nm: "부문2", dir: 3, team: { g: 15, e: 6, cmip: 5e6, canp: 3e7 } }] },
+    E: { ch: 9, opts: [{ nm: "부문1", dir: 6, team: { g: 16, e: 8, cmip: 75e5, canp: 45e6 } }, { nm: "부문2", dir: 4, team: { g: 21, e: 10, cmip: 1e7, canp: 6e7 } }] }
+  };
+  const prLv = (p) => { const s = (String(p.신분 || "") + " " + String(p.직급 || "")).toUpperCase().replace(/\s/g, ""); return /ESL/.test(s) ? "E" : /SSL/.test(s) ? "S" : /GSL/.test(s) ? "G" : "F"; };
+  const prYm = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const prAdd = (ym, k) => prYm(new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + k, 1));
+  const prWin = (e, from, to) => { const a = []; for (let k = from; k <= to; k++) a.push(prAdd(e, k)); return a; };
+  const prM = (no, ym) => { const y = PR.perf && PR.perf.years && PR.perf.years[ym.slice(0, 4)], r = y && y[String(no)], i = +ym.slice(5, 7) - 1; return r ? { n: +(r.n || [])[i] || 0, cmip: +(r.cmip || [])[i] || 0, canp: +(r.canp || [])[i] || 0 } : { n: 0, cmip: 0, canp: 0 }; };
+  const prGd = (m) => (m.n >= 0.3 ? Math.min(1, m.n) : 0), prEl = (m) => (m.n >= 4 || m.cmip >= 3e5 || m.canp >= 15e5 ? 1 : 0);
+  const prJoin = (x) => String(x.입사일 || "").replace(/\./g, "-").slice(0, 7);
+  const prIn = (x, m) => { const j = prJoin(x), o = String(x.퇴직일 || "").replace(/\./g, "-").slice(0, 7); return (!j || j <= m) && (!o || o >= m); };
+  const prCh = (x, e) => { const j = prJoin(x); return /^\d{4}-\d{2}$/.test(j) ? (+e.slice(0, 4) * 12 + +e.slice(5, 7)) - (+j.slice(0, 4) * 12 + +j.slice(5, 7)) + 1 : 0; };
+  const prKids = (p) => PR.ppl.filter((x) => p.사번 && String(x.도입자사번 || "") === String(p.사번));
+  const prOrg = (p) => { // 본인 + 아래 조직(상위자·도입자로 연결). 아래 SL은 본인만 넣고 그 SL의 조직은 뺌
+    const out = [p], seen = new Set([String(p.사번)]), q = [String(p.사번)];
+    while (q.length) { const c = q.shift(); PR.ppl.forEach((x) => { const s = String(x.사번 || ""); if (!s || seen.has(s) || String(x.상위자사번 || x.도입자사번 || "") !== c) return; seen.add(s); out.push(x); if (prLv(x) === "F") q.push(s); }); }
+    return out;
+  };
+  const prSum = (list, months) => { const a = { g: 0, e: 0, cmip: 0, canp: 0 }; months.forEach((m) => list.forEach((x) => { if (!prIn(x, m)) return; const v = prM(x.사번, m); a.g += prGd(v); a.e += prEl(v); a.cmip += v.cmip; a.canp += v.canp; })); return a; };
+  const prMan = (v) => Math.floor(Math.max(0, v) / 1e4).toLocaleString("ko-KR") + "만";
+  const prNum = (v) => String(Math.floor(Math.max(0, v) * 10) / 10);
+  const prBar = (v, g) => { const r = g ? Math.min(1, v / g) : 0; return `<div class="pr-pb ${r >= 1 ? "ok" : "lo"}"><i style="width:${Math.max(3, Math.round(r * 100))}%"></i></div>`; };
+  const prRow = (lb, v, g, money) => { const f = money ? prMan : prNum, ok = (money ? v : Math.floor(v * 10) / 10) >= g; return `<div class="pr-row"><span class="lb">${lb}</span>${prBar(v, g)}<span class="v">${f(v)} / ${f(g)} ${ok ? '<span class="okc">✓</span>' : `<span class="need">${money ? f(g - v) : Math.ceil(g - v) + "명"}</span>`}</span></div>`; };
+  const prOr = (cm, cmG, ca, caG) => { const ok = cm >= cmG || ca >= caG; return ok ? prRow("CMIP", cm, cmG, true).replace(/<span class="need">[^<]*<\/span>/, "") + `<div class="pr-or">또는</div>` + prRow("CANP", ca, caG, true).replace(/<span class="need">[^<]*<\/span>/, "") : prRow("CMIP", cm, cmG, true) + `<div class="pr-or">또는</div>` + prRow("CANP", ca, caG, true); };
+  const prLi = (ic, t, v) => `<div class="pr-li"><span class="ic ${ic}">${ic === "y" ? "✓" : ic === "n" ? "✗" : "!"}</span><span class="t">${t}</span>${v != null ? `<span class="v">${v}</span>` : ""}</div>`;
+  const prEvL = (e) => (e.slice(0, 4) === String(new Date().getFullYear()) ? "" : e.slice(0, 4) + "년 ") + +e.slice(5) + "월";
+  const prChk = (p, withVar) => `<div class="pr-chk"><span class="${p.업무정지없음 ? "y" : ""}">업무정지 없음</span>${withVar ? `<span class="${p.변액자격 ? "y" : ""}">변액 판매자격</span>` : ""}<span class="${p.필수교육 ? "y" : ""}">필수교육·GROW</span></div>`;
+  function prNext(p, lv) { // 다음 심사월: SL 자격 시작월부터 G·S 3개월, E 12개월마다
+    const s = String(p.SL자격시작월 || "").slice(0, 7); if (!/^\d{4}-\d{2}$/.test(s)) return null;
+    const step = lv === "E" ? 12 : 3, cur = prYm(new Date()); let m = prAdd(s, step); while (m < cur) m = prAdd(m, step); return m;
+  }
+  function prKeep(p) { // 자격 유지 카드
+    const lv = prLv(p), e = PR.ev, nx = prNext(p, lv), now = new Date();
+    const dd = nx ? (nx === prYm(now) ? "이번 달" : "D-" + Math.ceil((new Date(+nx.slice(0, 4), +nx.slice(5, 7) - 1, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5)) : "";
+    const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], lv === "E" ? prWin(e, -4, -2) : prWin(e, -3, -1));
+    let body = "", ok = true, need = [];
+    if (lv === "E") {
+      const w3 = prWin(e, -4, -2), t3 = prSum(org, w3), w11 = prWin(e, -12, -2), t11 = prSum(org, w11), av = { g: t11.g / 11, e: t11.e / 11, cmip: t11.cmip / 11, canp: t11.canp / 11 };
+      const ok3 = Math.floor(t3.g) >= 15 && Math.floor(t3.e) >= 7 && (t3.cmip >= 45e5 || t3.canp >= 27e6), okA = av.g >= 5 && av.e >= 3 && (av.cmip >= 15e5 || av.canp >= 9e6);
+      const r12 = PR.ppl.filter((x) => x !== p && prOrg(p).includes(x) && prJoin(x) >= prAdd(e, -11) && prJoin(x) <= e), rDir = r12.filter((x) => kids.includes(x)).length, rLive = r12.filter((x) => prJoin(x) < e && !String(x.퇴직일 || "").trim()).length;
+      const okT = r12.length >= 3 && rDir >= 1 && rLive >= 1;
+      ok = (ok3 || okA) && okT;
+      const sum = PR.mode === "sum";
+      body = `<div class="pr-seg" role="group"><button type="button" data-pr-mode="sum" class="${sum ? "on" : ""}">직전 3개월 합산 <small>${+w3[0].slice(5)}~${+w3[2].slice(5)}월</small></button><button type="button" data-pr-mode="avg" class="${sum ? "" : "on"}">유지기간 평균 <small>11개월</small></button></div>`
+        + (sum ? prRow("가동인원", t3.g, 15) + prRow("정예화", t3.e, 7) + prOr(t3.cmip, 45e5, t3.canp, 27e6) : prRow("가동 월평균", av.g, 5) + prRow("정예 월평균", av.e, 3) + prOr(av.cmip, 15e5, av.canp, 9e6))
+        + prRow("팀도입", r12.length, 3) + `<div class="pr-sub">직도 ${rDir}명 ${rDir >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · 잔존 ${rLive}명 ${rLive >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · ${+prAdd(e, -11).slice(5)}월~${+e.slice(5)}월 도입</div>`;
+      if (!ok3) { if (Math.floor(t3.g) < 15) need.push("가동 " + Math.ceil(15 - Math.floor(t3.g)) + "명"); if (Math.floor(t3.e) < 7) need.push("정예화 " + Math.ceil(7 - Math.floor(t3.e)) + "명"); if (t3.cmip < 45e5 && t3.canp < 27e6) need.push("CMIP " + prMan(45e5 - t3.cmip)); }
+      if (r12.length < 3) need.push("도입 " + (3 - r12.length) + "명");
+      body += prChart(org, e, 5) + prChk(p, true)
+        + `<div class="pr-verdict">${ok ? "<b class=\"okc\">유지 기준을 맞추고 있습니다.</b>" : `3개월 합산 기준 <b>${need.join(" · ") || "팀도입 조건"}</b> 더 필요합니다.`} 11개월 평균은 가동 ${prNum(av.g)}/5 · 정예화 ${prNum(av.e)}/3 · CMIP 월 ${prMan(av.cmip)} ${okA ? '<span class="okc">✓</span>' : ""}</div>`;
+    } else {
+      const S = lv === "S", w = prWin(e, -3, -1), t = prSum(org, w), G = S ? { g: 10, cmip: 3e6, canp: 18e6 } : { g: 6, cmip: 18e5, canp: 11e6 };
+      const okMe = me3.cmip >= 1e6 || me3.canp >= 6e6, okT = Math.floor(t.g) >= G.g && (t.cmip >= G.cmip || t.canp >= G.canp);
+      ok = okMe && okT;
+      body = `<div class="pr-cap">${+w[0].slice(5)}~${+w[2].slice(5)}월 업적 · 직할 = 본인 + 직도</div>` + `<div class="pr-h5">본인</div>` + prOr(me3.cmip, 1e6, me3.canp, 6e6) + `<div class="pr-h5">직할</div>` + prRow("가동인원", t.g, G.g) + prOr(t.cmip, G.cmip, t.canp, G.canp) + prChart(org, e, G.g / 3) + prChk(p, false)
+        + `<div class="pr-verdict">${ok ? '<b class="okc">유지 기준을 맞추고 있습니다.</b>' : "유지 기준이 모자랍니다. 못 맞추면 아래 단계 기준을 충족할 때 그 단계로 유지됩니다."}</div>`;
+    }
+    return { ok, html: `<div class="card pr-card"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag acc">${PR_NM[lv]}</span>${p.신분 && !/^\s*(E|S|G)\s*SL\s*$/i.test(p.신분) ? `<span class="pr-tag">${esc(String(p.신분).replace(/\s*\(.*\)\s*/, ""))}</span>` : ""}<div class="pr-dd">다음 심사<b>${nx ? esc(nx.slice(0, 4) + "." + nx.slice(5)) + " · " + dd : "자격 시작월 입력"}</b></div></div>${body}</div>` };
+  }
+  function prChart(org, e, goal) { // 직할 가동인원 월별(평가월 전 12개월), 점선 = 월 목표
+    const ms = prWin(e, -12, -1), up = String((PR.perf && PR.perf.upto) || ""), vals = ms.map((m) => prSum(org, [m]).g), mx = Math.max(goal * 1.25, ...vals, 1);
+    return `<div class="pr-chart"><div class="cap"><span>직할 가동인원 (월)</span><span>점선 = 월 ${prNum(goal)}명</span></div><div class="cols" role="img" aria-label="월별 가동인원">${`<span class="goal" style="bottom:${Math.round((goal / mx) * 100)}%"></span>`}${ms.map((m, i) => `<div title="${esc(m)} · ${prNum(vals[i])}명"><i class="${up && m >= up ? "cur" : ""}" style="height:${Math.max(2, Math.round((vals[i] / mx) * 100))}%"></i></div>`).join("")}</div><div class="mlab">${ms.map((m) => `<span>${+m.slice(5)}</span>`).join("")}</div></div>`;
+  }
+  function prPromo(p) { // 승급 도전 카드: 다음 단계 기준
+    const lv = prLv(p), to = PR_UP[lv]; if (!to) return null;
+    const R = PR_REQ[to], e = PR.ev, isE = to === "E", w = isE ? prWin(e, -4, -2) : prWin(e, -3, -1), base = prAdd(e, isE ? -2 : -1), ch = prCh(p, e);
+    const kids = prKids(p), act = kids.filter((x) => prIn(x, e) && !String(x.퇴직일 || "").trim() && prM(x.사번, base).n >= 1), miss = kids.filter((x) => !act.includes(x) && !String(x.퇴직일 || "").trim());
+    const me = prSum([p], w), okMe = me.cmip >= 1e6 || me.canp >= 6e6, okCh = ch >= R.ch, org = prOrg(p), t = R.opts.some((o) => o.team) ? prSum(org, w) : null;
+    const okOpt = (o) => act.length >= o.dir && (!o.team || (Math.floor(t.g) >= o.team.g && Math.floor(t.e) >= o.team.e && (t.cmip >= o.team.cmip || t.canp >= o.team.canp)));
+    const pass = okCh && okMe && R.opts.some(okOpt);
+    let chTxt = `위촉 ${R.ch}차월 이상`;
+    if (!okCh) { const at = prAdd(e, R.ch - ch); chTxt += ` <small>· ${esc(prEvL(at))} 평가부터</small>`; }
+    let h = prLi(okCh ? "y" : "w", chTxt, okCh ? null : `${ch} / ${R.ch}`);
+    R.opts.forEach((o) => {
+      const nm = o.nm ? `<small>${o.nm}</small> ` : "";
+      h += prLi(act.length >= o.dir ? "y" : "n", `${nm}직접도입 ${o.dir}명${miss.length && !o.nm ? ` <small>· ${miss.map((x) => esc(x.이름 || "")).join("·")} ${+base.slice(5)}월 가동 없음</small>` : ""}`, `${act.length} / ${o.dir}`);
+      if (o.team) { const okT = Math.floor(t.g) >= o.team.g && Math.floor(t.e) >= o.team.e && (t.cmip >= o.team.cmip || t.canp >= o.team.canp); h += `<div class="pr-mini2">${prLi(okT ? "y" : "n", `${nm}직할 가동 ${o.team.g}·정예 ${o.team.e}·CMIP ${prMan(o.team.cmip)} <small>또는 CANP ${prMan(o.team.canp)}</small>`, `${prNum(t.g)}·${prNum(t.e)}·${prMan(t.cmip)}`)}</div>`; }
+    });
+    h += prLi(okMe ? "y" : "w", `본인 CMIP 100만 <small>또는 CANP 600만</small>`, prMan(me.cmip));
+    if (!okMe) { const r = Math.min(1, me.canp / 6e6); h += `<div class="pr-mini"><div class="pr-pb lo"><i style="width:${Math.max(3, Math.round(r * 100))}%"></i></div><span>CANP ${prMan(me.canp)} / 600만 · ${prMan(6e6 - me.canp)} 더</span></div>`; }
+    if (isE) h += prChk(p, true);
+    const needs = []; const o0 = R.opts[R.opts.length - 1], dNeed = Math.max(0, Math.min(...R.opts.map((o) => o.dir)) - act.length);
+    if (dNeed) needs.push(`도입 <b>${dNeed}명</b>(가동까지)`); if (!okMe) needs.push(`CANP <b>${prMan(6e6 - me.canp)}</b> 더`); if (!okCh) needs.push(`<b>${esc(prEvL(prAdd(e, R.ch - ch)))}</b> 평가부터`);
+    const rts = ch >= 1 && ch <= 12 && lv === "F" ? " · 신인 정착지원(RTS) 대상: 12차월 안에 G SL이면 승급 보너스" : "";
+    h += `<div class="pr-verdict">${pass ? `<b class="okc">${PR_NM[to]} 승급 기준을 맞추고 있습니다.</b>` : (needs.length ? PR_NM[to] + "까지: " + needs.join(" · ") : "직할 업적이 모자랍니다")}${rts}</div>`;
+    void o0;
+    return { pass, html: `<div class="card pr-card pr-fc"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag">${PR_NM[lv]}</span><span class="pr-goal">→ ${PR_NM[to]} · 위촉 ${ch > 60 ? Math.floor((ch - 1) / 12) + 1 + "년차" : ch + "차월"}</span></div>${h}</div>` };
+  }
+  async function openPromo() {
+    if (!isAdmin()) return;
+    show("teamView");
+    const box = $("teamView");
+    box.innerHTML = `<p class="hint pad">승급관리를 불러오는 중…</p>`;
+    try {
+      const [dir, perf] = await Promise.all([stFindPath(TM_DIR), readClaudeJsonCached("Claude/업적", "performance.json").catch(() => null)]); // 두 파일을 함께 요청
+      const doc = dir ? await stReadJsonIn(dir, TM_FILE) : null;
+      PR.ppl = (doc && Array.isArray(doc.사람) && doc.사람) || []; PR.perf = perf; IB.ppl = PR.ppl;
+      if (!PR.ev) PR.ev = prAdd(prYm(new Date()), 1);
+      renderPromo(); window.scrollTo(0, 0);
+    } catch (e) { box.innerHTML = ""; handleError(e); openTeam(); }
+  }
+  function renderPromo() {
+    const box = $("teamView"), e = PR.ev, cur = prYm(new Date()), live = PR.ppl.filter((x) => !String(x.퇴직일 || "").trim());
+    const evs = [0, 1, 2].map((k) => prAdd(cur, k));
+    const head = `<div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-pr-back>‹ 팀관리</button></span><h3 class="sec-title">승급관리</h3><span class="org-top-sp r"></span></div>
+      <div class="tm-bar pr-bar"><select data-pr-ev aria-label="평가월">${evs.map((m) => `<option value="${m}"${m === e ? " selected" : ""}>${esc(prEvL(m))} 평가</option>`).join("")}</select><small>G·S SL ${+prAdd(e, -3).slice(5)}~${+prAdd(e, -1).slice(5)}월 · E SL ${+prAdd(e, -4).slice(5)}~${+prAdd(e, -2).slice(5)}월 업적</small></div>`;
+    if (!PR.perf || !PR.perf.years) { box.innerHTML = `<div class="card pr">${head}<p class="hint">업적 자료(내 드라이브 > Claude > 업적 > performance.json)를 읽지 못했습니다.</p></div>`; return; }
+    const rk = { E: 0, S: 1, G: 2, F: 3 }, sorted = live.slice().sort((a, b) => rk[prLv(a)] - rk[prLv(b)] || prJoin(a).localeCompare(prJoin(b)));
+    const keeps = sorted.filter((p) => prLv(p) !== "F").map(prKeep), promos = sorted.map(prPromo).filter(Boolean);
+    const y = String(new Date().getFullYear()), recs = PR.ppl.filter((p) => (p.도입자사번 || p.도입자) && prJoin(p).slice(0, 4) === y).map((p) => ({ by: introName(p, PR.ppl) || "-", who: String(p.이름 || ""), ym: prJoin(p), out: !!String(p.퇴직일 || "").trim() })).sort((a, b) => b.ym.localeCompare(a.ym));
+    const cnt = new Map(); recs.forEach((r) => cnt.set(r.by, (cnt.get(r.by) || 0) + 1)); const rank = [...cnt].sort((a, b) => b[1] - a[1]), mx = rank.length ? rank[0][1] : 1;
+    const made = String(PR.perf.made || "").slice(5, 10).replace("-", ".");
+    box.innerHTML = `<div class="card pr">${head}
+      <div class="pr-sum"><div class="g"><span>승급 가능</span><b>${promos.filter((x) => x.pass).length}</b></div><div class="${keeps.some((x) => !x.ok) ? "w" : ""}"><span>유지 부족</span><b>${keeps.filter((x) => !x.ok).length}</b></div><div><span>올해 도입</span><b>${recs.length}</b></div></div>
+      ${keeps.length ? `<h4 class="pr-sec">자격 유지 <small>SL 신분인 사람</small></h4>${keeps.map((x) => x.html).join("")}` : ""}
+      ${promos.length ? `<h4 class="pr-sec">승급 도전 <small>다음 단계 기준 · 직도 = 가동한 직접도입</small></h4>${promos.map((x) => x.html).join("")}` : ""}
+      <h4 class="pr-sec">도입현황 <small>${y}년</small></h4>
+      <div class="card pr-card">${rank.length ? `<div class="ib-rank">${rank.map(([n, c]) => `<span>${esc(n)}</span><span class="bar"><i style="width:${Math.max(6, Math.round((c / mx) * 100))}%"></i></span><span class="n">${c}명</span>`).join("")}</div><div class="pr-ibl">${recs.slice(0, 5).map((r) => `<div>${esc(r.by)} → ${esc(r.who)}${r.out ? ' <span class="out">퇴직</span>' : ""}<small>${+r.ym.slice(5)}월</small></div>`).join("")}</div>` : `<p class="hint">올해 도입이 없습니다.</p>`}<button type="button" class="pr-more" data-team-intro data-ib-from="pr">도입현황 자세히 ›</button></div>
+      <p class="hint pr-note">기준: 2026 TFC 영업관리지침(승급 26년 4월, 유지 26년 7월 평가부터). 가동 = 월 정산 0.3건 이상(최대 1명), 정예화 = 월 4건 또는 CMIP 30만 또는 CANP 150만. 업적은 업적 자료${made ? "(" + esc(made) + " 기준)" : ""}로 계산해 회사 정산과 조금 다를 수 있습니다. 심사월·개인 자격은 팀원정보에서 넣습니다.</p></div>`;
+  }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target && ev.target.closest && ev.target.closest("[data-team-promo],[data-pr-back],[data-pr-mode]");
+    if (!t) return;
+    if (t.hasAttribute("data-team-promo")) { PR.ev = ""; IB.from = ""; openPromo(); return; }
+    if (t.hasAttribute("data-pr-back")) { openTeam(); window.scrollTo(0, 0); return; }
+    PR.mode = t.dataset.prMode; renderPromo();
+  });
+  document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.matches && t.matches("[data-pr-ev]")) { PR.ev = t.value; renderPromo(); } });
   async function openTeamInfo() {
     if (!isAdmin()) return;
     show("teamView");
@@ -4237,8 +4376,9 @@
     if (!box || !p) return;
     const opts = ppl.map((x) => `<option value="${esc(String(x.사번))}" ${String(x.사번) === String(p.사번) ? "selected" : ""}>${esc(x.이름)} · ${esc(x.직급 || "-")} · ${esc(String(x.사번))}</option>`).join("");
     const val = (k) => String(p[k] == null ? "" : p[k]);
-    const view = ([k, t]) => {
+    const view = ([k, t, ph]) => {
       const v = val(k);
+      if (t === "check") return `<span class="tm-ck${v ? " y" : ""}">${v ? "✓" : "–"} ${esc(ph)}</span>`; // v669: 승급관리 개인 자격
       if (k === "도입자") { const n = introName(p, ppl); return n ? esc(n) : ""; }
       if (!v) return "";
       if (t === "secret") return `<span class="tm-sec"><span class="tm-secv">${esc(fmtRrn(v))}</span><button type="button" class="map-btn copy-btn" data-copy="${esc(fmtRrn(v))}" data-copy-msg="복사했습니다">복사</button></span>`;
@@ -4252,7 +4392,8 @@
       if (k === "도입자") return introSel("tmf", p, ppl);
       if (k === "통신사") { const base = ["SKT", "KT", "LG U+", "SKT 알뜰폰", "KT 알뜰폰", "LG U+ 알뜰폰"], os = v && !base.includes(v) ? [v, ...base] : base; return `<select data-tmf="통신사" class="tm-narrow" aria-label="통신사"><option value=""${v ? "" : " selected"}>통신사</option>${os.map((o) => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`; } /* v478: 통신사는 고르기(고객 정보 수정과 같은 목록) */
       if (t === "area") return `<textarea data-tmf="${k}" rows="1">${esc(v)}</textarea>`;
-      return `<input data-tmf="${k}" type="${t === "secret" || t === "date" ? "text" : t}"${t === "date" ? ' data-dp="date"' : ""} value="${esc(k === "주민번호" ? fmtRrn(v) : t === "tel" ? fmtPhoneText(v) : v)}" placeholder="${esc(ph || "")}" aria-label="${esc(k)}"${t === "tel" ? ' inputmode="tel"' : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${k === "통신사" ? ' class="tm-narrow"' : ""}>`;
+      if (t === "check") return `<label class="tm-ckl"><input type="checkbox" data-tmf="${k}"${v ? " checked" : ""}> ${esc(ph)}</label>`;
+      return `<input data-tmf="${k}" type="${t === "secret" || t === "date" || t === "month" ? "text" : t}"${t === "date" || t === "month" ? ` data-dp="${t}"` : ""} value="${esc(k === "주민번호" ? fmtRrn(v) : t === "tel" ? fmtPhoneText(v) : v)}" placeholder="${esc(ph || "")}" aria-label="${esc(k)}"${t === "tel" ? ' inputmode="tel"' : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${k === "통신사" ? ' class="tm-narrow"' : ""}>`;
     };
     const rowHtml = ([lab, cells]) => {
       const ed = tmEdit && !cells.some(([k]) => TM_LOCK.has(k)); // v471: 주민번호·입사일·도입자는 바뀌지 않는 값이라 수정 중에도 보기 그대로
@@ -4275,7 +4416,7 @@
   });
   async function saveTeamInfo(btn) {
     const box = $("teamView"), vals = {};
-    box.querySelectorAll("[data-tmf]").forEach((el) => { vals[el.dataset.tmf] = String(el.value || "").trim(); }); introFix(vals, (tmDoc && tmDoc.사람) || []); numVals(vals);
+    box.querySelectorAll("[data-tmf]").forEach((el) => { vals[el.dataset.tmf] = el.type === "checkbox" ? (el.checked ? "예" : "") : String(el.value || "").trim(); }); introFix(vals, (tmDoc && tmDoc.사람) || []); numVals(vals);
     if ("오늘키값" in vals) { const k = todayKeyOf(vals.오늘키값); if (k == null) return toast("오늘 키값을 알아볼 수 없습니다. 키나 today.shinhanlife.co.kr 링크를 넣어 주세요."); vals.오늘키값 = k; }
     btn.disabled = true; btn.textContent = "저장 중";
     try {
@@ -7075,7 +7216,7 @@
     const iconBox = `<div class="help-icon"><img src="icon.svg?v=3" width="72" height="72" alt="신한FC m 앱 아이콘"><div><b>앱 아이콘 안내</b><p>고객의 보장을 지키는 <b>방패</b> 안에, 계약과 실적이 꾸준히 <b>오르는 화살표</b>를 담았습니다. 보험 설계사의 일(고객을 지키고, 함께 성장하는 것)을 한 그림으로 줄였습니다.</p><p>연한 하늘색 바탕과 파란 선은 신뢰감 있고 차분한 업무용 앱의 느낌을 주고, 굵은 윤곽선 방패는 작은 홈 화면 아이콘에서도 또렷하게 보이도록 단순하게 만들었습니다. 신한FC m(모바일)에서는 아래 메뉴 맨 왼쪽의 이 아이콘을 누르면 AI 도우미가 열리고, PC 화면 왼쪽 위에는 "신한FC"로 표시됩니다.</p></div></div>`;
     const sec = (t, items) => `<h4>${t}</h4><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
     const grp = (t) => `<h3 class="help-grp">${t}</h3>`; // 하단 메뉴 순서대로 묶음: AI · 일정 · (고객) · 세일즈 · 설정/관리자
-    const s_team = sec("팀관리 (관리자)", ["<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
+    const s_team = sec("팀관리 (관리자)", ["<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
     const s_start = sec("시작 화면", ["<b>2026-11-21부터 처음 화면은 대시보드로 고정</b>되어 시작 화면 고르기는 숨겼습니다(아래 설명은 다시 살릴 때를 위한 참고). 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능은 그대로입니다.", "<b>처음 보일 화면</b>: 설정 화면의 '화면' 카드 가운데 칸(시작 화면)에서 일정 · 고객(기본) · 세일즈 중 하나를 고르면 바로 저장되고, 다음에 앱을 열 때부터 적용됩니다. 같은 카드 왼쪽 칸은 ‘시작하면 AI 도우미 바로 열기’, 오른쪽 칸은 ‘오른손 모드’입니다. 저장한 값은 내 FC 폴더 안 '_앱설정' 폴더에도 기록되어 관리자가 확인·수정할 수 있고, 다른 폰에도 따라갑니다. 관리자는 설정 화면 아래 ‘관리자’의 각 사용자 카드(눌러서 펼침) 안 ‘시작 화면’에서 그 사용자의 값을 보고 바꿀 수 있습니다.", "<b>AI 도우미 바로 열기</b>: '화면' 카드 왼쪽 칸을 켜면 앱을 열자마자 AI 도우미 창이 올라옵니다.", "내 FC 폴더에 쓸 수 없는 계정은 이 폰에만 저장됩니다. 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능이 먼저 적용될 수 있습니다."]);
     const s_ai = sec("AI 도우미", ["<b>2026-11-19부터 AI 버튼(아래 메뉴 맨 왼쪽 아이콘·떠 있는 버튼)은 우선 숨겼습니다.</b> 다시 보이게 할 때까지 아래 설명은 참고용입니다.", "<b>열기·닫기</b>: 아래 메뉴 맨 왼쪽의 앱 아이콘을 누르면 AI 도우미가 아래에서 올라옵니다. 아래로 끌어내리거나, 아이콘을 한 번 더 누르거나, 바깥 어두운 곳을 누르거나, 폰의 뒤로가기를 누르면 내려갑니다.", "<b>말하기·입력</b>: 큰 마이크 버튼을 눌러 말하면 입력칸에 글자로 들어가고, 키보드로 직접 써도 됩니다. 아래 예시 문구를 누르면 입력칸에 들어갑니다.", "<b>지금 알아듣는 말</b>: ① “홍길동 검색” → 고객 검색 ② “내일 오후 3시 홍길동 상담 일정 추가” → 구글 캘린더(1팀)에 1시간짜리 일정 등록 (“내 일정에 …”이라고 하면 내 FC 이름과 같은 이름의 내 캘린더에 등록, 이때는 앞 글자를 붙이지 않음) (시간을 말하지 않으면 종일 일정, 날짜를 말하지 않으면 오늘) ③ “오늘 일정 보여줘” → 일정 화면. 말한 뒤에는 \"이렇게 이해했습니다\" 확인 카드가 뜨고, [실행]을 눌러야 실제로 처리됩니다. 못 알아들으면 말하는 방법을 안내합니다.", "<b>일정 구분(제목 앞 글자)</b>: 관리자가 사용자마다 정해 두면(설정 화면 아래 ‘관리자’의 각 사용자 카드 안 ‘일정 구분’) 등록할 때 제목 맨 앞에 붙습니다. 예: 최)홍길동 상담. 칸에는 글자만 적어도 뒤에 ‘)’가 자동으로 붙고, ‘)’까지 적어도 하나만 붙습니다", "<b>이름 보호</b>: 위 말처럼 규칙으로 알아듣는 말은 이 폰 안에서만 처리하고 밖으로 보내지 않습니다. 규칙으로 못 알아들은 말만 Gemini(외부 AI)에 '무슨 뜻인지'를 묻는데, 그때 고객 이름은 [고객1] 같은 자리표시로, 주민번호·전화·계좌·이메일·주소 같은 숫자·주소는 [숫자]·[주소]로 가려서 보내고 답을 받은 뒤 앱 안에서 되돌립니다. 말만해요 설정에 Gemini 키가 없거나 연결이 안 되면 규칙만 쓰며, 확인 카드에 ‘AI가 해석’이라고 표시되고 [실행]을 눌러야 처리됩니다."]);
     const s_task = sec("구글 할 일 (일정 화면)", ["<b>[일정으로]</b>: 할 일 줄의 [일정으로]를 누르면 그 할 일을 캘린더 일정으로 옮기고 할 일은 지웁니다. 일정에서 [할 일로] 옮길 때 메모에 적힌 <b>예전 시간</b>(‘시간: 09:00~10:00’)이 있으면 그 시간으로, 없으면 <b>종일 일정</b>으로 만듭니다. 날짜는 마감일(없으면 보고 있는 날), 캘린더는 원래 있던 캘린더(없으면 기본 캘린더)이고, 장소·메모·작성자·고객 연결도 이어집니다.", "<b>할 일 제목에 등록된 고객 이름이 있으면</b> 그 할 일 줄 아래에 <b>일정과 똑같은 고객 카드</b>(이름·생년월일·연락처·주소·미팅장소·상담기록, 이름을 누르면 고객 정보)가 붙습니다. <b>종일 일정</b>도 캘린더와 상관없이 이름으로 고객을 찾습니다. 같은 이름이 여러 명이면 [선택]으로 한 명을 고르고(나중에 [다시 선택]), 관계없으면 [해당 없음]([되돌리기]로 다시 연결). 고른 값은 할 일 메모의 ‘고객연결: …’ 줄에 저장되어 모든 기기에서 같게 보입니다.", "<b>관리자</b>는 할 일을 추가·수정할 때 <b>사용자</b>를 고를 수 있습니다(기본 = 본인). 구글 할 일은 로그인한 계정의 것이라, 다른 사용자를 고르면 할 일 메모 맨 윗줄에 ‘작성: 이름’이 적히고 목록에는 ‘- 이름’으로 보입니다(본인으로 되돌리면 그 줄이 지워짐).", "<b>모든 일정</b> 카드(종일이 아니어도)에는 <b>[할 일로]</b> 버튼이 있습니다(시간이 있는 일정은 할 일 메모에 시간이 적힙니다). 누르면 그 날짜가 마감인 구글 할 일(기본 목록)을 만들고 캘린더 일정은 지웁니다. 장소·메모는 할 일의 메모로 옮겨집니다. 지운 일정은 화면을 새로 고치기 전까지 [원위치]로 되살릴 수 있습니다(만든 할 일은 그대로 남음).", "그날 마감인 구글 할 일이 일정 화면 맨 위에 나오고, 체크하면 완료로 바뀝니다.", "오늘(Today)을 볼 때는 아래에 작은 묶음 두 개가 더 나옵니다: '밀린 할 일'(마감이 지났는데 아직 안 한 일, 오래된 것부터, 앞에 마감일)과 '날짜 없음'(마감일이 없는 일). 체크하면 완료되어 묶음에서 빠지고, 6.5초 안에 [되돌리기]로 되살릴 수 있습니다. 제목 옆 숫자는 남은 할 일/전체입니다.", "할 일 줄 오른쪽 [수정]으로 제목·마감일을 고치고(마감일을 비우면 '날짜 없음'), [삭제]는 확인 뒤 지우며 6.5초 안에 [되돌리기]로 다시 만들 수 있습니다. 목록 이름은 할 일 목록이 둘 이상일 때만 보입니다.", "로그인할 때 할 일 권한도 함께 허용하면 따로 연결하지 않아도 됩니다. 연결이 풀리면(약 1시간 뒤) 앱이 먼저 조용히 다시 연결을 시도하고, 안 되면 나오는 [연결] 버튼을 한 번 누르세요."]);
@@ -7115,7 +7256,8 @@
     const s_add = sec("사용자 추가", ["이름과 구글 계정 이메일을 넣고 [추가]를 누르면 위 표에 줄이 생깁니다. 볼 FC를 체크하고 [저장]을 눌러야 적용됩니다."]);
     const s_set = sec("설정", ["<b>회사 주소</b>: 일정 이동시간 계산의 출발·도착 기준입니다.", "<b>카카오 REST API 키</b>: 이동 거리·시간 계산에 씁니다. 실수로 바뀌지 않게 잠겨 있고, [수정]을 눌러야 고칠 수 있습니다. 저장하면 다시 잠깁니다."]);
     const s_rt = sec("세일즈 > 동선관리 (v580)", ["<b>v586</b>: 날짜 줄의 <b>[수정]</b>([추가] 왼쪽)을 누르면 그날 일정을 담은 채로 동선 짜기 화면이 열립니다. 고객이나 장소(검색어 그대로 '장소로 담기')를 더 담고, 장소·미팅 시간을 고치고, ×로 뺄 수 있습니다. 위 줄의 <b>[취소]</b>는 언제든 수정을 그만두고 날짜별 보기로 돌아가고(바꾼 것이 있으면 버릴지 물음), <b>[저장]</b>은 바뀐 것이 있을 때만 켜집니다(v588). [저장]을 누르면(새로 담은 것이 있으면 동선을 먼저 계산) 있던 일정은 시간·장소를 고치고, 새로 담은 것은 만들고, 뺀 것은 캘린더에서 지웁니다(확인창에 모두 보여 줌).", "<b>v584</b>: [집]은 내 FC의 팀원정보 주소를 씁니다(없으면 내 설정의 집 주소). 일정 줄 끝의 <b>[수정]</b>은 일정 화면의 그 일정 수정 창을 열고, <b>[삭제]</b>는 확인 뒤 캘린더에서 지웁니다.", "<b>날짜별 보기(v582)</b>: 동선관리를 열면 위에 일정 Today와 같은 날짜 이동(‹ 날짜 ›)이 있고, 처음엔 오늘이 나옵니다. 그날 영업일정 캘린더의 시간 있는 일정으로 동선·지도·이동 시간을 보여 줍니다(출발·도착 기본 회사). 장소는 일정 장소, 없으면 연결된 고객의 미팅장소·주소입니다.", "미팅 줄 오른쪽 손잡이를 끌어 순서를 바꾸면 첫 일정 시작 시각부터 이동 시간에 맞춰 시간을 다시 정하고(바뀐 시간은 주황색) <b>[저장]·[취소]</b>가 켜집니다. [저장]은 구글 캘린더 일정 시간을 고치고, [취소]는 처음 순서로 돌립니다.", "오른쪽 위 <b>[추가]</b>는 고객을 골라 [최적동선 제안]을 하는 화면입니다(아래 설명). [일정에 넣기]는 보고 있던 날짜로 넣습니다.", "<b>출발·도착</b>은 [회사]·[집] 버튼으로 고르거나 주소를 직접 넣습니다. 집 주소는 처음 한 번 넣으면 내 설정 파일(드라이브)에 저장됩니다. 출발 시각, 미팅당 시간, <b>점심 1시간</b>(넣을 시간대)을 정합니다.", "고객을 이름·주소로 검색해 <b>[+ 담기]</b>로 고릅니다(최대 8명). 고른 고객마다 주소(미팅장소)와 미팅 시간을 바꿀 수 있습니다.", "장소는 고객의 <b>미팅장소</b>가 먼저, 없으면 저장된 주소입니다(v581). 고른 고객 줄의 장소 칸에서 바로 고칠 수 있습니다.", "<b>[최적동선 제안]</b>을 누르면 카카오 길찾기로 이동 시간 합이 가장 짧은 순서를 찾아, 출발 예상 시각·차 몇 분·몇 km와 함께 시간표를 보여 줍니다. 위 <b>지도</b>에 출발(출)·미팅 번호·도착(도)과 길이 그려집니다. 미팅 줄 오른쪽 손잡이를 <b>끌어서</b> 순서를 바꾸면 시간이 다시 계산됩니다. [구글 지도 길찾기]는 구글 지도로 엽니다.", "<b>[일정에 넣기]</b>: 날짜(달력)·캘린더를 고르면 출발·미팅·도착 일정을 넣습니다. 미팅 일정에는 고객 연결이 미리 들어가고, 메모에 출발 예상 시각과 이동이 적힙니다. 점심은 일정으로 넣지 않습니다."]);
-    const s_ib = sec("팀관리 > 도입현황 (관리자, v578)", ["팀관리의 <b>[도입현황]</b>에서 연도를 고르면 그해 도입 합계, 도입자별 인원, 월별 '도입자 → 피도입자'가 나옵니다. <b>[최근 3개월]</b>을 누르면 이번 달을 포함한 3개월만 봅니다.", "도입 1건 = 팀원정보에서 도입자가 있는 팀원 1명입니다. 날짜는 <b>입사일</b>로 셉니다(v635: 도입일 칸 삭제). 퇴직해도 도입 기록은 남고 '퇴직'으로 표시합니다."]);
+    const s_pr = sec("팀관리 > 승급관리 (관리자, v669)", ["팀관리의 <b>[승급관리]</b>(예전 [도입현황] 자리)에서 평가월을 고르면 2026 TFC 영업관리지침 기준으로 SL 승급·유지 조건을 맞추고 있는지 숫자와 막대로 보여 줍니다. 업적 기간은 G·S SL = 평가월 전 3개월, E SL = 전전월까지 3개월입니다.", "<b>자격 유지</b>: SL인 사람마다 가동인원·정예화·CMIP 또는 CANP·팀도입이 기준의 몇 %인지, 몇 명 더 필요한지 보여 줍니다. E SL은 <b>[직전 3개월 합산]</b>과 <b>[유지기간 평균]</b>(11개월)을 바꿔 볼 수 있고, 월별 직할 가동인원 그래프(점선 = 월 목표)와 다음 심사월·D-day가 나옵니다.", "<b>승급 도전</b>: 다음 단계(FC→G SL→S SL→E SL)에 필요한 위촉 차월, 가동한 직접도입 수, 본인 3개월 CMIP 100만 또는 CANP 600만을 ✓/✗로 보여 주고 모자란 것을 한 줄로 적습니다. 직접도입은 기준월(G·S 전월, E 전전월)에 정산 1건 이상 한 사람만 셉니다.", "<b>도입현황</b>: 올해 도입자별 인원과 최근 도입을 간단히 보여 주고, <b>[도입현황 자세히]</b>로 전체 화면(연도·최근 3개월)을 엽니다.", "다음 심사월은 <b>팀원정보 > SL 자격 시작</b>(연월)으로 계산합니다(G·S SL 3개월마다, E SL 1년마다). 업무정지 없음·변액 판매자격·필수교육(GROW)은 팀원정보의 <b>승급 자격</b> 체크로 넣습니다. 업적은 업적 자료(performance.json)로 계산해 회사 정산과 조금 다를 수 있습니다."]);
+    const s_ib = sec("팀관리 > 승급관리 > 도입현황 자세히 (관리자, v578)", ["승급관리의 <b>[도입현황 자세히]</b>에서 연도를 고르면 그해 도입 합계, 도입자별 인원, 월별 '도입자 → 피도입자'가 나옵니다. <b>[최근 3개월]</b>을 누르면 이번 달을 포함한 3개월만 봅니다.", "도입 1건 = 팀원정보에서 도입자가 있는 팀원 1명입니다. 날짜는 <b>입사일</b>로 셉니다(v635: 도입일 칸 삭제). 퇴직해도 도입 기록은 남고 '퇴직'으로 표시합니다."]);
     const s_tm = sec("팀관리 > 팀원정보 (관리자, 2026-11-19)", ["<b>오늘 키값(v634)</b>: 팀원정보의 <b>오늘 키값</b>에 키나 가입설계동의 링크 전체(today.shinhanlife.co.kr/om/…)를 넣으면 키만 뽑아 저장합니다. 그 FC로 [가입설계동의 문자]를 보내면 문구의 링크가 <b>today.shinhanlife.co.kr/om/키/omcomsm039m.mdv</b>로 바뀝니다(키가 없으면 예전 링크).", "팀관리의 <b>[팀원정보]</b>를 누르면 팀원 한 사람의 정보가 나옵니다. 위 <b>드롭다운</b>에서 팀원을 고르며, 순서는 <b>직급순 → 사번순</b>이고 처음에는 <b>로그인한 본인</b>이 골라져 있습니다.", "보이는 항목: <b>주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 도입자 · 소개자 · 입사일 · 메모</b>, 구분선 아래에 <b>Sol FC(비번) · 신한이지(아이디 · 비번) · 지식인(비번) · 보험연수원(아이디 · 비번)</b>. 이름·사번·직급은 위 드롭다운에 나옵니다.", "주민번호와 비번은 가리지 않고 그대로 보여 주고(관리자만 보는 화면), 주민번호 옆에는 <b>[복사]</b> 버튼이 있습니다(구분선 아래 계정 항목에는 버튼 없이 글자만).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 <b>주민번호 · 통신사 · 연락처 · 이메일 · 주소 · 입사일 · 메모와 구분선 아래 계정 항목</b>을 고칠 수 있고(<b>도입자</b>는 팀원 중에서 골라 사번으로 연결하고 화면에는 이름이 나옵니다. 우리 팀원이 아닌 사람(다른 팀에서 도입한 경우 포함)은 바로 아래 <b>소개자</b> 칸에 적습니다. 통신사는 SKT · KT · LG U+ · 각 알뜰폰 중에서 고름) <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 팀원 파일에 바로 저장됩니다. 팀원 정보는 관리자에게만 보이고 기기에 남기지 않습니다.", "<b>‹ 팀관리</b>로 돌아갑니다."]);
     const s_num = sec("주민번호·전화번호 '-' 자동 (v576)", ["주민번호와 전화번호는 <b>숫자만</b> 저장합니다. 화면에 보일 때는 '-'를 알아서 넣습니다(800823-1234567, 010-1234-5678, 02-123-4567). 수정 칸에서도 숫자만 치면 자리에 맞춰 '-'가 들어갑니다. 고객 정보·팀원정보·후보자정보·세일즈 목록·보고서에 모두 같습니다."]);
     const s_copy = sec("계좌 복사 (고객 정보 > 정보 탭, 2026-11-19)", ["고객 정보에 <b>계좌</b>가 있으면 오른쪽에 <b>[복사]</b> 버튼이 나옵니다. 누르면 계좌 내용이 그대로 클립보드에 복사되어 문자·카톡·은행 앱에 붙여 넣을 수 있습니다. 계좌는 민감정보 권한이 있는 계정에만 보입니다."]);
@@ -7125,7 +7267,7 @@
     const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, 구글 Gemini가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
     const s_clm = sec("청구 탭 (고객 정보, v551 2026-11-22 바뀜)", ["<b>내 손글씨(v625)</b>: 설정 › <b>내 손글씨 (청구서용)</b> 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 4개: <b>개인청구서 업로드 · 기본청구서 선택 · 병원서류 업로드 · 청구기록</b>. 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 원본은 보험금청구서 › 원본 폴더에 두고, <b>보험금청구서 스타일</b>(A4 세로, 회색조·밝기 맞춤, 바깥 여백을 잘라 위쪽 왼쪽부터, 300dpi JPEG 품질 70%)로 바꾼 PDF를 이 고객 청구서로 저장합니다. 신분증 사본(파일 이름이나 카드 모양으로 판단)은 자르기·돌리기·키우기·위치 옮기기를 하지 않고 원래 모양 그대로 둡니다(병원서류도 같음). ×는 삭제(드라이브 휴지통).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서·청구기록)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "<b>병원서류</b>: [업로드] 또는 끌어다 놓기. 올린 파일마다 이름과 ×, 아래에 [추가 업로드].", "<b>청구기록</b>: 다운로드할 때마다 날짜 · 사고 내용 · 청구한 회사가 한 줄로 남습니다. 줄을 누르면 그때 만든 PDF, ×는 기록 삭제(PDF는 휴지통).", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본) 뒤에, 병원서류가 있으면 A4 회색조 300dpi(JPEG 품질 70%)로 바꿔 끝에 붙여 한 PDF로 내려받고, 고객 폴더 › 보험금청구 › 보험금청구 기록에도 저장합니다. 옆 칸에 사고 내용을 짧게 적으면 청구기록에 남습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
-    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_tm, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_ntf, s_login, s_go, s_map, s_inst];
+    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_tm, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_ntf, s_login, s_go, s_map, s_inst];
     if (isAdmin()) parts.push(grp("관리자 (설정 화면 아래쪽)"), s_perm, s_add, s_sup, s_set);
     return iconBox + parts.join("");
   }
