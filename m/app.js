@@ -7238,6 +7238,7 @@
     const s_sup = sec("지원 기능 (관리자)", ["관리자 화면 ‘문자 문구 (팀 기본)’ 바로 위의 <b>지원 기능</b> 박스에 있는 <b>[고객 등록]</b>을 누르면 새 고객 등록 페이지가 새 탭으로 열립니다. 담당 FC·이름·연락처·유입경로(신규유입/DB유입)를 넣어 저장하며, 같은 연락처나 같은 신한라이프 고객번호가 이미 있으면 멈춥니다. 등록 직후에는 고객 목록이 새로 읽을 때까지 보이지 않을 수 있습니다."]);
     const s_sms = sec("문자 문구", ["설정 화면의 ‘문자 문구’ 카드는 접혀 있으니 제목을 눌러 펼칩니다. 세일즈 화면에서 [문자]를 누르면 이 문구가 채워진 문자 작성 화면이 열립니다. 내가 저장한 문구가 있으면 그것을 쓰고, 없으면 관리자가 정해 준 팀 기본 문구(관리자 화면의 ‘문자 문구 (팀 기본)’)가 미리 들어 있습니다. 고치거나 지우면 내 설정으로 저장됩니다. 지우면 문구 없이 작성 화면만 열립니다.", `쓸 수 있는 항목: <b>${SMS_VARS}</b> — {고객명}=계약자 이름, {FC명}=담당 FC 이름, {상품명}, {이관일}(예: 11월 9일, 따행 목록에서는 비어 있음)`, "문자는 작성 화면을 연 뒤 직접 '보내기'를 눌러야 발송되며, 앱에는 '시도'만 기록됩니다. 일부 폰·문자앱·카카오톡 안의 브라우저에서는 문구가 채워지지 않을 수 있고, 45자를 넘으면 장문 문자로 나가거나 잘릴 수 있습니다."]);
     const s_db = sec("밸류업DB 목록·보고서 (v570, 2026-11-24)", ["<b>이달목표 › DB</b>: 배분 건마다 한 줄 — 이름·성별/나이 / 연락처와 [전화][문자] / 유입회사·유입일·지역(v574) / 유입메모(SOL DB 메모, 있을 때만). 정렬은 최신 유입일시가 위, 같으면 이름 가나다순입니다(유입일시가 없는 줄은 아래에 배분일 최신순).", "<b>세일즈 › 보고서</b>에서 DB를 고르면 DB 표는 이름·성별/나이·연락처·유입회사·유입일·유입메모·지역 칸이고 가운데 정렬입니다(v573: 유입DB명 칸 없음, 유입메모는 왼쪽 정렬, 유입메모·지역은 잘리지 않고 칸 안에서 줄바꿈 — PDF는 넘치면 다음 쪽으로). <b>v575</b>: 보고서는 고른 단계마다 따로 만들고(신규 → 계약 → 완료 → 지옥 순), 제목에 단계를 붙입니다(예: 2026년 11월 밸류업DB 리스트 - 신규). PDF는 쪽마다 고르게 나누고 줄 높이를 늘려 아래쪽 빈 공간을 채웁니다. <b>PDF</b>는 A4 가로 한 쪽 폭, 쪽마다 12명, 맨 왼쪽에 손글씨 메모 칸과 성향·통화·미팅 칸이 있습니다. <b>엑셀</b>도 같은 칸 순서입니다.", "성별/나이는 주민번호 앞 7자리로 계산하고, 유입일은 회사 유입 날짜(FC 배분일과 다름)입니다.", "<b>DB 시트(v571)</b>: 밸류업DB는 배분 1건마다 'DB' 시트 한 줄(배분받은 FC 파일)에 있습니다. DB 시트에 줄이 있는 FC는 그 시트를 읽고, [보관으로]·[지옥으로]·[신규로]도 그 줄의 DB상태·완료일에 씁니다(이력에 DB 번호를 함께 적음). 아직 DB 시트가 없는 FC는 예전처럼 고객 시트 칸을 읽습니다.", "<b>진행FC 표시(v572)</b>: DB를 배분받은 FC와 계약진행을 맡은 FC가 다르면, 배분받은 FC의 DB 목록에만 나오고 그 줄 이름 옆에 <b>진행: FC이름</b>이 붙습니다. 진행하는 FC는 계약진행 목록에서 봅니다. DB 건수·3개월 자동완료는 배분받은 FC 기준으로 한 번만 셉니다."]);
+    const s_mg = sec("설정 > 구글 주소록 > 주소록 관리 (v670)", ["구글 주소록 화면의 <b>[주소록 관리]</b>에서 내 주소록 전체를 봅니다. 위 칩으로 전체 · 영업 · 개인 · 미분류 · 폰에서 바뀜 · ID 없음을 고르고, 이름·번호·고객ID로 찾습니다.", "<b>고객ID</b>는 연락처의 숨은 칸 두 곳(외부 ID, 앱 전용 데이터)에 넣습니다. 폰 화면에 안 보이는 칸이라, 폰에서 이름·번호를 바꿔도 고객ID로 찾습니다.", "<b>폰에서 바뀐 값 → 고객 데이터</b>: 폰 주소록에서 이름·번호·주소·이메일·메모를 바꾸면, 맞출 때(앱을 열 때 자동, 또는 이 화면을 열 때) 그 값을 고객 데이터에 넣고 이력에 '주소록에서 바뀜'으로 남깁니다. 이름은 앞의 #과 뒤의 _DB2611·고객(광주)을 떼고 비교하며, 모양이 달라 알아볼 수 없으면 '폰에서 바뀜'에 모아 [폰 이름으로] / [데이터 이름 그대로]를 고르게 합니다. 반영한 것은 <b>[되돌리기]</b>로 원래 값으로 돌리고 연락처도 함께 돌립니다. 처음 맞출 때는 기준만 잡고 반영하지 않습니다.", "<b>영업 / 개인</b>: 줄 오른쪽 버튼이나 여러 명을 골라 아래 막대에서 바꿉니다. 앱은 '영업' 연락처만 넣기·고치기·지우기·반영하고 '개인'·'미분류'는 건드리지 않습니다. 처음에는 고객ID나 앱 라벨이 있으면 영업, 나머지는 미분류입니다.", "고객ID가 없는 연락처는 줄을 눌러 <b>고객 연결</b>에서 고객을 고르면 숨은 칸에 고객ID를 넣고 이름·라벨을 규칙대로 맞춥니다. 기록은 FC 폴더 _앱설정의 주소록색인.json에 남습니다."]);
     const s_ct = sec("설정 > 다양한 기능 > 구글 주소록 (v658, 2026-11-29)", ["<b>로그인한 내 계정</b>의 구글 주소록을 앱 데이터에 맞춥니다. 이름은 이름 칸 하나에 앞에 #을 붙여 넣습니다: DB <b>#고객이름_DB2611</b>, 이관 <b>#고객이름_이관2611</b>(FC 배정월), 신규 <b>#고객이름_신규2611</b>(등록월). 라벨은 연월(2611)과 유입(DB·이관·신규)을 함께 붙이고, 이관은 고객 라벨도 붙입니다(v662). 따행은 넣지 않습니다.", "계약으로 바뀌면 이름 앞 #을 빼고 <b>고객이름고객(광주)</b>(시·군만, 주소가 없으면 괄호 없음), 라벨은 <b>고객</b>과 처음 유입(DB·이관·신규) 라벨이 붙고, 연월 라벨은 떼어집니다(v662). 주소록에는 이름·휴대전화·이메일·주소·미팅장소(주소 칸, 종류 미팅장소)·생일(주민번호 앞자리로 계산)과 메모(유입·소개자·고객 메모)가 들어갑니다. 이미 있는 연락처는 비어 있는 칸만 채웁니다.", "넣는 정보: 이름 · 휴대전화 · 주소 · 메모 한 줄(유입 · 배정월 · 배정 FC · 담당). 같은 번호 연락처가 있으면 새로 만들지 않고 이름과 라벨만 규칙대로 바꿉니다(그 연락처는 나중에 지우지 않고 라벨만 뗍니다).", "지우기: 지옥은 달이 바뀌면, DB 보관 · 이관 완료 · 신규 보관은 3개월 뒤 주소록에서 지웁니다. 앱이 맡은 연락처만 지우고 고객 정보(앱 데이터)는 그대로입니다. 구글 주소록 삭제는 되돌릴 수 없습니다.", "김현성에게 배정된 DB는 최수진 주소록에 넣습니다(김현성 주소록에는 넣지 않음).", "<b>앱 열 때 자동으로 맞추기</b>를 켜면 앱을 열 때 바뀐 것만 맞추고 위에 한 줄로 알려 줍니다. <b>맞출 것 보기</b>로 할 일을 먼저 보고 골라서 맞출 수도 있습니다. 기록은 FC 폴더 _앱설정\\주소록맞춤.json(번호는 적지 않음)."]);
     const s_ct0 = sec("(옛) 주소록 관리 (v568, 2026-11-24)", ["설정 맨 위 <b>다양한 기능</b> 상자에 앞으로 여러 기능 버튼이 모입니다. 첫 번째가 <b>주소록 관리</b>입니다.", "<b>주소록 넣기</b>: 이번 달 이관 고객을 <b>내 구글 주소록</b>(로그인한 계정)에 '202611이관' 같은 라벨과 '신한FC' 라벨을 붙여 넣습니다. 이름·휴대전화·주소·메모 한 줄(상품·보험료·담당)을 넣고, 휴대전화가 같은 연락처가 이미 있으면 새로 만들지 않고 라벨과 빈 칸만 채웁니다. 번호가 없는 고객은 넣지 않습니다.", "<b>주소록 정리</b>: 앱이 넣은 연락처(신한FC 라벨)만 보여 주고, 이달목표에서 빠진 고객을 먼저 골라 둡니다. 고른 것만 지우며, 구글 주소록에서 <b>영구 삭제</b>되어 되돌릴 수 없습니다(고객 정보는 그대로).", "처음 누를 때 구글 창에서 주소록 권한을 한 번 허용합니다(이 앱에서만, 1시간마다 다시 연결). 관리자가 구글 콘솔에서 People API를 켜 두어야 합니다."]);
     const s_ntf = sec("중요 알림 · 오전 6시 로그아웃 (v557, 2026-11-24)", ["<b>중요 알림</b>: 로그인한 뒤 그날 처음 앱을 열면, 오늘에 해당하는 알림이 한 창에 모두 나옵니다. 버튼은 <b>[확인]</b> 하나뿐이고, 누르면 알림에 정해 둔 페이지로 이동합니다(시스템 알림이 먼저, 그다음 목록 위쪽 알림). 한 번 확인한 알림은 다시 나오지 않습니다(요일 알림은 그날만).", "<b>연체·실효 알림(v564)</b>: 내 FC의 연체리스트(나온 지 7일 안)나 실효리스트(이번 달·지난달)가 새로 나오면 로그인 직후 알림이 뜨고, [확인]을 누르면 세일즈 › 보고서의 연체/실효 리스트로 바로 갑니다. 한 번 확인하면 다시 뜨지 않고, 다음에 앱을 열면 첫 화면(대시보드)부터 보입니다. 연체나 실효가 없으면 PDF 다운 버튼은 숨깁니다.", "<b>시스템 알림</b>: 내 FC에 새 이관 계약이나 새 밸류업DB가 생기면 자동으로 알립니다. 처음 한 번은 지금 목록을 기억만 하고, 그 뒤로 새로 생긴 건수를 알려 줍니다.", "<b>관리자 › 전체 알림</b>(관리자만): 알림 추가·수정·삭제, 알림마다 켜기·끄기, 시스템 알림 전체 켜기·끄기(기본 켬). 알림마다 날짜(시작~끝) 또는 요일, 대상(전체·FC별), 확인하면 이동할 페이지를 정합니다. 날짜 알림에는 확인한 사람 수가 나옵니다.", "<b>오전 6시 로그아웃</b>: 매일 오전 6시가 지나면 모든 앱(신한FC·말만해요 등 같은 로그인을 쓰는 앱)이 로그아웃되고, 다음 로그인 때 구글 계정 고르기 창이 한 번 나옵니다. 구글 비밀번호를 다시 넣게 하지는 못하며, 폰 시계를 기준으로 합니다."]);
@@ -7267,7 +7268,7 @@
     const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, 구글 Gemini가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
     const s_clm = sec("청구 탭 (고객 정보, v551 2026-11-22 바뀜)", ["<b>내 손글씨(v625)</b>: 설정 › <b>내 손글씨 (청구서용)</b> 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 4개: <b>개인청구서 업로드 · 기본청구서 선택 · 병원서류 업로드 · 청구기록</b>. 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 원본은 보험금청구서 › 원본 폴더에 두고, <b>보험금청구서 스타일</b>(A4 세로, 회색조·밝기 맞춤, 바깥 여백을 잘라 위쪽 왼쪽부터, 300dpi JPEG 품질 70%)로 바꾼 PDF를 이 고객 청구서로 저장합니다. 신분증 사본(파일 이름이나 카드 모양으로 판단)은 자르기·돌리기·키우기·위치 옮기기를 하지 않고 원래 모양 그대로 둡니다(병원서류도 같음). ×는 삭제(드라이브 휴지통).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서·청구기록)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "<b>병원서류</b>: [업로드] 또는 끌어다 놓기. 올린 파일마다 이름과 ×, 아래에 [추가 업로드].", "<b>청구기록</b>: 다운로드할 때마다 날짜 · 사고 내용 · 청구한 회사가 한 줄로 남습니다. 줄을 누르면 그때 만든 PDF, ×는 기록 삭제(PDF는 휴지통).", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본) 뒤에, 병원서류가 있으면 A4 회색조 300dpi(JPEG 품질 70%)로 바꿔 끝에 붙여 한 PDF로 내려받고, 고객 폴더 › 보험금청구 › 보험금청구 기록에도 저장합니다. 옆 칸에 사고 내용을 짧게 적으면 청구기록에 남습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
-    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_tm, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_ntf, s_login, s_go, s_map, s_inst];
+    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_tm, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_mg, s_ntf, s_login, s_go, s_map, s_inst];
     if (isAdmin()) parts.push(grp("관리자 (설정 화면 아래쪽)"), s_perm, s_add, s_sup, s_set);
     return iconBox + parts.join("");
   }
@@ -13328,13 +13329,13 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   //   김현성에게 배정된 DB = 최수진 주소록(김현성 주소록에는 안 넣음). 맞추는 때 = FC가 자기 계정으로 앱을 열 때(자동 켬일 때) + [맞출 것 보기].
   const AB_ORIG = "신한FC원래연락처", AB_FILE = "주소록맞춤.json", AB_SINCE = "202611", AB_DB_TO = { "김현성": "최수진" };
   const AB_METRO = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "제주"];
-  const AB = { fc: "", data: null, people: [], groups: [], plan: null, acts: [], sel: new Set(), busy: "", msg: "", file: null, dir: null, showAll: false, err: "" };
+  const AB = { fc: "", data: null, people: [], groups: [], plan: null, acts: [], sel: new Set(), busy: "", msg: "", file: null, dir: null, showAll: false, err: "", idx: { snap: {}, cls: {}, ref: [] }, conf: [] };
   const abIsAppLabel = (l) => /^\d{4}$/.test(l) || l === "고객" || AB_KIND_LABELS.includes(l) || /^\d{6}(이관|DB|따행|진행)$/.test(l);
   const AB_KIND_LABELS = ["DB", "이관", "신규"]; // v661: 유입 라벨 (v662: 계약 라벨 빼고 고객으로)
   const abPeopleName = (p) => (((p.names || [])[0] || {}).displayName || ((p.names || [])[0] || {}).unstructuredName || "");
   const abGroupName = (rn) => (AB.groups.find((g) => g.resourceName === rn) || {}).name || "";
   const abLabels = (p) => (p.memberships || []).map((m) => m.contactGroupMembership && m.contactGroupMembership.contactGroupResourceName).filter(Boolean);
-  const abCustId = (p) => ((p.externalIds || []).find((x) => x.type === CT_IDT) || {}).value || "";
+  const abCustId = (p) => ((p.externalIds || []).find((x) => x.type === CT_IDT) || {}).value || ((p.clientData || []).find((x) => x.key === CT_IDT) || {}).value || ""; // v670: 숨은 칸 두 곳(externalIds·clientData)
   const abIsOrig = (p) => (p.externalIds || []).some((x) => x.type === AB_ORIG);
   function abRegion(addr) { // 시·군 이름 하나: '광주 광산구' → 광주, '전남 화순군' → 화순
     const t = String(oldRegion(cleanAddr(addr || "")) || "").split(/\s+/).filter(Boolean);
@@ -13407,12 +13408,14 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   // 주소록과 견줘 할 일: add / upd / del / strip, 그리고 지울 예정(soon)·번호 없음(skip)
   function abDiff(plan) {
     const byId = new Map(), byPh = new Map(), today = todayStr(), acts = [], soon = [];
-    AB.people.forEach((p) => { const id = abCustId(p); if (id) byId.set(id, p); (p.phoneNumbers || []).forEach((x) => { const d = ctDigits(x.value); if (d && !byPh.has(d)) byPh.set(d, p); }); });
+    AB.people.forEach((p) => { const id = abCustId(p); if (id) byId.set(id, p); if (abCls(p) === "개인") return; /* v670: 개인 연락처는 번호로도 잡지 않음 */ (p.phoneNumbers || []).forEach((x) => { const d = ctDigits(x.value); if (d && !byPh.has(d)) byPh.set(d, p); }); });
+    const held = new Set((AB.conf || []).map((c) => c.id)); // v670: 이름을 알아볼 수 없어 고르는 중인 고객은 이름을 덮지 않음
     plan.forEach((it) => {
       const d = ctDigits(it.phone);
       if (it.st === "on") {
         let p = byId.get(it.id) || (d ? byPh.get(d) : null);
         if (p && abCustId(p) && abCustId(p) !== it.id) return; // 다른 고객에 묶인 연락처는 건드리지 않음
+        if (p && abCls(p) === "개인") return; // v670: 개인으로 정한 연락처는 앱이 건드리지 않음
         if (p && !abCustId(p) && it.kind === "고객" && !it.since) return; // 예전 계약 고객의 원래 연락처는 바꾸지 않음
         if (!p) {
           if (it.kind === "고객" && !it.since) return; // 예전 계약 고객은 새로 넣지 않음(앱이 맡던 고객만 전환)
@@ -13420,12 +13423,21 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
           return acts.push({ act: "add", it });
         }
         const labs = abLabels(p).map(abGroupName), wl = it.labels || [it.label], wantLab = wl.every((l) => labs.includes(l)) && labs.filter(abIsAppLabel).length === wl.length;
-        const sameName = abPeopleName(p) === it.name && !(((p.names || [])[0] || {}).familyName);
+        const sameName = held.has(it.id) || (abPeopleName(p) === it.name && !(((p.names || [])[0] || {}).familyName));
         const needMore = (it.email && !(p.emailAddresses || []).length) || (it.bday && !(p.birthdays || []).length) || (it.meet && it.meet !== it.addr && !(p.addresses || []).some((x) => x.type === "미팅장소" || x.formattedValue === it.meet)); // v662
-        if (!sameName || !wantLab || !abCustId(p) || needMore) acts.push({ act: "upd", it, p, from: abPeopleName(p), adopt: !abCustId(p) });
+        const s = AB.idx && AB.idx.snap[it.id], cur = abSnap(p), push = {}; // v670: 앱 데이터에서 바뀐 칸(연락처는 기준 그대로) → 연락처에 씀
+        if (s && s.d && s.rn === p.resourceName && abCustId(p)) { // 앱 데이터가 지난번 맞춘 뒤 바뀌었고, 연락처는 그대로일 때만
+          const dv = abDv(it);
+          if (d && dv.ph !== s.d.ph && cur.ph !== d && cur.ph === s.ph) push.ph = 1;
+          if (it.addr && dv.ad !== s.d.ad && cur.ad !== it.addr && cur.ad === s.ad) push.ad = 1;
+          if (it.email && dv.em !== s.d.em && cur.em !== it.email && cur.em === s.em) push.em = 1;
+          if (abMemoOf(cur.mm) != null && dv.mm !== s.d.mm && cur.mm !== it.note && cur.mm === s.mm) push.mm = 1;
+        }
+        const needCd = !!abCustId(p) && !(p.clientData || []).some((x) => x.key === CT_IDT);
+        if (!sameName || !wantLab || !abCustId(p) || needMore || needCd || Object.keys(push).length) acts.push({ act: "upd", it, p, from: abPeopleName(p), adopt: !abCustId(p), push, keepName: held.has(it.id) });
         return;
       }
-      const p = byId.get(it.id); if (!p) return; // 지울 것은 앱이 맡은 연락처만
+      const p = byId.get(it.id); if (!p || abCls(p) === "개인") return; // 지울 것은 앱이 맡은 연락처만(v670: 개인 제외)
       if (it.due && it.due > today) { soon.push({ it, p }); return; }
       acts.push({ act: abIsOrig(p) ? "strip" : "del", it, p });
     });
@@ -13435,7 +13447,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   const abWhy = (a) => a.act === "upd" ? (a.from && a.from !== a.it.name ? `${a.from} → ${a.it.name}` : `${a.it.name} · 라벨 ${(a.it.labels || [a.it.label]).join("·")}`) : a.act === "del" || a.act === "strip" ? `${a.it.name} · ${a.it.st === "hell" ? "지옥" : "보관 3개월"}` : a.act === "skip" ? `${a.it.name} · ${a.why}` : `${a.it.name} → ${(a.it.labels || [a.it.label]).join("·")}`;
   async function abLoadPeople() {
     let people = [], pt = "";
-    do { const d = await ctApi("people/me/connections?pageSize=1000&personFields=names,phoneNumbers,memberships,externalIds,biographies,addresses,emailAddresses,birthdays" + (pt ? "&pageToken=" + encodeURIComponent(pt) : "")); people = people.concat(d.connections || []); pt = d.nextPageToken || ""; } while (pt);
+    do { const d = await ctApi("people/me/connections?pageSize=1000&personFields=names,phoneNumbers,memberships,externalIds,clientData,biographies,addresses,emailAddresses,birthdays" + (pt ? "&pageToken=" + encodeURIComponent(pt) : "")); people = people.concat(d.connections || []); pt = d.nextPageToken || ""; } while (pt);
     const g = await ctApi("contactGroups?pageSize=1000");
     AB.people = people; AB.groups = (g.contactGroups || []).filter((x) => x.groupType === "USER_CONTACT_GROUP" || !x.groupType);
   }
@@ -13451,31 +13463,40 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       try {
         if (a.act === "add") {
           const gs = []; for (const l of it.labels || [it.label]) gs.push(await abGroup(l));
-          await ctApi("people:createContact?personFields=names", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr || it.meet ? { addresses: [...(it.addr ? [{ formattedValue: it.addr, type: "home" }] : []), ...(it.meet && it.meet !== it.addr ? [{ formattedValue: it.meet, type: "미팅장소" }] : [])] } : {}), ...(it.email ? { emailAddresses: [{ value: it.email }] } : {}), ...(it.bday ? { birthdays: [{ date: it.bday }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], memberships: gs.map((x) => ({ contactGroupMembership: { contactGroupResourceName: x } })) } });
+          const made = await ctApi("people:createContact?personFields=names,phoneNumbers,addresses,emailAddresses,biographies", { method: "POST", body: { names: [{ givenName: it.name }], phoneNumbers: [{ value: it.phone, type: "mobile" }], ...(it.addr || it.meet ? { addresses: [...(it.addr ? [{ formattedValue: it.addr, type: "home" }] : []), ...(it.meet && it.meet !== it.addr ? [{ formattedValue: it.meet, type: "미팅장소" }] : [])] } : {}), ...(it.email ? { emailAddresses: [{ value: it.email }] } : {}), ...(it.bday ? { birthdays: [{ date: it.bday }] } : {}), biographies: [{ value: it.note, contentType: "TEXT_PLAIN" }], externalIds: [{ value: it.id, type: CT_IDT }], clientData: [{ key: CT_IDT, value: it.id }], memberships: gs.map((x) => ({ contactGroupMembership: { contactGroupResourceName: x } })) } });
+          abSetSnap(it.id, made, it); // v670: 앱이 넣은 값 = 기준
         } else if (a.act === "upd") {
           const p = a.p, gs = []; for (const l of it.labels || [it.label]) gs.push(await abGroup(l)); const cur = abLabels(p);
           const off = cur.filter((rn) => !gs.includes(rn) && abIsAppLabel(abGroupName(rn)) && !(abGroupName(rn) === "고객" && (a.adopt || abIsOrig(p)))); // v659(사용자 "같이 씀"): '고객' 라벨은 원래 있던 라벨과 같이 씀 → 원래 연락처의 '고객'은 떼지 않음
           for (const rn of off) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [p.resourceName] } });
           for (const g of gs) if (!cur.includes(g)) await ctApi(g + "/members:modify", { method: "POST", body: { resourceNamesToAdd: [p.resourceName] } });
-          const fresh = await ctApi(p.resourceName + "?personFields=names,externalIds,biographies,addresses,emailAddresses,birthdays"); // 라벨을 바꾸면 etag가 바뀜
-          const upd = { etag: fresh.etag, names: [{ givenName: it.name }] }, fields = ["names"];
+          const fresh = await ctApi(p.resourceName + "?personFields=names,externalIds,clientData,phoneNumbers,biographies,addresses,emailAddresses,birthdays"); // 라벨을 바꾸면 etag가 바뀜
+          const pu = a.push || {}, upd = { etag: fresh.etag }, fields = [];
+          if (!a.keepName) { upd.names = [{ givenName: it.name }]; fields.push("names"); }
+          if (!(fresh.clientData || []).some((x) => x.key === CT_IDT)) { upd.clientData = [...(fresh.clientData || []).map((x) => ({ key: x.key, value: x.value })), { key: CT_IDT, value: it.id }]; fields.push("clientData"); } // v670: 숨은 칸 두 번째
+          if (pu.ph && it.phone) { upd.phoneNumbers = [{ value: it.phone, type: "mobile" }, ...(fresh.phoneNumbers || []).slice(1).map((x) => ({ value: x.value, type: x.type }))]; fields.push("phoneNumbers"); }
+          if (pu.em && it.email) { upd.emailAddresses = [{ value: it.email }, ...(fresh.emailAddresses || []).slice(1).map((x) => ({ value: x.value, type: x.type }))]; fields.push("emailAddresses"); }
           const ext = fresh.externalIds || [];
           if (!ext.some((x) => x.type === CT_IDT)) { upd.externalIds = [...ext, { value: it.id, type: CT_IDT }, ...(a.adopt ? [{ value: "Y", type: AB_ORIG }] : [])]; fields.push("externalIds"); }
-          { const ad = (fresh.addresses || []).map((x) => ({ formattedValue: x.formattedValue, type: x.type })), add = []; // v662: 주소가 없으면 집 주소, 미팅장소 칸이 없으면 미팅장소를 더함(있는 주소는 그대로)
+          { const ad = (fresh.addresses || []).map((x) => ({ formattedValue: x.formattedValue, type: x.type })), add = [];
+            if (pu.ad && it.addr) { const hi = ad.findIndex((x) => x.type !== "미팅장소"); if (hi >= 0) ad[hi] = { formattedValue: it.addr, type: ad[hi].type || "home" }; else ad.unshift({ formattedValue: it.addr, type: "home" }); upd.addresses = ad; if (!fields.includes("addresses")) fields.push("addresses"); } // v662: 주소가 없으면 집 주소, 미팅장소 칸이 없으면 미팅장소를 더함(있는 주소는 그대로)
             if (!ad.length && it.addr) add.push({ formattedValue: it.addr, type: "home" });
             if (it.meet && it.meet !== it.addr && !ad.some((x) => x.type === "미팅장소" || x.formattedValue === it.meet)) add.push({ formattedValue: it.meet, type: "미팅장소" });
-            if (add.length) { upd.addresses = [...ad, ...add]; fields.push("addresses"); } }
+            if (add.length) { upd.addresses = [...ad, ...add]; if (!fields.includes("addresses")) fields.push("addresses"); } }
           if (!(fresh.emailAddresses || []).length && it.email) { upd.emailAddresses = [{ value: it.email }]; fields.push("emailAddresses"); } // v662
           if (!(fresh.birthdays || []).length && it.bday) { upd.birthdays = [{ date: it.bday }]; fields.push("birthdays"); }
           const bio = ((fresh.biographies || [])[0] || {}).value || "";
           if (!bio || /^신한FC/.test(bio)) { upd.biographies = [{ value: it.note, contentType: "TEXT_PLAIN" }]; fields.push("biographies"); }
-          await ctApi(p.resourceName + ":updateContact?updatePersonFields=" + fields.join(","), { method: "PATCH", body: upd });
+          if (fields.length) await ctApi(p.resourceName + ":updateContact?updatePersonFields=" + fields.join(","), { method: "PATCH", body: upd });
+          abSetSnap(it.id, await ctApi(p.resourceName + "?personFields=names,phoneNumbers,addresses,emailAddresses,biographies"), it); // v670: 맞춘 뒤 값 = 기준
         } else if (a.act === "del") {
           await ctApi(a.p.resourceName + ":deleteContact", { method: "DELETE" });
+          if (AB.idx) { delete AB.idx.snap[it.id]; delete AB.idx.cls[a.p.resourceName]; }
         } else if (a.act === "strip") { // 원래 있던 연락처: 앱 라벨과 고객ID만 뗌(이름은 그대로)
           for (const rn of abLabels(a.p).filter((x) => abIsAppLabel(abGroupName(x)) && abGroupName(x) !== "고객")) await ctApi(rn + "/members:modify", { method: "POST", body: { resourceNamesToRemove: [a.p.resourceName] } });
-          const fresh = await ctApi(a.p.resourceName + "?personFields=externalIds");
-          await ctApi(a.p.resourceName + ":updateContact?updatePersonFields=externalIds", { method: "PATCH", body: { etag: fresh.etag, externalIds: (fresh.externalIds || []).filter((x) => x.type !== CT_IDT && x.type !== AB_ORIG) } });
+          const fresh = await ctApi(a.p.resourceName + "?personFields=externalIds,clientData");
+          await ctApi(a.p.resourceName + ":updateContact?updatePersonFields=externalIds,clientData", { method: "PATCH", body: { etag: fresh.etag, externalIds: (fresh.externalIds || []).filter((x) => x.type !== CT_IDT && x.type !== AB_ORIG), clientData: (fresh.clientData || []).filter((x) => x.key !== CT_IDT) } });
+          if (AB.idx) delete AB.idx.snap[it.id];
         }
         done.push(a);
       } catch (e) { fail.push({ a, err: String(e.message || e).slice(0, 60) }); if (/People API|시간이 지났|권한/.test(e.message)) break; }
@@ -13492,11 +13513,14 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     AB.file = f;
     try { const d = await abDir(); if (d) await stWriteJsonIn(d, AB_FILE, f); } catch (e) { console.warn("주소록 기록 저장 실패", e); }
   }
-  async function abPrepare() { // 데이터·주소록 읽고 할 일 계산
+  async function abPrepare(fromPhone) { // 데이터·주소록 읽고 할 일 계산
     AB.data = await loadSalesData(); AB.fc = await myFcName();
     if (!AB.fc) throw new Error("권한 파일에 이 계정의 FC 이름이 없어 주소록을 맞출 수 없습니다.");
-    await abLoadPeople();
-    AB.plan = abPlan(AB.data, AB.fc); const d = abDiff(AB.plan); AB.acts = d.acts; AB.soon = d.soon;
+    await Promise.all([abLoadPeople(), abReadIdx()]); // v670: 색인(기준값·영업/개인)도 함께
+    AB.plan = abPlan(AB.data, AB.fc);
+    AB.reflected = 0; AB.reflectFail = 0; AB.conf = [];
+    if (fromPhone !== false) { await abFromPhone(); AB.plan = abPlan(AB.data, AB.fc); } // v670: 폰에서 바뀐 값을 먼저 고객 데이터에
+    const d = abDiff(AB.plan); AB.acts = d.acts; AB.soon = d.soon;
   }
   // 앱을 열 때: 자동이 켜져 있고 주소록 권한 출입증이 있으면 바뀐 것만 맞춤(창을 띄우지 않음)
   async function abAuto() {
@@ -13506,10 +13530,10 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const f = await abReadFile(); if (!f.auto) return;
       try { const k = "shlife.abAt." + gAccount(); if (Date.now() - (+localStorage.getItem(k) || 0) < 30 * 60000) return; localStorage.setItem(k, String(Date.now())); } catch (e) { /* 그냥 진행 */ }
       await abPrepare();
-      const todo = AB.acts.filter((a) => a.act !== "skip"); if (!todo.length) return;
-      const res = await abRun(todo, true); await abWriteFile(res);
+      const todo = AB.acts.filter((a) => a.act !== "skip"); if (!todo.length) { await abWriteIdx(); if (AB.reflected) toast(`주소록에서 바뀐 ${AB.reflected}명을 고객 데이터에 반영했습니다`); return; }
+      const res = await abRun(todo, true); await abWriteFile(res); await abWriteIdx();
       const n = (t) => res.done.filter((a) => a.act === t).length;
-      toast(`주소록 맞춤 넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}` : ""}`);
+      toast(`${AB.reflected ? `폰→데이터 ${AB.reflected} · ` : ""}주소록 맞춤 넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}` : ""}`);
     } catch (e) { console.warn("주소록 자동 맞춤", e); }
   }
   // 설정 › 구글 주소록 화면
@@ -13546,12 +13570,12 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       ${AB.err ? `<div class="ct-msg">${AB.err} <button type="button" class="ev-edit" data-ab-plan>다시 연결</button></div>` : ""}${AB.msg ? `<div class="ct-msg">${AB.msg}</div>` : ""}
       ${planHtml}
       <div class="ab-sub">최근 바뀐 것</div>${logHtml}
-      <div class="ab-foot"><p></p><button type="button" class="btn-sec" data-ab-all>${AB.showAll ? "접기" : "전체 기록"}</button>${AB.plan ? "" : `<button type="button" class="btn-pri" data-ab-plan ${AB.busy ? "disabled" : ""}>${AB.busy ? esc(AB.busy) : "맞출 것 보기"}</button>`}</div></div>`;
+      <div class="ab-foot"><p></p><button type="button" class="btn-sec" data-ab-manage>주소록 관리</button><button type="button" class="btn-sec" data-ab-all>${AB.showAll ? "접기" : "전체 기록"}</button>${AB.plan ? "" : `<button type="button" class="btn-pri" data-ab-plan ${AB.busy ? "disabled" : ""}>${AB.busy ? esc(AB.busy) : "맞출 것 보기"}</button>`}</div></div>`;
   }
   if (location.hostname === "127.0.0.1") window.__ab = { abPlan, abDiff, loadSalesData, AB }; // 로컬 시험용(배포 주소에서는 없음)
   async function abShowPlan() {
     AB.err = ""; AB.msg = ""; AB.busy = "주소록을 읽는 중…"; renderContacts();
-    try { await abPrepare(); AB.sel = new Set(AB.acts.map((a, i) => (a.act === "skip" ? -1 : i)).filter((i) => i >= 0)); }
+    try { await abPrepare(true); await abWriteIdx(); if (AB.reflected) AB.msg = `폰에서 바뀐 ${AB.reflected}명을 고객 데이터에 반영했습니다.`; AB.sel = new Set(AB.acts.map((a, i) => (a.act === "skip" ? -1 : i)).filter((i) => i >= 0)); }
     catch (e) { AB.err = esc(e.message || String(e)); AB.plan = null; }
     AB.busy = ""; renderContacts();
   }
@@ -13559,7 +13583,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const list = AB.acts.filter((a, i) => AB.sel.has(i)); if (!list.length) return;
     const nDel = list.filter((a) => a.act === "del").length;
     if (nDel && !confirm(`${nDel}명을 구글 주소록에서 지웁니다.\n영구 삭제되며 되돌릴 수 없습니다. 고객 정보(앱 데이터)는 지워지지 않습니다.`)) return;
-    const res = await abRun(list); await abWriteFile(res);
+    const res = await abRun(list); await abWriteFile(res); await abWriteIdx();
     const n = (t) => res.done.filter((a) => a.act === t).length;
     AB.msg = `넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}: ${esc(res.fail.map((x) => x.a.it.name + "(" + x.err + ")").join(", "))}` : ""}`;
     AB.plan = null; AB.acts = []; AB.sel = new Set(); renderContacts();
@@ -13585,6 +13609,184 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const i = +s.dataset.abSel; s.checked ? AB.sel.add(i) : AB.sel.delete(i);
     const b = document.querySelector("[data-ab-go]"); if (b) { b.disabled = !AB.sel.size; b.textContent = AB.sel.size + "건 맞추기"; }
   });
+  // ---------- v670(2026-11-30 사용자 "이대로 코딩"): 주소록 관리 + 폰에서 바뀐 값 → 고객 데이터 반영 ----------
+  //   고객ID = 연락처의 숨은 칸 두 곳(externalIds·clientData '신한FC고객ID'). 이름·번호를 폰에서 바꿔도 고객ID로 찾음
+  //   색인 = FC 폴더 _앱설정\주소록색인.json: snap[고객ID] = 앱이 마지막으로 맞춘 값(이름·번호·주소·이메일·메모), cls[연락처] = 영업|개인, ref = 반영 기록(되돌리기용)
+  //   폰에서 바뀐 칸(지금 값 ≠ snap) → 고객 데이터에 씀(이력 '주소록에서 바뀜', 직접수정 표시). 이름은 # · _DB2611 · 고객(광주)을 떼고 비교, 알아볼 수 없으면 고르게 함
+  //   앱 데이터에서 바뀐 칸(데이터 ≠ 연락처, 연락처 = snap) → 연락처에 씀. '개인' 연락처는 읽고 쓰지 않음. 처음 보는 연락처는 기준만 잡음(반영 안 함)
+  const AB_IDX = "주소록색인.json", AB_REF_MAX = 100;
+  const abBio = (p) => ((p.biographies || [])[0] || {}).value || "";
+  const abHome = (p) => String(((p.addresses || []).find((x) => x.type !== "미팅장소") || {}).formattedValue || "").trim();
+  const abSnap = (p) => ({ n: abPeopleName(p), ph: ctDigits(((p.phoneNumbers || [])[0] || {}).value), ad: abHome(p), em: String(((p.emailAddresses || [])[0] || {}).value || "").trim(), mm: abBio(p) });
+  const abMemoOf = (bio) => (/^신한FC/.test(bio) ? bio.split("\n").slice(1).join("\n").trim() : null);
+  function abParseName(n) { const t = String(n || "").trim(); let m = t.match(/^#?(.+?)_(DB|이관|신규)\d{4}$/); if (m) return m[1]; m = t.match(/^#?(.+?)고객(\([^)]*\))?$/); if (m) return m[1]; return null; }
+  const abCls = (p) => { const c = ((AB.idx && AB.idx.cls) || {})[p.resourceName]; if (c) return c; return abCustId(p) || abLabels(p).map(abGroupName).some(abIsAppLabel) ? "영업" : "미분류"; };
+  const abColIn = (e, cands, def) => (e.fields || []).map(([k]) => k.trim()).find((k) => cands.includes(k)) || def;
+  function abCustOf(data, id) { const ents = (data && data.custById.get(id)) || []; return ents.find((e) => e.fc === primaryFc(ents) && e.sheet === CUST_SHEET) || ents.find((e) => e.sheet === CUST_SHEET) || null; }
+  const abCustEnts = (id) => ((AB.data && AB.data.custById.get(id)) || []).filter((e) => e.sheet === CUST_SHEET);
+  async function abReadIdx() {
+    let x = null; try { const d = await abDir(); x = d ? await stReadJsonIn(d, AB_IDX) : null; } catch (e) { x = null; }
+    AB.idx = x && typeof x === "object" ? x : {}; AB.idx.snap = AB.idx.snap || {}; AB.idx.cls = AB.idx.cls || {}; AB.idx.ref = AB.idx.ref || []; return AB.idx;
+  }
+  async function abWriteIdx() { try { const d = await abDir(); if (d && AB.idx) await stWriteJsonIn(d, AB_IDX, { ...AB.idx, ver: 1, fc: AB.fc, at: nowStamp() }); } catch (e) { console.warn("주소록 색인 저장 실패", e); } }
+  const abDv = (it) => ({ ph: ctDigits(it.phone), ad: it.addr || "", em: it.email || "", mm: it.note || "" }); // 그때의 앱 데이터 값
+  const abSetSnap = (id, p, it) => { if (AB.idx && id && p && p.resourceName) AB.idx.snap[id] = { rn: p.resourceName, ...abSnap(p), d: it ? abDv(it) : (AB.idx.snap[id] || {}).d }; };
+  // 데이터에 한 고객의 칸들을 쓰고 이력 한 줄
+  async function abWriteCust(id, vals, text, kind) {
+    const ents = abCustEnts(id); if (!ents.length) throw new Error("고객 데이터에서 " + id + "를 찾지 못했습니다");
+    await writeEntryCells(ents, { ...vals, [PRIORITY_COL]: 1, 직접수정: 1 }, (wb) => { const hi = sheetInfo(wb, "이력", "고객ID"), stamp = tsDigits(nowStamp()); if (hi) appendRow(hi, { 일시: { stamp }, 고객ID: id, 계약ID: "", 담당FC: AB.fc || "", 유형: kind, 결과: "입력", 내용: text, 입력일시: { stamp } }); });
+  }
+  const abLogText = (logs) => logs.map((l) => `${l[0]} ${l[2] || "-"} → ${l[3] || "-"}`).join(" · ");
+  // 폰에서 바뀐 값 → 고객 데이터. AB.conf = 이름을 알아볼 수 없는 것(고르게 함)
+  async function abFromPhone() {
+    const snap = AB.idx.snap, conf = [], planById = new Map((AB.plan || []).map((it) => [it.id, it]));
+    let n = 0, fail = 0;
+    for (const p of AB.people) {
+      const id = abCustId(p); if (!id || abCls(p) !== "영업") continue;
+      const s = snap[id], cur = abSnap(p);
+      if (!s || s.rn !== p.resourceName) { abSetSnap(id, p, planById.get(id)); continue; } // 처음 = 기준만
+      const e = abCustOf(AB.data, id), it = planById.get(id); if (!e || !it) continue;
+      const vals = {}, logs = []; let held = false;
+      if (cur.n !== s.n) {
+        const b = abParseName(cur.n), col = abColIn(e, NAME_COLS, "이름"), full = fieldOf(e, col) || e.name || "", nm0 = baseName(nameShow(full)).replace(/\s+/g, "");
+        if (b == null) { conf.push({ id, p, it, e, nm: cur.n }); held = true; }
+        else if (b !== nm0) { const nv = full.includes(nm0) ? full.replace(nm0, b) : b; vals[col] = nv; logs.push(["이름", col, full, nv]); }
+      }
+      if (cur.ph !== s.ph && cur.ph && cur.ph !== ctDigits(it.phone)) { const col = abColIn(e, PHONE_COLS, "연락처"), old = fieldOf(e, col); vals[col] = cur.ph; logs.push(["연락처", col, old, cur.ph]); }
+      if (cur.ad !== s.ad && cur.ad !== (it.addr || "")) { const old = fieldOf(e, "주소"); vals["주소"] = cur.ad; logs.push(["주소", "주소", old, cur.ad]); }
+      if (cur.em !== s.em && cur.em !== (it.email || "")) { const old = fieldOf(e, "이메일"); vals["이메일"] = cur.em; logs.push(["이메일", "이메일", old, cur.em]); }
+      if (cur.mm !== s.mm) { const m1 = abMemoOf(cur.mm), m0 = String(fieldOf(e, "메모") || "").trim(); if (m1 != null && m1 !== m0) { vals["메모"] = m1; logs.push(["메모", "메모", m0, m1]); } }
+      if (logs.length) {
+        try {
+          await abWriteCust(id, vals, "주소록에서 바뀜 · " + abLogText(logs), "주소록에서 바뀜");
+          AB.idx.ref.unshift({ k: Date.now().toString(36) + n, at: nowStamp(), id, nm: cur.n, logs });
+          n++;
+        } catch (err) { fail++; console.warn("주소록 → 데이터 반영 실패", id, err); continue; }
+      }
+      AB.idx.snap[id] = { rn: p.resourceName, ...cur, ...(held ? { n: s.n } : {}), d: logs.length ? { ...(s.d || {}), ph: cur.ph, ad: cur.ad, em: cur.em, mm: cur.mm } : s.d || abDv(it) };
+    }
+    AB.idx.ref = AB.idx.ref.slice(0, AB_REF_MAX);
+    AB.conf = conf; AB.reflected = n; AB.reflectFail = fail;
+    return n;
+  }
+  async function abUndo(k) {
+    const r = (AB.idx.ref || []).find((x) => x.k === k); if (!r || r.undone) return;
+    const vals = {}; r.logs.forEach((l) => { vals[l[1]] = l[2] || ""; });
+    await abWriteCust(r.id, vals, "주소록 반영 되돌림 · " + r.logs.map((l) => `${l[0]} ${l[3] || "-"} → ${l[2] || "-"}`).join(" · "), "주소록 반영 되돌림");
+    r.undone = nowStamp();
+    await abPushOne(r.id); // 연락처도 원래 값으로
+  }
+  async function abPushOne(id) { // 한 고객만 지금 연락처에 맞춤
+    AB.plan = abPlan(AB.data, AB.fc); const d = abDiff(AB.plan); AB.acts = d.acts; AB.soon = d.soon;
+    const todo = AB.acts.filter((a) => a.it.id === id && (a.act === "upd" || a.act === "add"));
+    if (todo.length) { const res = await abRun(todo, true); await abWriteFile(res); }
+    await abWriteIdx();
+  }
+  async function abLink(p, id) { // 연락처에 고객ID 붙이기(숨은 칸 두 곳)
+    const fresh = await ctApi(p.resourceName + "?personFields=externalIds,clientData");
+    const ext = (fresh.externalIds || []).filter((x) => x.type !== CT_IDT), cd = (fresh.clientData || []).filter((x) => x.key !== CT_IDT);
+    await ctApi(p.resourceName + ":updateContact?updatePersonFields=externalIds,clientData", { method: "PATCH", body: { etag: fresh.etag, externalIds: [...ext, { value: id, type: CT_IDT }, ...(abLabels(p).length || abPeopleName(p) ? [{ value: "Y", type: AB_ORIG }] : [])], clientData: [...cd, { key: CT_IDT, value: id }] } });
+    p.externalIds = [...ext, { value: id, type: CT_IDT }, { value: "Y", type: AB_ORIG }]; p.clientData = [...cd, { key: CT_IDT, value: id }];
+    AB.idx.cls[p.resourceName] = "영업"; delete AB.idx.snap[id];
+    await abPushOne(id); // 이름·라벨을 규칙대로(기준도 새로 잡힘)
+  }
+  // ===== 화면: 설정 › 구글 주소록 › 주소록 관리 =====
+  const MG = { q: "", chip: "all", sel: new Set(), open: "", more: 0, busy: "", msg: "" };
+  async function openAbManage() {
+    show("adminView");
+    MG.sel = new Set(); MG.open = ""; MG.more = 0; MG.msg = ""; MG.busy = "주소록을 읽는 중…"; AB.onBusy = renderAbManage; renderAbManage(); window.scrollTo(0, 0);
+    try {
+      if (!ctStored()) await ctRequest();
+      await abPrepare(true);
+      MG.msg = AB.reflected ? `폰에서 바뀐 ${AB.reflected}명을 고객 데이터에 반영했습니다.${AB.reflectFail ? ` (실패 ${AB.reflectFail})` : ""}` : "";
+    } catch (e) { MG.msg = esc(e.message || String(e)); }
+    MG.busy = ""; renderAbManage();
+  }
+  const abPh = (p) => fmtPhoneText(((p.phoneNumbers || [])[0] || {}).value || "");
+  function abRows() {
+    const q = MG.q.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+    const confRn = new Set((AB.conf || []).map((c) => c.p.resourceName)), planPh = new Map((AB.plan || []).filter((it) => it.phone).map((it) => [ctDigits(it.phone), it]));
+    const noId = (p) => !abCustId(p) && abCls(p) !== "개인" && (abLabels(p).map(abGroupName).some(abIsAppLabel) || (p.phoneNumbers || []).some((x) => planPh.has(ctDigits(x.value))));
+    const all = AB.people.slice().sort((a, b) => abPeopleName(a).replace(/^#/, "").localeCompare(abPeopleName(b).replace(/^#/, ""), "ko"));
+    const cnt = { all: all.length, 영업: 0, 개인: 0, 미분류: 0, noid: 0 };
+    all.forEach((p) => { cnt[abCls(p)]++; if (noId(p)) cnt.noid++; });
+    const hit = (p) => !q || abPeopleName(p).toLowerCase().includes(q) || (qd.length >= 3 && (p.phoneNumbers || []).some((x) => ctDigits(x.value).includes(qd))) || abCustId(p).toLowerCase().includes(q);
+    const list = all.filter((p) => hit(p) && (MG.chip === "all" || MG.chip === "fix" ? true : MG.chip === "noid" ? noId(p) : abCls(p) === MG.chip));
+    return { list: MG.chip === "fix" ? [] : list, cnt, confRn, planPh, noId };
+  }
+  function renderAbManage() {
+    const body = $("adminBody"); if (!body) return;
+    const f = AB.file || {}, R = AB.people.length ? abRows() : null;
+    const refs = ((AB.idx && AB.idx.ref) || []).filter((r) => !r.undone).slice(0, 20), conf = AB.conf || [], fixN = refs.length + conf.length;
+    const todo = (AB.acts || []).filter((a) => a.act !== "skip");
+    const chip = (k, l, n, w) => `<button type="button" class="mg-chip${MG.chip === k ? " on" : ""}${w ? " w" : ""}" data-mg-chip="${k}">${l}<b>${(n || 0).toLocaleString("ko-KR")}</b></button>`;
+    const labTxt = (p) => abLabels(p).map(abGroupName).filter(Boolean).map((l) => `<span class="mg-lb">${esc(l)}</span>`).join("");
+    const tg = (p) => { const c = abCls(p); return `<span class="mg-tg"><button type="button" data-mg-cls="영업" data-rn="${esc(p.resourceName)}" class="${c === "영업" ? "on" : ""}">영업</button><button type="button" data-mg-cls="개인" data-rn="${esc(p.resourceName)}" class="${c === "개인" ? "on" : ""}">개인</button></span>`; };
+    let fixHtml = "";
+    if (R && (MG.chip === "all" || MG.chip === "fix") && fixN) {
+      fixHtml = `<div class="mg-sec"><span>폰에서 바뀐 것 · 고객 데이터에 반영함</span><span>${fixN}</span></div><div class="mg-list">`
+        + conf.map((c, i) => `<div class="mg-row fix"><span class="wn">!</span><div class="mg-m"><div class="nm">${esc(c.nm)}</div><div class="sub"><span class="mg-id">${esc(c.id)}</span><span>이름 모양이 바뀌어 알아볼 수 없음</span></div>
+            <div class="mg-diff"><span>폰</span><span>${esc(c.nm)}</span><span>데이터</span><span>${esc(c.e.name || "")} → 주소록 이름 ${esc(c.it.name)}</span></div>
+            <div class="mg-btns"><button type="button" data-mg-conf="phone" data-i="${i}">'${esc(c.nm.replace(/^#/, ""))}'을 이름으로</button><button type="button" class="p" data-mg-conf="data" data-i="${i}">데이터 이름 그대로</button></div></div></div>`).join("")
+        + refs.map((r) => `<div class="mg-row"><span class="ok">✓</span><div class="mg-m"><div class="nm">${esc(r.nm)}</div><div class="sub"><span class="mg-id">${esc(r.id)}</span>${r.logs.map((l) => `<span>${esc(l[0])}</span><span class="was">${esc(l[0] === "연락처" ? fmtPhoneText(l[2]) : l[2] || "-")}</span><span>→</span><span>${esc(l[0] === "연락처" ? fmtPhoneText(l[3]) : l[3] || "-")}</span>`).join("")}<span class="tm">${esc(String(r.at).slice(5, 16))}</span></div></div><button type="button" class="mg-undo" data-mg-undo="${esc(r.k)}">되돌리기</button></div>`).join("")
+        + `</div>`;
+    }
+    let listHtml = "";
+    if (R && MG.chip !== "fix") {
+      const lim = 300 + MG.more * 300, show = R.list.slice(0, lim);
+      listHtml = `<div class="mg-sec"><span>${MG.chip === "all" ? "전체" : MG.chip === "noid" ? "ID 없음 · 앱 라벨이 있거나 앱 고객과 번호 같음" : MG.chip} · 이름순</span><span>${R.list.length.toLocaleString("ko-KR")}</span></div>`
+        + (show.length ? `<div class="mg-list">${show.map((p) => { const id = abCustId(p), rn = p.resourceName, op = MG.open === rn, pm = !id && R.noId(p) ? (p.phoneNumbers || []).map((x) => R.planPh.get(ctDigits(x.value))).find(Boolean) : null;
+          return `<div class="mg-row${op ? " open" : ""}"><input type="checkbox" class="cb" data-mg-sel="${esc(rn)}" ${MG.sel.has(rn) ? "checked" : ""} aria-label="고르기"><div class="mg-m" data-mg-open="${esc(rn)}"><div class="nm">${esc(abPeopleName(p) || "(이름 없음)")}</div><div class="sub">${id ? `<span class="mg-id">${esc(id)}</span>` : pm ? `<span class="w">ID 없음 · 앱 고객 ${esc(pm.name)}과 번호 같음</span>` : ""}${!id ? `<span>${esc(abPh(p))}</span>` : ""}${labTxt(p)}</div></div>${tg(p)}
+            ${op ? `<div class="mg-det"><div class="kv"><span>고객ID</span><span>${id ? esc(id) + " · 숨은 칸에 저장" : "없음"}</span><span>번호</span><span>${esc((p.phoneNumbers || []).map((x) => fmtPhoneText(x.value)).join(", ") || "-")}</span><span>구분</span><span>${esc(abCls(p))}${abCls(p) === "영업" ? " · 앱이 맞춤" : " · 앱이 건드리지 않음"}</span>${id && AB.idx.snap[id] ? `<span>기준</span><span>${esc(AB.idx.snap[id].n)}</span>` : ""}</div>
+              <div class="mg-btns">${id ? `<button type="button" data-mg-cust="${esc(id)}">고객 정보 열기</button>` : `<select data-mg-link="${esc(rn)}" aria-label="고객 연결"><option value="">고객 연결…</option>${(pm ? [pm] : []).concat((AB.plan || []).filter((it) => it !== pm && !AB.people.some((x) => abCustId(x) === it.id)).sort((a, b) => a.name.localeCompare(b.name, "ko"))).map((it) => `<option value="${esc(it.id)}">${esc(it.name)} · ${esc(fmtPhoneText(it.phone))}</option>`).join("")}</select>`}</div></div>` : ""}</div>`; }).join("")}</div>${R.list.length > lim ? `<button type="button" class="btn-sec mg-more" data-mg-more>${(R.list.length - lim).toLocaleString("ko-KR")}명 더 보기</button>` : ""}` : `<p class="hint">해당하는 연락처가 없습니다.</p>`);
+    }
+    body.innerHTML = `<div class="card mg-wrap"><div class="ct-head"><button type="button" class="ev-edit org-back-btn" data-mg-back>‹ 구글 주소록</button><h3 class="sec-title">주소록 관리</h3></div>
+      <div class="mg-st"><span class="dot${ctStored() ? "" : " off"}"></span>${esc(AB.fc || "")}${R ? ` · 연락처 ${R.cnt.all.toLocaleString("ko-KR")}명` : ""}<span class="m">${f.last ? esc(String(f.last).slice(5, 16)) + " 맞춤" : ""}</span><button type="button" class="btn-pri mg-go" data-mg-go ${MG.busy || !todo.length ? "disabled" : ""}>${MG.busy ? esc(MG.busy) : todo.length ? `맞추기 ${todo.length}` : "맞음"}</button></div>
+      ${MG.msg ? `<div class="ct-msg">${MG.msg}</div>` : ""}
+      ${R ? `<input type="search" class="mg-q" data-mg-q placeholder="이름·번호·고객ID 찾기" value="${esc(MG.q)}" autocomplete="off">
+      <div class="mg-chips">${chip("all", "전체", R.cnt.all)}${chip("영업", "영업", R.cnt.영업)}${chip("개인", "개인", R.cnt.개인)}${chip("미분류", "미분류", R.cnt.미분류)}${chip("fix", "폰에서 바뀜", fixN, fixN)}${chip("noid", "ID 없음", R.cnt.noid)}</div>
+      ${fixHtml}${listHtml}` : ""}
+      <p class="hint mg-note">고객ID는 폰 화면에 안 보이는 숨은 칸 두 곳에 넣습니다. 폰에서 이름·번호·주소·이메일·메모를 바꾸면 고객 데이터에 반영하고(이력 '주소록에서 바뀜'), 주소록 이름은 규칙대로 다시 맞춥니다. 자동 맞춤은 '영업'만 하고 '개인'·'미분류'는 건드리지 않습니다.</p></div>
+      ${MG.sel.size ? `<div class="mg-bar"><div class="in"><small>${MG.sel.size}명 선택</small><button type="button" data-mg-bulk="영업">영업으로</button><button type="button" data-mg-bulk="개인">개인으로</button><button type="button" data-mg-bulk="">선택 해제</button></div></div>` : ""}`;
+  }
+  async function mgGo() {
+    const list = (AB.acts || []).filter((a) => a.act !== "skip"); if (!list.length) return;
+    const nDel = list.filter((a) => a.act === "del").length;
+    if (nDel && !confirm(`${nDel}명을 구글 주소록에서 지웁니다.\n영구 삭제되며 되돌릴 수 없습니다. 고객 정보(앱 데이터)는 지워지지 않습니다.`)) return;
+    const res = await abRun(list); await abWriteFile(res); await abWriteIdx();
+    const n = (t) => res.done.filter((a) => a.act === t).length;
+    MG.msg = `넣음 ${n("add")} · 바꿈 ${n("upd")} · 지움 ${n("del") + n("strip")}${res.fail.length ? ` · 실패 ${res.fail.length}: ${esc(res.fail.map((x) => x.a.it.name + "(" + x.err + ")").join(", "))}` : ""}`;
+    await abLoadPeople(); const d = abDiff(AB.plan); AB.acts = d.acts; AB.soon = d.soon;
+  }
+  async function mgRun(label, fn) { if (MG.busy) return; MG.busy = label; renderAbManage(); try { await fn(); } catch (e) { MG.msg = "실패: " + esc(e.message || String(e)); } MG.busy = ""; renderAbManage(); }
+  function mgOpenCust(id) { const es = (listCache || []).filter((e) => idOf(e) === id); if (!es.length) return toast("고객 목록에서 찾지 못했습니다"); const g = groupCustomers(es); g.forEach((x) => { x.entries.sort((a, b2) => prio(a.type) - prio(b2.type)); x.name = x.entries[0].name; }); openCustomer(g[0]); }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest && ev.target.closest("[data-ab-manage],[data-mg-back],[data-mg-chip],[data-mg-cls],[data-mg-open],[data-mg-undo],[data-mg-conf],[data-mg-go],[data-mg-bulk],[data-mg-more],[data-mg-cust]"); if (!t) return;
+    const d = t.dataset;
+    if (d.abManage != null) { if (!AB.busy) openAbManage(); return; }
+    if (MG.busy) return;
+    if (d.mgBack != null) return openContacts();
+    if (d.mgChip) { MG.chip = d.mgChip; MG.more = 0; return renderAbManage(); }
+    if (d.mgMore != null) { MG.more++; return renderAbManage(); }
+    if (d.mgCust) return mgOpenCust(d.mgCust);
+    if (d.mgCls) { AB.idx.cls[d.rn] = d.mgCls; renderAbManage(); abWriteIdx(); return; }
+    if (d.mgOpen) { MG.open = MG.open === d.mgOpen ? "" : d.mgOpen; return renderAbManage(); }
+    if (d.mgBulk != null) { if (d.mgBulk) MG.sel.forEach((rn) => { AB.idx.cls[rn] = d.mgBulk; }); MG.sel = new Set(); renderAbManage(); if (d.mgBulk) abWriteIdx().then(() => toast(`${d.mgBulk}으로 바꿨습니다`)); return; }
+    if (d.mgUndo) return mgRun("되돌리는 중…", async () => { await abUndo(d.mgUndo); MG.msg = "되돌렸습니다. 연락처도 원래 값으로 맞췄습니다."; });
+    if (d.mgGo != null) return mgRun("맞추는 중…", mgGo);
+    if (d.mgConf) { const c = (AB.conf || [])[+d.i]; if (!c) return;
+      return mgRun("고치는 중…", async () => {
+        if (d.mgConf === "phone") { const col = abColIn(c.e, NAME_COLS, "이름"), full = fieldOf(c.e, col) || c.e.name || "", nv = c.nm.replace(/^#/, "").trim(); await abWriteCust(c.id, { [col]: nv }, `주소록에서 바뀜 · 이름 ${full} → ${nv}`, "주소록에서 바뀜"); AB.idx.ref.unshift({ k: Date.now().toString(36), at: nowStamp(), id: c.id, nm: c.nm, logs: [["이름", col, full, nv]] }); }
+        delete AB.idx.snap[c.id]; AB.conf = AB.conf.filter((x) => x !== c);
+        await abPushOne(c.id); MG.msg = d.mgConf === "phone" ? "폰 이름을 고객 이름으로 넣었습니다." : "주소록 이름을 데이터 이름으로 맞췄습니다.";
+      }); }
+  });
+  document.addEventListener("change", (ev) => {
+    const t = ev.target; if (!t || !t.closest || !t.closest(".mg-wrap")) return;
+    if (t.matches("[data-mg-sel]")) { t.checked ? MG.sel.add(t.dataset.mgSel) : MG.sel.delete(t.dataset.mgSel); return renderAbManage(); }
+    if (t.matches("[data-mg-link]") && t.value) { const p = AB.people.find((x) => x.resourceName === t.dataset.mgLink), id = t.value; if (p) mgRun("연결하는 중…", async () => { await abLink(p, id); MG.msg = id + " 고객과 연결했습니다."; }); }
+  });
+  document.addEventListener("input", (ev) => { const t = ev.target; if (t && t.matches && t.matches("[data-mg-q]")) { MG.q = t.value; clearTimeout(MG.qt); MG.qt = setTimeout(() => { const pos = t.selectionStart; renderAbManage(); const n = document.querySelector("[data-mg-q]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* 무시 */ } } }, 250); } });
   function startApp() {
     isRegistered().then((ok) => {
       if (ok) return startApp0();

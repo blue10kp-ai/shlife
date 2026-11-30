@@ -2507,3 +2507,55 @@ html.mode-newbie #pageSearch .nb-join { order: -1; }
 .tm-ckl { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
 .tm-info.editing dd.tm-multi .tm-ckl input { flex: none; width: 16px; height: 16px; min-width: 16px; margin: 0; }
 .tm-info.editing dd.tm-multi:has(.tm-ckl) { flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+
+/* v670: 설정 > 구글 주소록 > 주소록 관리 */
+.ab-foot { flex-wrap: wrap; }
+.mg-wrap { padding-bottom: 12px; }
+.mg-st { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t2); margin: 4px 0 8px; }
+.mg-st .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.mg-st .dot.off { background: var(--t3); }
+.mg-st .m { margin-left: auto; color: var(--t3); white-space: nowrap; }
+.mg-st .mg-go { height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 12.5px; white-space: nowrap; }
+.mg-st .mg-go:disabled { opacity: .5; }
+.mg-q { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); font: inherit; font-size: 14px; padding: 0 10px; margin-bottom: 6px; box-sizing: border-box; }
+.mg-chips { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.mg-chip { flex: none; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--t2); font: inherit; font-size: 12.5px; }
+.mg-chip b { font-weight: 500; color: var(--t3); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.mg-chip.on { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.mg-chip.on b { color: var(--bg); opacity: .7; }
+.mg-chip.w:not(.on) { color: var(--warn); }
+.mg-sec { font-size: 12px; color: var(--t3); margin: 10px 2px 4px; display: flex; justify-content: space-between; gap: 8px; }
+.mg-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.mg-row { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-top: 1px solid var(--line); }
+.mg-row:first-child { border-top: 0; }
+.mg-row .cb { width: 16px; height: 16px; margin: 0; }
+.mg-row.fix { background: color-mix(in srgb, var(--warn) 7%, transparent); }
+.mg-row .ok { color: var(--ok); font-weight: 700; text-align: center; }
+.mg-row .wn { color: var(--warn); font-weight: 700; text-align: center; align-self: start; }
+.mg-m { min-width: 0; cursor: pointer; }
+.mg-m .nm { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-m .sub { font-size: 12px; color: var(--t3); display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 1px; }
+.mg-m .sub .w { color: var(--warn); }
+.mg-m .was { text-decoration: line-through; }
+.mg-id { font: 11px ui-monospace, Consolas, monospace; color: var(--accent); background: var(--accent-weak); border-radius: 4px; padding: 0 4px; }
+.mg-lb { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--t2); }
+.mg-tg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.mg-tg button { border: 0; background: transparent; color: var(--t3); font: inherit; font-size: 11.5px; padding: 4px 7px; }
+.mg-tg button.on { background: var(--t1); color: var(--bg); }
+.mg-diff { font-size: 12px; color: var(--t2); display: grid; grid-template-columns: 44px 1fr; gap: 1px 6px; margin-top: 3px; }
+.mg-diff span:nth-child(odd) { color: var(--t3); }
+.mg-btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.mg-btns button, .mg-btns select { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 12.5px; max-width: 100%; }
+.mg-btns button.p { background: var(--accent); color: #fff; border-color: var(--accent); }
+.mg-undo { height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--t2); font: inherit; font-size: 12px; white-space: nowrap; }
+.mg-det { grid-column: 2 / 4; }
+.mg-det .kv { display: grid; grid-template-columns: 52px 1fr; gap: 3px 8px; font-size: 12.5px; }
+.mg-det .kv span:nth-child(odd) { color: var(--t3); }
+.mg-more { display: block; margin: 8px auto 0; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--t1); font: inherit; font-size: 13px; }
+.mg-note { font-size: 11.5px; margin-top: 10px; }
+.mg-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+.mg-bar .in { max-width: 520px; margin: 0 auto; display: flex; gap: 6px; align-items: center; padding-right: 88px; }
+.mg-bar small { font-size: 12.5px; color: var(--t2); margin-right: auto; white-space: nowrap; }
+.mg-bar button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 13px; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mg-st .mg-go, :root:not([data-theme="light"]) .mg-btns button.p { color: #0F1217; } }
+:root[data-theme="dark"] .mg-st .mg-go, :root[data-theme="dark"] .mg-btns button.p { color: #0F1217; }
