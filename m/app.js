@@ -7198,8 +7198,19 @@
     if (typeof confirmLeaveEdit === "function" && !(await confirmLeaveEdit())) return; // 수정 중이면 저장·취소 확인
     location.reload();
   });
+  // v668(2026-11-30 사용자 "빨간색 종료버튼 누르는데 로그아웃이 안되네"): 기본 confirm 창을 막는 브라우저(Claude 브라우저 등)에선 confirm이 바로 false라 로그아웃이 안 됨 → 앱 안 확인 창
+  function appConfirm(msg, okText) {
+    return new Promise((res) => {
+      const m = document.createElement("div"); m.className = "modal";
+      m.innerHTML = '<div class="modal-box"><p style="margin:0 0 16px"></p><div class="file-actions"><button type="button" class="secondary">취소</button><button type="button" class="primary"></button></div></div>';
+      m.querySelector("p").textContent = msg; const [no, ok] = m.querySelectorAll("button"); ok.textContent = okText || "확인";
+      const end = (v) => { m.remove(); res(v); };
+      no.onclick = () => end(false); ok.onclick = () => end(true); m.onclick = (e) => { if (e.target === m) end(false); };
+      document.body.appendChild(m); ok.focus();
+    });
+  }
   $("logoutBtn").addEventListener("click", async () => {
-    if (GD && !confirm("모든 앱에서 로그아웃됩니다. 로그아웃할까요?")) return;
+    if (GD && !(await appConfirm("모든 앱에서 로그아웃됩니다. 로그아웃할까요?", "로그아웃"))) return;
     await photoCacheClear(); // 기기에 저장한 고객 사진 지우기
     if (!GD) return msal.logoutRedirect();
     clearGToken(); // 공통 출입증 삭제 = 모든 앱 로그아웃 (revoke는 안 함: 다른 앱의 동의가 사라지지 않게)
