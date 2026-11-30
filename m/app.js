@@ -4300,7 +4300,7 @@
     //   심사월 업적 기간이 아직 안 왔으면 다 끝난 최근 달까지로 '지금 속도'를 보여 줌. E SL 평균 = 승급월부터 지금까지(유지기간 11개월 중 지난 달들)
     const lv = prLv(p), nx = prNext(p, lv), e = nx || PR.ev, now = new Date(), lastFull = prAdd(prYm(now), -1);
     const win3 = (endOff) => { const end = prAdd(e, endOff); return end <= lastFull ? { ms: prWin(e, endOff - 2, endOff), live: false } : { ms: prWin(lastFull, -2, 0), live: true }; };
-    const chartE = e > prYm(now) ? prAdd(lastFull, 1) : e;
+    const chartE = e > prYm(now) ? prAdd(lastFull, 1) : e, W0live = win3(lv === "E" ? -2 : -1).live;
     const dd = nx ? (nx === prYm(now) ? "이번 달" : "D-" + Math.ceil((new Date(+nx.slice(0, 4), +nx.slice(5, 7) - 1, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5)) : "";
     const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], win3(lv === "E" ? -2 : -1).ms);
     let body = "", ok = true, need = [];
@@ -4328,7 +4328,17 @@
       body = `<div class="pr-cap">${+w[0].slice(5)}~${+w[2].slice(5)}월 업적${W.live ? " (심사 3개월이 아직 안 와서 최근 달로 지금 속도)" : ""} · 직할 = 본인 + 직도</div>` + `<div class="pr-h5">본인</div>` + prOr(me3.cmip, 1e6, me3.canp, 6e6) + `<div class="pr-h5">직할</div>` + prRow("가동인원", t.g, G.g) + prOr(t.cmip, G.cmip, t.canp, G.canp) + prChart(org, chartE, G.g / 3) + prChk(p, false)
         + `<div class="pr-verdict">${ok ? '<b class="okc">유지 기준을 맞추고 있습니다.</b>' : "유지 기준이 모자랍니다. 못 맞추면 아래 단계 기준을 충족할 때 그 단계로 유지됩니다."}</div>`;
     }
-    return { ok, html: `<div class="card pr-card"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag acc">${PR_NM[lv]}</span>${p.신분 && !/^\s*(E|S|G)\s*SL\s*$/i.test(p.신분) ? `<span class="pr-tag">${esc(String(p.신분).replace(/\s*\(.*\)\s*/, ""))}</span>` : ""}<div class="pr-dd">다음 심사<b>${nx ? esc(nx.slice(0, 4) + "." + nx.slice(5)) + " · " + dd : "승급 이력 입력"}</b></div></div>${prHistTag(p)}${body}<div class="pr-rec"><span>${esc(prEvL(e))} 심사 결과</span><button type="button" data-pr-rec="유지" data-no="${esc(String(p.사번))}" data-lv="${PR_NM[lv]}">유지</button><button type="button" data-pr-rec="아래 단계 유지" data-no="${esc(String(p.사번))}" data-lv="${lv === "E" ? "S SL" : lv === "S" ? "G SL" : ""}">아래 단계 유지</button><button type="button" data-pr-rec="탈락" data-no="${esc(String(p.사번))}" data-lv="">탈락</button></div></div>` };
+    // v675(사용자 "2027년 8월 심사결과면 그 달이나 다음달에 물어봐야… 자동으로 계산해서 유지인지 탈락인지 보여줘야지"):
+    //   예상 결과 = 지금 단계 유지 기준 → 못 맞추면 아래 단계(S·G SL) 유지 기준 → 그것도 못 맞추면 탈락. 결과 기록 버튼은 심사월과 그 다음 달에만(예상 결과가 첫 버튼)
+    const lowOk = (L) => { const G = L === "S" ? { g: 10, cmip: 3e6, canp: 18e6 } : { g: 6, cmip: 18e5, canp: 11e6 }, W = win3(-1), o2 = [p, ...kids], t = prSum(o2, W.ms), m = prSum([p], W.ms); return (m.cmip >= 1e6 || m.canp >= 6e6) && Math.floor(t.g) >= G.g && (t.cmip >= G.cmip || t.canp >= G.canp); };
+    const low = ok ? null : lv === "E" ? (lowOk("S") ? "S" : lowOk("G") ? "G" : "F") : lv === "S" ? (lowOk("G") ? "G" : "F") : "F";
+    const exp = ok ? { k: "유지", lv: PR_NM[lv], t: "유지", c: "ok" } : low === "F" ? { k: "탈락", lv: "", t: "탈락", c: "bad" } : { k: "아래 단계 유지", lv: PR_NM[low], t: PR_NM[low] + "로 유지", c: "warn" };
+    const askNow = !!nx && (prYm(now) === nx || prYm(now) === prAdd(nx, 1)) && !prHist(p).some((r) => r.ym === nx && r.구분 !== "승급");
+    const recBtn = (k, l, c) => `<button type="button"${c ? ' class="p"' : ""} data-pr-rec="${k}" data-ym="${esc(nx || "")}" data-no="${esc(String(p.사번))}" data-lv="${l}">${k === "아래 단계 유지" ? esc(l) + "로 유지" : k}</button>`;
+    const others = [["유지", PR_NM[lv]], ...(lv === "E" ? [["아래 단계 유지", "S SL"], ["아래 단계 유지", "G SL"]] : lv === "S" ? [["아래 단계 유지", "G SL"]] : []), ["탈락", ""]].filter(([k, l]) => !(k === exp.k && l === exp.lv));
+    const recHtml = askNow ? `<div class="pr-rec"><span>${esc(prEvL(nx))} 심사 결과 · 회사 결과대로 눌러 주세요</span>${recBtn(exp.k, exp.lv, true)}${others.map(([k, l]) => recBtn(k, l)).join("")}</div>` : "";
+    const expTag = `<span class="pr-exp ${exp.c}">${W0live ? "지금 속도면 " : ""}${esc(exp.t)} 예상</span>`;
+    return { ok, html: `<div class="card pr-card"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag acc">${PR_NM[lv]}</span>${p.신분 && !/^\s*(E|S|G)\s*SL\s*$/i.test(p.신분) ? `<span class="pr-tag">${esc(String(p.신분).replace(/\s*\(.*\)\s*/, ""))}</span>` : ""}<div class="pr-dd">다음 심사<b>${nx ? esc(nx.slice(0, 4) + "." + nx.slice(5)) + " · " + dd : "승급 이력 입력"}</b>${expTag}</div></div>${prHistTag(p)}${body}${recHtml}</div>` };
   }
   const prHistTag = (p) => { const h = prHist(p); return h.length ? `<div class="pr-hist">최근 기록 ${h.slice(-3).reverse().map((r) => esc(phLine(r))).join(" · ")}</div>` : ""; };
   function prChart(org, e, goal) { // 직할 가동인원 월별(평가월 전 12개월), 점선 = 월 목표
@@ -4397,7 +4407,7 @@
     const t = ev.target && ev.target.closest && ev.target.closest("[data-team-promo],[data-pr-back],[data-pr-mode],[data-pr-rec]");
     if (!t) return;
     if (t.hasAttribute("data-pr-rec")) { // v673: 심사 결과·승급 기록(회사 결재 결과를 보고 사람이 누름)
-      const rec = { ym: PR.ev, 구분: t.dataset.prRec, 단계: t.dataset.lv || "", 메모: "", 출처: "승급관리" }, p = PR.ppl.find((x) => String(x.사번) === t.dataset.no);
+      const rec = { ym: t.dataset.ym || PR.ev, 구분: t.dataset.prRec, 단계: t.dataset.lv || "", 메모: "", 출처: "승급관리" }, p = PR.ppl.find((x) => String(x.사번) === t.dataset.no);
       if (!confirm(`${(p && p.이름) || ""} · ${rec.ym} ${rec.단계 ? rec.단계 + " " : ""}${rec.구분}\n승급 이력에 기록할까요?`)) return;
       t.disabled = true; phAdd(t.dataset.no, rec).then(() => renderPromo(), (e) => { t.disabled = false; handleError(e); }); return;
     }

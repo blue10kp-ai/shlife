@@ -2601,3 +2601,7 @@ body { max-width: 100%; overflow-x: clip; }
 .pr-rec span { margin-right: auto; }
 .pr-rec button { height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 12.5px; }
 .pr-rec button.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* v675: 자격 유지 예상 결과 */
+.pr-exp { display: inline-block; margin-top: 3px; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--raised); }
+.pr-exp.ok { color: var(--ok); } .pr-exp.warn { color: var(--warn); } .pr-exp.bad { color: var(--bad); }
