@@ -2744,6 +2744,28 @@
     const ink = faxClean(im.data, W, H); cv.width = cv.height = 0; // 큰 캔버스는 바로 비움(폰 메모리)
     await bitPage(doc, ink, W, H);
   }
+  // v676(2026-11-30 사용자 지시 "개인청구서든 기본청구서든 해상도 상관없이 지금 있는 파일을 그대로 이용해서"): 다시 그리거나 압축하지 않고 붙임
+  //   PDF = 쪽 그대로, JPG·PNG = 원래 파일 그대로 한 쪽(폭 A4), 그 밖 사진·TIF = 원래 픽셀 수 그대로 PNG(무손실)로 한 쪽
+  function jpgOrient(u8) { // JPEG EXIF 방향(1 = 그대로)
+    try { if (u8[0] !== 0xff || u8[1] !== 0xd8) return 1; let i = 2;
+      while (i + 4 < u8.length) { if (u8[i] !== 0xff) return 1; const mk = u8[i + 1], ln = (u8[i + 2] << 8) | u8[i + 3];
+        if (mk === 0xe1 && u8[i + 4] === 0x45 && u8[i + 5] === 0x78) { const t = i + 10, le = u8[t] === 0x49, r16 = (o) => (le ? u8[o] | (u8[o + 1] << 8) : (u8[o] << 8) | u8[o + 1]), r32 = (o) => (le ? (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) : ((u8[o] << 24) | (u8[o + 1] << 16) | (u8[o + 2] << 8) | u8[o + 3])) >>> 0;
+          const ifd = t + r32(t + 4), n = r16(ifd); for (let k = 0; k < n; k++) { const e = ifd + 2 + k * 12; if (r16(e) === 0x0112) return r16(e + 8) || 1; } return 1; }
+        if (mk === 0xda) return 1; i += 2 + ln; } } catch (e) { /* 그대로 */ } return 1;
+  }
+  async function clmAsIs(doc, f, buf) {
+    if (isPdfFile(f)) { const src = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); (await doc.copyPages(src, src.getPageIndices())).forEach((pg) => doc.addPage(pg)); return; }
+    const put = (im) => { const w = 595.28, h = w * im.height / im.width, pg = doc.addPage([w, h]); pg.drawImage(im, { x: 0, y: 0, width: w, height: h }); };
+    const toPng = async (c) => doc.embedPng(await new Promise((r) => c.toBlob(async (b) => r(new Uint8Array(await b.arrayBuffer())), "image/png")));
+    const nm = String(f.name || ""), mt = String(f.mime || ""), u8 = new Uint8Array(buf);
+    if (/\.tiff?$/i.test(nm) || mt === "image/tiff") { for (const c of await tifPages(buf)) { put(await toPng(c)); c.width = c.height = 0; } return; }
+    if (/\.heic$|\.heif$/i.test(nm) || /heic|heif/i.test(mt)) throw new Error("SKIP");
+    if ((/\.jpe?g$/i.test(nm) || /jpeg/.test(mt)) && jpgOrient(u8) === 1) return put(await doc.embedJpg(u8));
+    if (/\.png$/i.test(nm) || /png/.test(mt)) return put(await doc.embedPng(u8));
+    if (!docsIsImg(f) && !/^image\//.test(mt)) throw new Error("SKIP");
+    const blob = new Blob([buf], { type: mt || "image/jpeg" }); let bmp; try { bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch (e) { bmp = await createImageBitmap(blob); }
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); put(await toPng(c)); c.width = c.height = 0;
+  }
   async function clmAppend(doc, f, buf, clean) {
     clmIdName = ID_RE.test(String(f.name || "")); try { return await clmAppend0(doc, f, buf, clean); } finally { clmIdName = false; }
   }
@@ -3027,13 +3049,25 @@
   function clmFootHtml(ro) {
     const own = (current.clmOwnSel || new Set()).size, bs = (current.clmBaseSel || new Set()).size, h = (current.hspList || []).length, n = own + bs;
     const busy = current.clmBusy || "";
-    const sum = n ? `<b>${[own ? `개인 ${own}` : "", bs ? `기본 ${bs}` : ""].filter(Boolean).join(" · ")}</b> 청구서${h ? ` + 병원서류 ${h}개` : ""} → 한 PDF${h ? "<br>병원서류는 A4 회색조(300dpi)로 바꿔 끝에 붙입니다" : ""}` : "청구서를 하나 이상 고르면 다운로드할 수 있습니다";
-    return `<div class="card cx-foot" id="clmFoot"><div class="sum">${sum}${current.recNote ? `<br>${esc(current.recNote)}` : ""}</div>${ro ? "" : `<div class="bar"><input type="text" data-clm-acc placeholder="사고 내용 (예: 무릎 염좌 통원)" value="${esc(current.clmAcc || "")}" maxlength="60"><button type="button" class="go" data-clm-build${n && !busy ? "" : " disabled"}>${esc(busy || "보험금청구서 다운로드")}</button></div>`}</div>`;
+    const sum = n ? `<b>${[own ? `개인 ${own}` : "", bs ? `기본 ${bs}` : ""].filter(Boolean).join(" · ")}</b> 청구서 → 한 PDF (올린 파일 그대로)` : "청구서를 하나 이상 고르면 다운로드할 수 있습니다";
+    void sum; return ro ? "" : `<div class="card cx-foot" id="clmFoot">${`<div class="bar"><button type="button" class="go" data-clm-build${n && !busy ? "" : " disabled"}>${esc(busy || "보험금청구서 다운로드")}</button></div>`}</div>`;
   }
   function clmFootUpdate() { const f = $("clmFoot"); if (f) f.outerHTML = clmFootHtml(isRO(current.fc)); const m = $("tabBody").querySelector(".cx-menu"); if (m) m.outerHTML = clmMenuHtml(); }
+  const CLM_MEMO_TAG = "[보험금청구 신청]", CLM_MEMO_RE = /^\s*\[보험금청구 신청\]\s*/;
+  const clmMemos = () => (((current && current.extra && current.extra.consults) || []).filter((c) => CLM_MEMO_RE.test(String(c.text || ""))));
+  async function clmMemoSave(btn) {
+    const cust = current.cust, text = String(($("clmMemo") || {}).value || "").trim(); if (!text || isRO(current.fc)) return;
+    btn.disabled = true; btn.textContent = "저장 중…";
+    try {
+      const list = await saveConsults(current.fc, cust.name, [{ text: `${CLM_MEMO_TAG} ${text}`, when: new Date() }], []);
+      if (current.cust === cust) { current.extra = { ...(current.extra || {}), consults: list }; current.clmMemoDraft = ""; }
+      toast("상담기록에 보험금청구 신청으로 남겼습니다");
+    } catch (e) { saveError(e); }
+    if (clmOnTab(cust)) await renderClaim();
+  }
   function clmMenuHtml() {
     const tab = current.clmTab || "own", bs = (current.clmBaseSel || new Set()).size, os = (current.clmOwnSel || new Set()).size;
-    const it = [["own", "개인청구서", "업로드", `${(current.clmList || []).length}개${os ? ` · ${os}선택` : ""}`], ["base", "기본청구서", "선택", bs ? `${bs}곳 선택` : "고르기"], ["hsp", "병원서류", "업로드", `${(current.hspList || []).length}개`], ["rec", "청구기록", "", `${(current.recItems || []).length}건`]];
+    const it = [["own", "개인청구서", "업로드", `${(current.clmList || []).length}개${os ? ` · ${os}선택` : ""}`], ["base", "기본청구서", "선택", bs ? `${bs}곳 선택` : "고르기"], ["rec", "청구기록", "메모", `${clmMemos().length}건`]];
     return `<div class="cx-menu" role="tablist">${it.map(([k, a, b, c]) => `<button type="button" role="tab" data-clm-tab="${k}" class="${k === tab ? "on" : ""}" aria-selected="${k === tab}">${a}<br>${b || "&nbsp;"}<small>${c}</small></button>`).join("")}</div>`;
   }
   async function renderClaim(note) {
@@ -3059,22 +3093,13 @@
       const pend = (current.clmPend || []).filter((x) => !list.some((f) => f.id === x.id)); current.clmPend = pend; list = pend.concat(list);
       if (pend.length && !current.clmRetry) { current.clmRetry = 1; setTimeout(() => { if (clmOnTab(cust)) renderClaim(note); }, 3000); } else if (!pend.length) current.clmRetry = 0;
       current.clmList = list;
-      const hdir = fromTree ? current.hspDir || null : dir ? await hspDir(false) : null; let hlist = fromTree ? tList(hdir) : hdir ? await docsList(hdir) : [];
-      if (!clmOnTab(cust)) return;
-      const hpend = (current.hspPend || []).filter((x) => !hlist.some((f) => f.id === x.id)); current.hspPend = hpend; hlist = hpend.concat(hlist);
-      if (hpend.length && !current.clmRetry) { current.clmRetry = 1; setTimeout(() => { if (clmOnTab(cust)) renderClaim(note); }, 3000); }
-      current.hspList = hlist;
-      const rdir = fromTree ? current.recDir || null : dir ? await recDir(false) : null; let rlist = fromTree ? tList(rdir) : rdir ? await docsList(rdir) : [];
-      if (!clmOnTab(cust)) return;
-      const rpend = (current.recPend || []).filter((x) => !rlist.some((f) => f.id === x.id)); current.recPend = rpend; rlist = rpend.concat(rlist);
-      current.recList = rlist;
-      current.recItems = dir ? await recRead() : [];
+      current.hspList = []; current.recItems = []; // v676: 병원서류·청구기록 없앰
       let bf = { files: new Map(), pos: {} };
       try { bf = await bfLoad(); } catch (e) { console.warn("기본청구서 목록", e); }
       await loadMyPrefs().catch(() => null);
       if (!current.clmFcSet) { const d = await clmFcDefault(); if (!current.clmFcSet) { current.clmFc = d; current.clmFcDef = d; current.clmFcSet = true; } }
       if (!clmOnTab(cust)) return;
-      const tab = current.clmTab || (current.clmTab = "own");
+      const tab = current.clmTab === "base" || current.clmTab === "rec" ? current.clmTab : (current.clmTab = "own"); // v676: 개인청구서·기본청구서·청구기록(메모)
       const ownSel = current.clmOwnSel || (current.clmOwnSel = new Set()), baseSel = current.clmBaseSel || (current.clmBaseSel = new Set());
       [...ownSel].forEach((id) => { if (!list.some((f) => f.id === id)) ownSel.delete(id); });
       const xBtn = (kind, i, f) => (ro ? "" : `<button type="button" class="x" data-${kind}-del="${i}" aria-label="${esc(f.name)} 삭제">×</button>`);
@@ -3094,20 +3119,15 @@
           <div class="rs"><span>기본값: 로그인한 FC</span>${ro ? "" : '<button type="button" class="cx-a" data-clmfc-reset>되돌리기</button>'}</div></div>
           <div class="cx-head"><b>보험사 기본청구서</b><span id="clmBaseCnt">${cos.length}곳${baseSel.size ? ` · ${baseSel.size}곳 선택` : ""}</span></div>
           ${cos.length ? `<div class="cx-grid">${bfGroups(cos).map(([g, l]) => `<div class="cx-gl">${g}</div>` + l.map((c) => `<label class="cx-row"><input type="checkbox" data-base-sel="${esc(c)}"${baseSel.has(c) ? " checked" : ""}><span class="nm">${esc(c)}</span>${use[c] ? `<span class="mt">${use[c]}회</span>` : ""}</label>`).join("")).join("")}</div>` : '<p class="hint">기본청구서 서식을 찾지 못했습니다(앱 설정 폴더 › 보험금청구서식).</p>'}`;
-      } else if (tab === "hsp") {
-        panel = `<div${ro ? "" : ' data-drop="hsp"'}><div class="cx-head"><b>병원서류</b><span>${hlist.length}개${current.hspNote ? ` · ${esc(current.hspNote)}` : ""}</span></div>
-          ${hlist.map((f, i) => `<div class="cx-row"><button type="button" class="nm cx-link" data-hsp-open="${i}" title="${esc(f.name)}">${esc(f.name)}</button><span class="mt">${esc(fsz(f.size))}</span>${xBtn("hsp", i, f)}</div>`).join("")}
-          ${ro ? (hlist.length ? "" : '<p class="hint">올린 병원서류가 없습니다.</p>') : hlist.length
-            ? '<div class="cx-drop sm"><button type="button" class="ev-edit" data-hsp-add>추가 업로드</button><span>또는 파일을 여기에 끌어다 놓으세요 (PDF·사진·팩스 TIF)</span></div>'
-            : '<div class="cx-drop"><button type="button" class="ev-edit" data-hsp-add>업로드</button><br>영수증·세부내역·진단서를 올리거나<br>파일을 여기에 끌어다 놓으세요 (PDF·사진·팩스 TIF)</div>'}
-          ${ro ? "" : '<input type="file" id="hspFile" accept=".pdf,image/*,.tif,.tiff" multiple hidden>'}</div>`;
-        current.hspNote = "";
-      } else {
-        const it = current.recItems || [];
-        panel = `<div class="cx-head"><b>청구기록</b><span>${it.length}건</span></div>
-          ${it.length ? it.map((r, i) => `<div class="cx-row cx-rec"><span class="dt">${esc(r.date || "")}</span><button type="button" class="nm cx-link" data-rec-open="${i}"><b>${esc(r.acc || (r.old ? "예전 기록" : "사고 내용 없음"))}</b><span class="co">${esc((r.cos || []).join(" · ") || "-")}</span></button>${ro ? "" : `<button type="button" class="x" data-rec-del="${i}" aria-label="청구기록 삭제">×</button>`}</div>`).join("") + '<p class="hint cx-note">줄을 누르면 그때 만든 PDF가 열립니다</p>' : '<p class="hint">아직 만든 보험금청구서가 없습니다. 아래 [보험금청구서 다운로드]로 만들면 여기에 남습니다.</p>'}`;
       }
-      body.innerHTML = `${clmMenuHtml()}<div class="card cx-panel">${panel}</div>${clmFootHtml(ro)}`;
+      if (tab === "rec") { // v676(2026-12-01 사용자 지시 "청구기록 페이지는 남기는데 FC가 텍스트로 어떤 청구했는지 메모 남기는 형태로… 이 메모를 남기면 해당 고객의 상담기록에 보험금청구 신청 기록")
+        const ms = clmMemos();
+        panel = `<div class="cx-head"><b>청구기록</b><span>${ms.length}건</span></div>
+          ${ro ? "" : `<div class="cx-memo"><textarea id="clmMemo" rows="3" maxlength="500" placeholder="어떤 청구를 했는지 적어 주세요 (예: 삼성화재 무릎 통원 3회분)">${esc(current.clmMemoDraft || "")}</textarea><button type="button" class="go" data-clm-memo${String(current.clmMemoDraft || "").trim() ? "" : " disabled"}>저장</button></div>`}
+          ${ms.length ? ms.map((c) => `<div class="cx-row cx-rec"><span class="dt">${esc(String(c.date || "").slice(0, 10))}</span><span class="nm">${esc(String(c.text).replace(CLM_MEMO_RE, "").trim())}</span></div>`).join("") : '<p class="hint">아직 남긴 청구기록이 없습니다.</p>'}
+          <p class="hint cx-note">저장하면 이 고객의 상담기록에 ‘보험금청구 신청’으로 남습니다</p>`;
+      }
+      body.innerHTML = `${clmMenuHtml()}<div class="card cx-panel">${panel}</div>${tab === "rec" ? "" : clmFootHtml(ro)}`;
       current.recNote = "";
     } catch (e) { if (clmOnTab(cust)) body.innerHTML = '<div class="card"><p class="hint">보험금 청구 자료를 불러오지 못했습니다.</p></div>'; handleError(e); }
   }
@@ -3133,6 +3153,26 @@
     const jpg = await doc.embedJpg(await new Promise((r) => cv.toBlob(async (b) => r(new Uint8Array(await b.arrayBuffer())), "image/jpeg", 0.7)));
     const pg = doc.addPage([595.28, 841.89]); pg.drawImage(jpg, { x: 0, y: 0, width: 595.28, height: 841.89 });
   }
+  // v676(2026-12-01 사용자 지시 "기본청구서는 그레이스케일로 만들어주고 상단에 FC 연락 박스만 만들어서 다운 받게 해"): 쪽마다 300dpi 회색조로 그려 원래 쪽 크기에 놓고, 1쪽에 안내 박스
+  async function clmBaseGray(doc, buf, p, ratio) {
+    await rptLoad("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+    if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+    try {
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 300 / 72 });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: g, viewport: vp }).promise;
+        const im = g.getImageData(0, 0, c.width, c.height), a = im.data;
+        for (let k = 0; k < a.length; k += 4) { const v = (a[k] * 299 + a[k + 1] * 587 + a[k + 2] * 114) / 1000; a[k] = a[k + 1] = a[k + 2] = v; }
+        g.putImageData(im, 0, 0);
+        const jpg = await doc.embedJpg(await new Promise((r) => c.toBlob(async (b) => r(new Uint8Array(await b.arrayBuffer())), "image/jpeg", 0.8)));
+        c.width = c.height = 0; page.cleanup();
+        const pg = doc.addPage([v1.width, v1.height]); pg.drawImage(jpg, { x: 0, y: 0, width: v1.width, height: v1.height });
+        if (i === 1 && p && p.w) { const h = p.w / (ratio || 1168 / 401), png = await clmBoxPng(doc, p.alpha); pg.drawImage(png, { x: p.x, y: v1.height - p.y - h, width: p.w, height: h }); }
+      }
+    } finally { pdf.destroy(); }
+  }
   async function clmBuild2() {
     const ro = isRO(current.fc); if (ro || current.clmBusy) return;
     const cust = current.cust, ownSel = current.clmOwnSel || new Set(), baseSel = current.clmBaseSel || new Set();
@@ -3141,7 +3181,7 @@
     const cos = [...baseSel].filter((c) => bf.files.has(c)), order = new Map(bfGroups([...bf.files.keys()]).flatMap(([, l]) => l).map((c, i) => [c, i]));
     cos.sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
     if (!own.length && !cos.length) return toast("청구서를 하나 이상 골라 주세요");
-    const hsp = (current.hspList || []).slice().sort((a, b) => hspOrder(a) - hspOrder(b) || a.name.localeCompare(b.name, "ko"));
+    const hsp = []; // v676: 병원서류 없앰
     const fc = current.clmFc || {};
     if (cos.length && (!fc.name || !fc.phone)) { current.clmTab = "base"; await renderClaim(); return toast("기본청구서 안내 박스에 넣을 담당 FC 이름과 연락처를 넣어 주세요"); }
     const acc = String(current.clmAcc || "").trim();
@@ -3162,25 +3202,17 @@
             try { nd = await ownDateStamp(src, oco, bf); } catch (e2) { if (String(e2.message).includes("GOOGLE_AUTH")) throw e2; console.warn("개인청구서 날짜 넣기", oco, e2); }
             if (nd) dateUsed.push(oco); else dateMiss.push(oco);
             (await doc.copyPages(src, src.getPageIndices())).forEach((pg) => doc.addPage(pg));
-          } else await clmAppend(doc, own[k], buf, false);
+          } else await clmAsIs(doc, own[k], buf); // v676: 해상도 그대로
         } catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn(own[k].name, e); failed.push(own[k].name); }
       }
       for (let k = 0; k < cos.length; k++) { // 기본청구서: 1쪽 안내 박스를 담당 FC로
         const co = cos[k], f = bf.files.get(co), p = bf.pos[co];
         bset(`${co} 청구서 받는 중 ${k + 1}/${cos.length}`);
         try {
-          const src = await PDFLib.PDFDocument.load(await stGet0(f.id), { ignoreEncryption: true });
-          if (p && p.w) { const pg = src.getPages()[0], h = p.w / (bf.ratio || 1168 / 401), png = await clmBoxPng(src, p.alpha); pg.drawImage(png, { x: p.x, y: pg.getHeight() - p.y - h, width: p.w, height: h }); }
-          if (false) try { if (await cwStamp(src, co, bf)) cwUsed.push(co); } /* v664: 기본청구서 고객 손글씨는 당분간 멈춤 */ catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn("고객 손글씨 넣기", co, e); } // v621: 고객 손글씨(이름·서명·은행명·계좌번호)
-          try { const nd = await ownDateStamp(src, co, bf, "baseDate"), nv = await vStamp(src, (bf.baseCheck || {})[co]); if (nd || nv) dateUsed.push(co); else if (((bf.baseDate || {})[co] || []).length) dateMiss.push(co); } catch (e2) { if (String(e2.message).includes("GOOGLE_AUTH")) throw e2; console.warn("기본청구서 날짜·체크", co, e2); } // v664: 오늘 날짜·동의 V(관리자 손글씨)
-          (await doc.copyPages(src, src.getPageIndices())).forEach((pg) => doc.addPage(pg));
+          await clmBaseGray(doc, await stGet0(f.id), p, bf.ratio); // v676: 회색조 + FC 연락 박스만
         } catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn(co, e); failed.push(co); }
       }
       if (!doc.getPageCount()) throw new Error("붙일 수 있는 청구서가 없습니다");
-      for (let i = 0; i < hsp.length; i++) { // 병원서류: A4 회색조 300dpi JPEG 70%
-        bset(`병원서류 바꾸는 중 ${i + 1}/${hsp.length}`); await new Promise((r) => setTimeout(r, 30));
-        clmOrient = true; try { await clmAppend(doc, hsp[i], await stGet0(hsp[i].id), true); } catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn(hsp[i].name, e); skipped.push(hsp[i].name); } finally { clmOrient = false; }
-      }
       bset("PDF 만드는 중…");
       bytes = await doc.save();
       const label = [...new Set(cos.concat(own.map((f) => clmCompany(f.name) || "개인청구서")))];
@@ -3189,27 +3221,7 @@
         const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = document.createElement("a");
         a.href = u; a.download = `${baseName(cust.name)} - ${fname}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
       }
-      const hspIn = hsp.filter((f) => !skipped.includes(f.name));
-      if (!hspIn.length) { noRec = true; throw "NOREC"; } // v665(2026-11-29 사용자 지시): 청구기록은 병원서류를 넣었을 때만 남김(다운로드는 함)
-      if (acc) { // v665: 사고내용이 있으면 그 사고내용으로 병원서류 이름(YYYYMMDD - 사고내용 - 종류)
-        const ac = acc.replace(/[\\/:*?"<>|]/g, "").slice(0, 30);
-        for (const f of hspIn) {
-          if (String(f.name).includes(ac)) continue;
-          const m = String(f.name).match(/^(\d{8}) - (.*)$/), nn = m ? `${m[1]} - ${ac} - ${m[2]}` : `${clmYmd()} - ${ac} - ${f.name}`;
-          try { await gdFetch(GDAPI + "/files/" + encodeURIComponent(f.id) + "?supportsAllDrives=true&fields=id,name", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nn }) }); f.name = nn; renamed++; } catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn("병원서류 이름 바꾸기", f.name, e); }
-        }
-      }
-      const dir = await recDir(true), have = new Set((await docsList(dir)).map((f) => f.name));
-      const base = `${clmYmd()} - 보험금청구서 - ${label.join("·")}`.slice(0, 120);
-      let name = base + ".pdf", n = 2; while (have.has(name)) name = `${base} (${n++}).pdf`;
-      bset(`저장 중 (${(bytes.length / 1048576).toFixed(1)}MB)…`);
-      const it = await docsUpload(dir, name, new File([bytes], name, { type: "application/pdf" }));
-      if (it && it.id) made = { id: it.id, name: it.name || name, mime: "application/pdf", size: bytes.length, mod: new Date().toISOString(), webUrl: it.webViewLink || "", thumb: "" };
-      if (made) { // 청구기록.json에 한 줄
-        const top = current.clmTop, doc0 = (await stReadJsonIn(top, REC_FILE).catch(() => null)) || {}, rows = Array.isArray(doc0.기록) ? doc0.기록 : [];
-        rows.push({ date: `${clmYmd().slice(0, 4)}-${clmYmd().slice(4, 6)}-${clmYmd().slice(6)}`, acc, cos: label, own: own.map((f) => f.name), hsp: hsp.filter((f) => !skipped.includes(f.name)).map((f) => f.name), fc: `${fc.name || ""} ${fc.phone || ""}`.trim(), pdfId: made.id, pdfName: made.name, at: new Date().toISOString(), by: me() });
-        { const nd = { 설명: "신한FC m 청구 탭 청구기록(다운로드할 때마다 한 줄)", 기록: rows }; await stWriteJsonIn(top, REC_FILE, nd); current.recDoc = nd; current.recDocTop = top.id; } // v594: 읽어 둔 청구기록도 같이
-      }
+      noRec = true; // v676: 청구기록은 남기지 않음(다운로드만)
       try { // 자주 쓴 서식 횟수 + 내 담당 FC 정보(로그인한 FC 이름일 때만) 기억
         const pr = { ...((await loadMyPrefs()) || {}) }, use = { ...(pr.clmUse || {}) };
         cos.forEach((c) => { use[c] = (use[c] || 0) + 1; }); pr.clmUse = use;
@@ -3221,8 +3233,8 @@
     clmGray = false; clmDpi = 300; current.clmBusy = "";
     if (current.cust !== cust) return;
     if (made) { current.recPend = [made].concat(current.recPend || []); current.clmAcc = ""; }
-    current.recNote = [noRec ? `다운로드함 (${(bytes.length / 1048576).toFixed(1)}MB) · 병원서류가 없어 청구기록에는 남기지 않음` : "", renamed ? `병원서류 ${renamed}개 이름에 사고내용을 넣음` : "", clmTurned ? `병원서류 ${clmTurned}쪽 방향을 바로 세움` : "", made ? `다운로드함 (${(bytes.length / 1048576).toFixed(1)}MB) · 청구기록에 남김${cwUsed.length ? ` · 고객 손글씨 넣음(${cwUsed.join("·")})` : ""}${dateUsed.length ? ` · 날짜·동의 체크 넣음(${[...new Set(dateUsed)].join("·")})` : ""}${dateMiss.length ? ` · 손글씨 숫자를 찾지 못해 날짜를 넣지 못함(${[...new Set(dateMiss)].join("·")})` : ""}` : "", failed.length ? `청구서 ${failed.length}개는 붙이지 못함` : "", skipped.length ? `병원서류 ${skipped.length}개는 붙이지 못함(PDF·사진·TIF만 가능)` : ""].filter(Boolean).join(", ");
-    if (made || noRec) toast("보험금청구서를 한 파일로 만들어 내려받았습니다");
+    current.recNote = [noRec ? `다운로드함 (${(bytes.length / 1048576).toFixed(1)}MB) ${dateUsed.length ? ` · 날짜·동의 체크 넣음(${[...new Set(dateUsed)].join("·")})` : ""}${dateMiss.length ? ` · 손글씨 숫자를 찾지 못해 날짜를 넣지 못함(${[...new Set(dateMiss)].join("·")})` : ""}` : "", renamed ? `병원서류 ${renamed}개 이름에 사고내용을 넣음` : "", clmTurned ? `병원서류 ${clmTurned}쪽 방향을 바로 세움` : "", made ? `다운로드함 (${(bytes.length / 1048576).toFixed(1)}MB) · 청구기록에 남김${cwUsed.length ? ` · 고객 손글씨 넣음(${cwUsed.join("·")})` : ""}${dateUsed.length ? ` · 날짜·동의 체크 넣음(${[...new Set(dateUsed)].join("·")})` : ""}${dateMiss.length ? ` · 손글씨 숫자를 찾지 못해 날짜를 넣지 못함(${[...new Set(dateMiss)].join("·")})` : ""}` : "", failed.length ? `청구서 ${failed.length}개는 붙이지 못함` : "", skipped.length ? `병원서류 ${skipped.length}개는 붙이지 못함(PDF·사진·TIF만 가능)` : ""].filter(Boolean).join(", ");
+    if (made || noRec) toast(failed.length ? `내려받았습니다 · 청구서 ${failed.length}개는 붙이지 못함` : "보험금청구서를 한 파일로 만들어 내려받았습니다");
     if (clmOnTab(cust)) await renderClaim();
   }
   // ===== v621(2026-11-26 사용자 지시, 시안 "이대로 코딩" + "저장 → 개인청구서는 하지 말고 우선 고객별로 저장만, 보험금청구서 다운로드·인쇄 때 합쳐서"): 고객 손글씨 =====
@@ -3645,7 +3657,7 @@
         const m = base.match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/); let name = base, k = 2;
         while (have.has(name)) name = `${m[1]} (${k++})${m[2] || ""}`;
         let upF = f;
-        if (!hsp) { // v551: 원본 보관 + 스타일 PDF로 바꿔 저장
+        if (false) { // v676: 올린 파일 그대로 저장(예전 v551 스타일 바꾸기·원본 보관 안 함)
           try {
             if (btn) btn.textContent = `바꾸는 중 ${done + 1}/${ok.length}`;
             const pdf = await clmStylePdf(f);
@@ -3666,18 +3678,19 @@
     if (current.cust === cust) { current.clmRetry = 0; if (hsp) { current.hspPend = upl.reverse().concat(current.hspPend || []); current.hspNote = msg; } else current.clmPend = upl.reverse().concat(current.clmPend || []); if (clmOnTab(cust)) await renderClaim(hsp ? "" : msg); }
   }
   document.addEventListener("click", async (ev) => {
-    const t = ev.target && ev.target.closest && ev.target.closest("#tabBody [data-clm-start], #tabBody [data-clm-add], #tabBody [data-clm-open], #tabBody [data-hsp-add], #tabBody [data-hsp-open], #tabBody [data-clm-del], #tabBody [data-hsp-del], #tabBody [data-clm-build], #tabBody [data-rec-open], #tabBody [data-rec-dl], #tabBody [data-rec-del], #tabBody [data-clm-tab], #tabBody [data-clmfc-reset]");
+    const t = ev.target && ev.target.closest && ev.target.closest("#tabBody [data-clm-start], #tabBody [data-clm-add], #tabBody [data-clm-open], #tabBody [data-hsp-add], #tabBody [data-hsp-open], #tabBody [data-clm-del], #tabBody [data-hsp-del], #tabBody [data-clm-build], #tabBody [data-rec-open], #tabBody [data-rec-dl], #tabBody [data-rec-del], #tabBody [data-clm-tab], #tabBody [data-clmfc-reset], #tabBody [data-clm-memo]");
     if (!t || !current) return;
     if (t.hasAttribute("data-clm-start")) {
       if (isRO(current.fc)) return;
       t.disabled = true; t.textContent = "폴더 만드는 중…";
-      try { await clmDir(true); await hspDir(true); toast("‘보험금청구’ 안에 보험금청구서·병원서류 폴더를 만들었습니다"); await renderClaim(); } catch (e) { t.disabled = false; t.textContent = "보험금 청구 시작"; handleError(e); }
+      try { await clmDir(true); toast("‘보험금청구’ 안에 보험금청구서 폴더를 만들었습니다"); await renderClaim(); } catch (e) { t.disabled = false; t.textContent = "보험금 청구 시작"; handleError(e); }
       return;
     }
     if (t.hasAttribute("data-clm-add") || t.hasAttribute("data-hsp-add")) { const inp = $(t.hasAttribute("data-hsp-add") ? "hspFile" : "clmFile"); if (inp) { inp.value = ""; inp.click(); } return; }
     if (t.hasAttribute("data-clm-tab")) { current.clmTab = t.dataset.clmTab; await renderClaim(); return; } // v551: 메뉴 4개
     if (t.hasAttribute("data-clmfc-reset")) { current.clmFc = { ...(current.clmFcDef || {}) }; await renderClaim(); return; }
     if (t.hasAttribute("data-clm-build")) { if (!isRO(current.fc)) clmBuild2(); return; }
+    if (t.hasAttribute("data-clm-memo")) { clmMemoSave(t); return; }
     if (t.hasAttribute("data-rec-open") || t.hasAttribute("data-rec-dl")) { const r = (current.recItems || [])[+(t.dataset.recOpen || t.dataset.recDl)]; if (!r || !r.pdfId) return toast("이 기록의 PDF를 찾지 못했습니다"); const g = (current.recList || []).find((x) => x.id === r.pdfId) || { id: r.pdfId, name: r.pdfName || "보험금청구서.pdf", mime: "application/pdf" }; if (t.hasAttribute("data-rec-dl")) clmDownload(g, t); else docsView(g); return; }
     if (t.hasAttribute("data-rec-del")) { // v551: 청구기록 한 줄 삭제 = 기록 파일에서 빼고, 그때 만든 PDF는 드라이브 휴지통으로
       const r = (current.recItems || [])[+t.dataset.recDel];
@@ -3735,6 +3748,7 @@
     const t = ev.target; if (!t || !current || !t.matches) return;
     if (t.matches("#tabBody [data-clmfc]")) { current.clmFc = { ...(current.clmFc || {}), [t.dataset.clmfc]: t.value.trim() }; const pv = $("clmFcPv"); if (pv) pv.innerHTML = clmFcPv(); return; }
     if (t.matches("#tabBody [data-clm-acc]")) current.clmAcc = t.value;
+    if (t.matches("#tabBody #clmMemo")) { current.clmMemoDraft = t.value; const b = $("tabBody").querySelector("[data-clm-memo]"); if (b) b.disabled = !t.value.trim(); }
   });
   async function selectTab(id) {
     $("tabs").querySelectorAll("button").forEach((b) =>
@@ -7364,7 +7378,7 @@
     const s_xfc = sec("상담기록 저장 위치 (2026-11-26, v622)", ["고객 폴더 맨 위의 고객추가정보 파일이 보이지 않는 계정(자기 FC 폴더만 공유받은 FC)은 상담기록·세일즈 메모·고객 메모를 <b>그 FC 폴더 안의 '고객추가정보.xlsx'</b>에 저장합니다(처음 저장할 때 같은 양식으로 생김). 다른 FC의 기록은 보이지 않습니다.", "관리자는 맨 위 파일과 각 FC 폴더 파일을 합쳐서 봅니다. 관리자가 새로 쓰는 기록은 예전처럼 맨 위 파일에 들어갑니다."]);
     const s_orgin = sec("조직도 = 도입자 기준 (관리자, 2026-11-19)", ["<b>조직도</b>를 열면 팀원정보의 <b>도입자</b>를 따라 자리를 맞춥니다. 도입자가 팀원(이 앱 사용자)이면 그 사람 밑에, <b>도입자가 팀원에 없으면 관리자 바로 밑</b>에 둡니다.", "자리가 바뀐 사람이 있으면 알림이 뜨고, <b>아래 [저장]을 눌러 확인창을 거쳐야</b> 실제로 적용됩니다(조직도에 따라 고객·세일즈 페이지 접근 권한이 달라지기 때문). 저장하지 않고 나가면 그대로입니다."]);
     const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, 구글 Gemini가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
-    const s_clm = sec("청구 탭 (고객 정보, v551 2026-11-22 바뀜)", ["<b>내 손글씨(v625)</b>: 설정 › <b>내 손글씨 (청구서용)</b> 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 4개: <b>개인청구서 업로드 · 기본청구서 선택 · 병원서류 업로드 · 청구기록</b>. 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 원본은 보험금청구서 › 원본 폴더에 두고, <b>보험금청구서 스타일</b>(A4 세로, 회색조·밝기 맞춤, 바깥 여백을 잘라 위쪽 왼쪽부터, 300dpi JPEG 품질 70%)로 바꾼 PDF를 이 고객 청구서로 저장합니다. 신분증 사본(파일 이름이나 카드 모양으로 판단)은 자르기·돌리기·키우기·위치 옮기기를 하지 않고 원래 모양 그대로 둡니다(병원서류도 같음). ×는 삭제(드라이브 휴지통).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서·청구기록)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "<b>병원서류</b>: [업로드] 또는 끌어다 놓기. 올린 파일마다 이름과 ×, 아래에 [추가 업로드].", "<b>청구기록</b>: 다운로드할 때마다 날짜 · 사고 내용 · 청구한 회사가 한 줄로 남습니다. 줄을 누르면 그때 만든 PDF, ×는 기록 삭제(PDF는 휴지통).", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본) 뒤에, 병원서류가 있으면 A4 회색조 300dpi(JPEG 품질 70%)로 바꿔 끝에 붙여 한 PDF로 내려받고, 고객 폴더 › 보험금청구 › 보험금청구 기록에도 저장합니다. 옆 칸에 사고 내용을 짧게 적으면 청구기록에 남습니다."]);
+    const s_clm = sec("청구 탭 (고객 정보, v676 2026-11-30 바뀜)", ["<b>내 손글씨(v625)</b>: 설정 › <b>내 손글씨 (청구서용)</b> 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 3개: <b>개인청구서 업로드 · 기본청구서 선택 · 청구기록</b>(v676: 병원서류 없앰). 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>청구기록</b>: 어떤 청구를 했는지 글로 적고 [저장]하면 이 고객의 <b>상담기록</b>에 ‘[보험금청구 신청] 적은 내용’으로 날짜·시간과 함께 남고, 청구기록 목록에도 보입니다(목록은 상담기록에서 보험금청구 신청 줄만 모은 것).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 <b>올린 파일 그대로</b>(해상도·모양을 바꾸지 않음) 이 고객 청구서로 저장합니다. ×는 삭제(드라이브 휴지통).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본)를 이어 붙여 한 PDF로 내려받습니다. 개인청구서는 <b>지금 있는 파일 그대로</b> 이어 붙여 한 PDF로 내려받습니다(다시 그리거나 압축하지 않음, 사진은 원래 해상도 그대로 한 쪽). <b>기본청구서는 회색조</b>(300dpi)로 만들고 1쪽 위쪽에 담당 FC 연락 박스만 넣습니다(날짜·동의 체크는 넣지 않음). 아래에는 다운로드 버튼만 있고, 드라이브에 PDF를 따로 남기지 않습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
     const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_tm, s_ph, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_mg, s_ntf, s_login, s_go, s_map, s_inst];
     if (isAdmin()) parts.push(grp("관리자 (설정 화면 아래쪽)"), s_perm, s_add, s_sup, s_set);

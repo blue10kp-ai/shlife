@@ -2605,3 +2605,10 @@ body { max-width: 100%; overflow-x: clip; }
 /* v675: 자격 유지 예상 결과 */
 .pr-exp { display: inline-block; margin-top: 3px; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--raised); }
 .pr-exp.ok { color: var(--ok); } .pr-exp.warn { color: var(--warn); } .pr-exp.bad { color: var(--bad); }
+/* v676 청구 탭: 다운로드 버튼만, 청구기록 메모 */
+.cx-foot .bar .go { flex: 1; }
+.cx-memo { display: flex; gap: 8px; align-items: flex-end; margin: 4px 0 10px; }
+.cx-memo textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); font: inherit; font-size: 13.5px; padding: 8px 10px; resize: vertical; }
+.cx-memo .go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cx-memo .go:disabled { opacity: .45; cursor: default; }
+.cx-rec .nm { white-space: normal; line-height: 1.45; }
