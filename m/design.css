@@ -2559,3 +2559,11 @@ html.mode-newbie #pageSearch .nb-join { order: -1; }
 .mg-bar button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 13px; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mg-st .mg-go, :root:not([data-theme="light"]) .mg-btns button.p { color: #0F1217; } }
 :root[data-theme="dark"] .mg-st .mg-go, :root[data-theme="dark"] .mg-btns button.p { color: #0F1217; }
+
+/* v671(2026-11-30 사용자 "펼친 화면에서 세일즈 화면을 위아래로 움직이면 아래 메뉴가 같이 올라오네"): 넓은 화면에서 옆으로 넘치는 줄이 있으면
+   폰 브라우저가 화면을 넓게 잡아 아래 고정 메뉴가 내용과 함께 움직임 → 옆 넘침을 잘라 화면 폭을 고정 */
+html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+#salesView, #salesView .sline2.sl3, #salesView .sales-top { min-width: 0; max-width: 100%; }
+#salesView .sline2.sl3 > * { min-width: 0; }
+.mainnav { will-change: transform; }
