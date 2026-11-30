@@ -4296,29 +4296,36 @@
   const phLine = (r) => `${r.ym.slice(2, 4)}.${r.ym.slice(5, 7)} ${r.단계 ? r.단계 + " " : ""}${r.구분}`;
   async function phAdd(no, rec, quiet) { await phWrite(no, (h) => [...h.filter((r) => !(r.ym === rec.ym && r.구분 === rec.구분 && (r.단계 || "") === (rec.단계 || ""))), { ...rec, at: nowStamp(), by: me() }]); if (!quiet) toast(phLine(rec) + " 기록했습니다"); }
   function prKeep(p) { // 자격 유지 카드
-    const lv = prLv(p), e = PR.ev, nx = prNext(p, lv), now = new Date();
+    // v674(사용자 "esl은 1년 단위로 갱신하니깐 밑에 12월 기준으로 유지 이렇게 써진 부분은 잘못됐어"): 자격 유지는 위 평가월이 아니라 그 사람의 다음 심사월 기준
+    //   심사월 업적 기간이 아직 안 왔으면 다 끝난 최근 달까지로 '지금 속도'를 보여 줌. E SL 평균 = 승급월부터 지금까지(유지기간 11개월 중 지난 달들)
+    const lv = prLv(p), nx = prNext(p, lv), e = nx || PR.ev, now = new Date(), lastFull = prAdd(prYm(now), -1);
+    const win3 = (endOff) => { const end = prAdd(e, endOff); return end <= lastFull ? { ms: prWin(e, endOff - 2, endOff), live: false } : { ms: prWin(lastFull, -2, 0), live: true }; };
+    const chartE = e > prYm(now) ? prAdd(lastFull, 1) : e;
     const dd = nx ? (nx === prYm(now) ? "이번 달" : "D-" + Math.ceil((new Date(+nx.slice(0, 4), +nx.slice(5, 7) - 1, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5)) : "";
-    const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], lv === "E" ? prWin(e, -4, -2) : prWin(e, -3, -1));
+    const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], win3(lv === "E" ? -2 : -1).ms);
     let body = "", ok = true, need = [];
     if (lv === "E") {
-      const w3 = prWin(e, -4, -2), t3 = prSum(org, w3), w11 = prWin(e, -12, -2), t11 = prSum(org, w11), av = { g: t11.g / 11, e: t11.e / 11, cmip: t11.cmip / 11, canp: t11.canp / 11 };
+      const W3 = win3(-2), w3 = W3.ms, t3 = prSum(org, w3);
+      const st = prHist(p).filter((r) => r.구분 !== "유지" && r.구분 !== "탈락").pop(), aFrom = st && st.ym > prAdd(e, -12) ? st.ym : prAdd(e, -12), aTo = prAdd(e, -2) < lastFull ? prAdd(e, -2) : lastFull;
+      const w11 = []; for (let m = aFrom; m <= aTo; m = prAdd(m, 1)) w11.push(m); if (!w11.length) w11.push(...prWin(lastFull, -2, 0));
+      const t11 = prSum(org, w11), nA = w11.length, av = { g: t11.g / nA, e: t11.e / nA, cmip: t11.cmip / nA, canp: t11.canp / nA };
       const ok3 = Math.floor(t3.g) >= 15 && Math.floor(t3.e) >= 7 && (t3.cmip >= 45e5 || t3.canp >= 27e6), okA = av.g >= 5 && av.e >= 3 && (av.cmip >= 15e5 || av.canp >= 9e6);
       const r12 = PR.ppl.filter((x) => x !== p && prOrg(p).includes(x) && prJoin(x) >= prAdd(e, -11) && prJoin(x) <= e), rDir = r12.filter((x) => kids.includes(x)).length, rLive = r12.filter((x) => prJoin(x) < e && !String(x.퇴직일 || "").trim()).length;
       const okT = r12.length >= 3 && rDir >= 1 && rLive >= 1;
       ok = (ok3 || okA) && okT;
       const sum = PR.mode === "sum";
-      body = `<div class="pr-seg" role="group"><button type="button" data-pr-mode="sum" class="${sum ? "on" : ""}">직전 3개월 합산 <small>${+w3[0].slice(5)}~${+w3[2].slice(5)}월</small></button><button type="button" data-pr-mode="avg" class="${sum ? "" : "on"}">유지기간 평균 <small>11개월</small></button></div>`
+      body = `<div class="pr-seg" role="group"><button type="button" data-pr-mode="sum" class="${sum ? "on" : ""}">${W3.live ? "최근 3개월" : "직전 3개월 합산"} <small>${+w3[0].slice(5)}~${+w3[2].slice(5)}월</small></button><button type="button" data-pr-mode="avg" class="${sum ? "" : "on"}">유지기간 평균 <small>${nA < 11 ? nA + "개월째" : "11개월"}</small></button></div>${W3.live ? `<div class="pr-cap">${esc(prEvL(e))} 심사의 3개월(${+prAdd(e, -4).slice(5)}~${+prAdd(e, -2).slice(5)}월)은 아직 오지 않아 최근 다 끝난 달로 지금 속도를 봅니다</div>` : ""}`
         + (sum ? prRow("가동인원", t3.g, 15) + prRow("정예화", t3.e, 7) + prOr(t3.cmip, 45e5, t3.canp, 27e6) : prRow("가동 월평균", av.g, 5) + prRow("정예 월평균", av.e, 3) + prOr(av.cmip, 15e5, av.canp, 9e6))
-        + prRow("팀도입", r12.length, 3) + `<div class="pr-sub">직도 ${rDir}명 ${rDir >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · 잔존 ${rLive}명 ${rLive >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · ${+prAdd(e, -11).slice(5)}월~${+e.slice(5)}월 도입</div>`;
+        + prRow("팀도입", r12.length, 3) + `<div class="pr-sub">직도 ${rDir}명 ${rDir >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · 잔존 ${rLive}명 ${rLive >= 1 ? '<span class="okc">✓</span>' : '<span class="need">1명 필요</span>'} · ${prAdd(e, -11).slice(2).replace("-", ".")}~${e.slice(2).replace("-", ".")} 도입</div>`;
       if (!ok3) { if (Math.floor(t3.g) < 15) need.push("가동 " + Math.ceil(15 - Math.floor(t3.g)) + "명"); if (Math.floor(t3.e) < 7) need.push("정예화 " + Math.ceil(7 - Math.floor(t3.e)) + "명"); if (t3.cmip < 45e5 && t3.canp < 27e6) need.push("CMIP " + prMan(45e5 - t3.cmip)); }
       if (r12.length < 3) need.push("도입 " + (3 - r12.length) + "명");
-      body += prChart(org, e, 5) + prChk(p, true)
-        + `<div class="pr-verdict">${ok ? "<b class=\"okc\">유지 기준을 맞추고 있습니다.</b>" : `3개월 합산 기준 <b>${need.join(" · ") || "팀도입 조건"}</b> 더 필요합니다.`} 11개월 평균은 가동 ${prNum(av.g)}/5 · 정예화 ${prNum(av.e)}/3 · CMIP 월 ${prMan(av.cmip)} ${okA ? '<span class="okc">✓</span>' : ""}</div>`;
+      body += prChart(org, chartE, 5) + prChk(p, true)
+        + `<div class="pr-verdict">${ok ? "<b class=\"okc\">유지 기준을 맞추고 있습니다.</b>" : `${W3.live ? "지금 속도로는" : "3개월 합산 기준"} <b>${need.join(" · ") || "팀도입 조건"}</b> 더 필요합니다.`} 유지기간 평균(${nA}개월)은 가동 ${prNum(av.g)}/5 · 정예화 ${prNum(av.e)}/3 · CMIP 월 ${prMan(av.cmip)} ${okA ? '<span class="okc">✓</span>' : ""}</div>`;
     } else {
-      const S = lv === "S", w = prWin(e, -3, -1), t = prSum(org, w), G = S ? { g: 10, cmip: 3e6, canp: 18e6 } : { g: 6, cmip: 18e5, canp: 11e6 };
+      const S = lv === "S", W = win3(-1), w = W.ms, t = prSum(org, w), G = S ? { g: 10, cmip: 3e6, canp: 18e6 } : { g: 6, cmip: 18e5, canp: 11e6 };
       const okMe = me3.cmip >= 1e6 || me3.canp >= 6e6, okT = Math.floor(t.g) >= G.g && (t.cmip >= G.cmip || t.canp >= G.canp);
       ok = okMe && okT;
-      body = `<div class="pr-cap">${+w[0].slice(5)}~${+w[2].slice(5)}월 업적 · 직할 = 본인 + 직도</div>` + `<div class="pr-h5">본인</div>` + prOr(me3.cmip, 1e6, me3.canp, 6e6) + `<div class="pr-h5">직할</div>` + prRow("가동인원", t.g, G.g) + prOr(t.cmip, G.cmip, t.canp, G.canp) + prChart(org, e, G.g / 3) + prChk(p, false)
+      body = `<div class="pr-cap">${+w[0].slice(5)}~${+w[2].slice(5)}월 업적${W.live ? " (심사 3개월이 아직 안 와서 최근 달로 지금 속도)" : ""} · 직할 = 본인 + 직도</div>` + `<div class="pr-h5">본인</div>` + prOr(me3.cmip, 1e6, me3.canp, 6e6) + `<div class="pr-h5">직할</div>` + prRow("가동인원", t.g, G.g) + prOr(t.cmip, G.cmip, t.canp, G.canp) + prChart(org, chartE, G.g / 3) + prChk(p, false)
         + `<div class="pr-verdict">${ok ? '<b class="okc">유지 기준을 맞추고 있습니다.</b>' : "유지 기준이 모자랍니다. 못 맞추면 아래 단계 기준을 충족할 때 그 단계로 유지됩니다."}</div>`;
     }
     return { ok, html: `<div class="card pr-card"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag acc">${PR_NM[lv]}</span>${p.신분 && !/^\s*(E|S|G)\s*SL\s*$/i.test(p.신분) ? `<span class="pr-tag">${esc(String(p.신분).replace(/\s*\(.*\)\s*/, ""))}</span>` : ""}<div class="pr-dd">다음 심사<b>${nx ? esc(nx.slice(0, 4) + "." + nx.slice(5)) + " · " + dd : "승급 이력 입력"}</b></div></div>${prHistTag(p)}${body}<div class="pr-rec"><span>${esc(prEvL(e))} 심사 결과</span><button type="button" data-pr-rec="유지" data-no="${esc(String(p.사번))}" data-lv="${PR_NM[lv]}">유지</button><button type="button" data-pr-rec="아래 단계 유지" data-no="${esc(String(p.사번))}" data-lv="${lv === "E" ? "S SL" : lv === "S" ? "G SL" : ""}">아래 단계 유지</button><button type="button" data-pr-rec="탈락" data-no="${esc(String(p.사번))}" data-lv="">탈락</button></div></div>` };
@@ -4371,7 +4378,7 @@
     const box = $("teamView"), e = PR.ev, cur = prYm(new Date()), live = PR.ppl.filter((x) => !String(x.퇴직일 || "").trim());
     const evs = [0, 1, 2].map((k) => prAdd(cur, k));
     const head = `<div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-pr-back>‹ 팀관리</button></span><h3 class="sec-title">승급관리</h3><span class="org-top-sp r"></span></div>
-      <div class="tm-bar pr-bar"><select data-pr-ev aria-label="평가월">${evs.map((m) => `<option value="${m}"${m === e ? " selected" : ""}>${esc(prEvL(m))} 평가</option>`).join("")}</select><small>G·S SL ${+prAdd(e, -3).slice(5)}~${+prAdd(e, -1).slice(5)}월 · E SL ${+prAdd(e, -4).slice(5)}~${+prAdd(e, -2).slice(5)}월 업적</small></div>`;
+      <div class="tm-bar pr-bar"><select data-pr-ev aria-label="평가월">${evs.map((m) => `<option value="${m}"${m === e ? " selected" : ""}>${esc(prEvL(m))} 평가</option>`).join("")}</select><small>승급 도전 ${+prAdd(e, -3).slice(5)}~${+prAdd(e, -1).slice(5)}월 업적 · 자격 유지는 각자 심사월 기준</small></div>`;
     if (!PR.perf || !PR.perf.years) { box.innerHTML = `<div class="card pr">${head}<p class="hint">업적 자료(내 드라이브 > Claude > 업적 > performance.json)를 읽지 못했습니다.</p></div>`; return; }
     const rk = { E: 0, S: 1, G: 2, F: 3 }, sorted = live.slice().sort((a, b) => rk[prLv(a)] - rk[prLv(b)] || prJoin(a).localeCompare(prJoin(b)));
     const keeps = sorted.filter((p) => prLv(p) !== "F").map(prKeep), promos = sorted.map(prPromo).filter(Boolean);
@@ -4380,7 +4387,7 @@
     const made = String(PR.perf.made || "").slice(5, 10).replace("-", ".");
     box.innerHTML = `<div class="card pr">${head}
       <div class="pr-sum"><div class="g"><span>승급 가능</span><b>${promos.filter((x) => x.pass).length}</b></div><div class="${keeps.some((x) => !x.ok) ? "w" : ""}"><span>유지 부족</span><b>${keeps.filter((x) => !x.ok).length}</b></div><div><span>올해 도입</span><b>${recs.length}</b></div></div>
-      ${keeps.length ? `<h4 class="pr-sec">자격 유지 <small>SL 신분인 사람</small></h4>${keeps.map((x) => x.html).join("")}` : ""}
+      ${keeps.length ? `<h4 class="pr-sec">자격 유지 <small>각자 다음 심사월 기준 · E SL 1년, G·S SL 3개월</small></h4>${keeps.map((x) => x.html).join("")}` : ""}
       ${promos.length ? `<h4 class="pr-sec">승급 도전 <small>다음 단계 기준 · 직도 = 가동한 직접도입</small></h4>${promos.map((x) => x.html).join("")}` : ""}
       <h4 class="pr-sec">도입현황 <small>${y}년</small></h4>
       <div class="card pr-card">${rank.length ? `<div class="ib-rank">${rank.map(([n, c]) => `<span>${esc(n)}</span><span class="bar"><i style="width:${Math.max(6, Math.round((c / mx) * 100))}%"></i></span><span class="n">${c}명</span>`).join("")}</div><div class="pr-ibl">${recs.slice(0, 5).map((r) => `<div>${esc(r.by)} → ${esc(r.who)}${r.out ? ' <span class="out">퇴직</span>' : ""}<small>${+r.ym.slice(5)}월</small></div>`).join("")}</div>` : `<p class="hint">올해 도입이 없습니다.</p>`}<button type="button" class="pr-more" data-team-intro data-ib-from="pr">도입현황 자세히 ›</button></div>
