@@ -2562,8 +2562,10 @@ html.mode-newbie #pageSearch .nb-join { order: -1; }
 
 /* v671(2026-11-30 사용자 "펼친 화면에서 세일즈 화면을 위아래로 움직이면 아래 메뉴가 같이 올라오네"): 넓은 화면에서 옆으로 넘치는 줄이 있으면
    폰 브라우저가 화면을 넓게 잡아 아래 고정 메뉴가 내용과 함께 움직임 → 옆 넘침을 잘라 화면 폭을 고정 */
-html, body { max-width: 100%; overflow-x: hidden; }
-@supports (overflow: clip) { html, body { overflow-x: clip; } }
+/* v672(사용자 "아이폰 듀오는 펼쳐지는 아이폰이야. 문제가 안고쳐졌는데"): 아이폰(사파리)은 끝까지 끈 뒤 화면 전체가 고무줄처럼 튕기며 아래 고정 메뉴도 같이 끌려 올라옴
+   → 화면 튕김 끄기(overscroll-behavior). 옆 넘침은 body만 clip(html에 overflow를 주면 아이폰에서 body가 따로 스크롤돼 고정 메뉴가 흔들릴 수 있음) */
+html, body { overscroll-behavior: none; }
+body { max-width: 100%; overflow-x: clip; }
 #salesView, #salesView .sline2.sl3, #salesView .sales-top { min-width: 0; max-width: 100%; }
 #salesView .sline2.sl3 > * { min-width: 0; }
 .mainnav { will-change: transform; }
