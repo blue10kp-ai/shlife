@@ -2569,3 +2569,35 @@ body { max-width: 100%; overflow-x: clip; }
 #salesView, #salesView .sline2.sl3, #salesView .sales-top { min-width: 0; max-width: 100%; }
 #salesView .sline2.sl3 > * { min-width: 0; }
 .mainnav { will-change: transform; }
+
+/* v673: 조직도 카드 승급 년월 */
+.org-promo { font-size: 11px; color: var(--t3); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: middle; }
+
+/* v673: 승급 이력(팀원정보) · 승급관리 기록 버튼 */
+.ph-h { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 6px; }
+.ph-h h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.ph-list, .ph-sug { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ph-sug { margin-top: 8px; border-style: dashed; }
+.ph-sh { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t2); padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.ph-sh .ev-edit { margin-left: auto; }
+.ph-row { display: grid; grid-template-columns: 58px auto auto 1fr auto; gap: 6px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.ph-list .ph-row:first-child, .ph-sh + .ph-row { border-top: 0; }
+.ph-row .ym { font-variant-numeric: tabular-nums; color: var(--t2); }
+.ph-row .k { font-size: 12px; border-radius: 6px; padding: 0 6px; background: var(--raised); color: var(--t1); white-space: nowrap; }
+.ph-row .k-up { color: var(--ok); } .ph-row .k-out { color: var(--bad); }
+.ph-row .lv { font-weight: 500; white-space: nowrap; }
+.ph-row .m { color: var(--t3); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-x { height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--t2); font: inherit; font-size: 12px; white-space: nowrap; }
+.ph-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.ph-form input, .ph-form select { height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); font: inherit; font-size: 13px; padding: 0 8px; }
+.ph-form input[data-phf="ym"] { width: 110px; } .ph-form input[data-phf="메모"] { flex: 1 1 140px; min-width: 0; }
+.ph-kinds { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+.ph-kinds button { height: 28px; padding: 0 9px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--t2); font: inherit; font-size: 12.5px; }
+.ph-kinds button.on { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.ph-fb { display: flex; gap: 6px; margin-left: auto; }
+.ph-del { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--bad); font: inherit; font-size: 12.5px; }
+.pr-hist { font-size: 12px; color: var(--t3); margin: -2px 0 6px; }
+.pr-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--t3); }
+.pr-rec span { margin-right: auto; }
+.pr-rec button { height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 12.5px; }
+.pr-rec button.p { background: var(--accent); border-color: var(--accent); color: #fff; }
