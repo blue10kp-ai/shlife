@@ -2697,3 +2697,13 @@ html.mode-newbie #navJoin { color: #3fb37f; }
 :root[data-theme="dark"] .nbs-st.g, :root[data-theme="dark"] .nbs-tb .hv, :root[data-theme="dark"] .nbs-h b.hv { color: #4cc07e; }
 :root[data-theme="dark"] .nbs-vd.w { color: #e8b04e; }
 :root[data-theme="dark"] .nbs-tb .hl, :root[data-theme="dark"] .nbs-bt.r, :root[data-theme="dark"] .nbs-h b.hl { color: #f0625a; }
+
+/* v688: 가입설계동의 창 본인 명의 안내 */
+.join-modal .join-own { margin: 10px 0 0; padding: 10px 12px; border: 1px solid rgba(224,166,58,.45); border-radius: 10px; background: rgba(224,166,58,.10); font-size: 13px; line-height: 19px; color: var(--t1); }
+
+/* v690: 가입설계동의 창 오른쪽 아래 [닫기] */
+.join-modal .join-foot { margin-top: auto; padding-top: 12px; display: flex; justify-content: flex-end; }
+.join-modal .join-close { font: inherit; font-size: 14px; height: 40px; padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-ctl, 8px); background: var(--raised, transparent); color: var(--t1); cursor: pointer; }
+
+/* v691(2026-12-01 사용자 지시): 신입 모드는 위쪽 전체검색 숨김 */
+html.mode-newbie #topSearch { display: none !important; }
