@@ -2713,3 +2713,4 @@ html.mode-newbie #reloadBtn { margin-left: auto; }
 /* v696(2026-12-01 사용자 지시): 신입 세일즈 위쪽 '계약진행' 줄 숨김 */
 html.mode-newbie #salesSub { display: none !important; }
 .nbs-top .nbs-sp { flex: 1; }
+.nbs-tb button:disabled { opacity: .35; cursor: default; filter: grayscale(1); }
