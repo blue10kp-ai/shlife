@@ -2717,3 +2717,8 @@ html.mode-newbie #salesSub { display: none !important; }
 /* v705(2026-12-01 사용자 지시 "박스는 안움직여야 뒤로 가기 편하지"): 신입 세일즈 고객 화면 머리(‹ 이름 · 상태)는 위에 고정 */
 #salesView .nbs-d .nbs-top { position: sticky; top: var(--tbh, 56px); z-index: 4; background: var(--bg); margin: 0 -16px 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
 #salesView .nbs-top { position: sticky; top: var(--tbh, 56px); z-index: 4; background: var(--bg); }
+
+/* v706: 사용자 정보 팝업 민감정보·신입모드·주소록동기화 바로 저장 */
+.pf-kv.pf-tg { cursor: pointer; align-items: center; }
+.pf-kv.pf-tg b { display: flex; align-items: center; gap: 6px; }
+.pf-kv.pf-tg input { width: 16px; height: 16px; margin: 0; }
