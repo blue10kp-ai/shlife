@@ -5194,7 +5194,7 @@
         curHtml = stTable(mineCt.filter((r) => String(r.ym) === ymH).sort((a, b) => String(b.ymd).localeCompare(String(a.ymd))), "이달 청약상태", ymH, "이달 청약이 아직 없습니다.");
         // 팀일 때: 지난달 FC별(철회·거절 제외, 기여율 반영)
         if (team) {
-          const rowsF = fcs.filter((f) => joinYm(f) <= ymP) // v520: 그달에 아직 입사 전인 FC는 빼고 보여 줌(v679: 업적 자료에 없는 새 FC도).map((f) => ({ f, t: tot(prev.filter((r) => r.fc === f)) }));
+          const rowsF = fcs.filter((f) => joinYm(f) <= ymP).map((f) => ({ f, t: tot(prev.filter((r) => r.fc === f)) })); // v520: 그달에 아직 입사 전인 FC는 빼고 보여 줌(v679: 업적 자료에 없는 새 FC도, v681: 주석에 묻힌 .map 고침)
           const all = tot(prev);
           fcTblHtml = `<div class="dsh-perf dsh-last"><div class="dsh-ph"><b>지난달 FC별 실적</b><small>${esc(ymLabel(ymP.replace("-", "")))} · 철회·거절 제외 · 기여율 반영</small></div><div class="dsh-tw"><table class="dsh-tb dsh-fc"><thead><tr><th>FC명</th><th class="n">건수</th><th class="n">CMIP</th><th class="n">CANP</th></tr></thead><tbody>${rowsF.map(({ f, t }) => `<tr${t.n ? "" : ' class="off"'}><td>${esc(f)}</td><td class="n">${nTxt(t.n)}</td><td class="n">${won(t.cmip)}</td><td class="n">${won(t.canp)}</td></tr>`).join("")}<tr class="sum"><td>합계</td><td class="n">${nTxt(all.n)}</td><td class="n">${won(all.cmip)}</td><td class="n">${won(all.canp)}</td></tr></tbody></table></div></div>`;
         }
