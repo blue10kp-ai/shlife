@@ -783,8 +783,8 @@
     return `<div class="card" id="startCard"><h3 class="sec-title">화면</h3><div class="disp3">
       <label class="d3"${START_FIXED ? " hidden" : ""}><span>시작 화면</span><select id="startPage" aria-label="시작 화면">${START_PAGES.map(([k, l]) => `<option value="${k}" ${cur.page === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <label class="d3"><span>오른손 모드</span><span class="d3c"><input type="checkbox" class="cb" id="rhMode" ${rhOn() ? "checked" : ""}> 켜기</span></label>
-    </div>
-    <label class="wake-opt"><input type="checkbox" class="cb" id="darkMode" ${themeIsDark() ? "checked" : ""}> <span><b>다크 모드</b> <small>기본은 다크, 끄면 밝은 화면(내 설정 파일에 저장되어 다른 기기에서도 같음)</small></span></label></div>`; // v680: 시작하면 AI 바로 열기·“몰리야”로 AI 부르기 삭제
+      <label class="d3" title="기본은 다크, 끄면 밝은 화면(내 설정 파일에 저장되어 다른 기기에서도 같음)"><span>다크 모드</span><span class="d3c"><input type="checkbox" class="cb" id="darkMode" ${themeIsDark() ? "checked" : ""}> 켜기</span></label>
+    </div></div>`; // v682: 다크 모드를 오른손 모드 옆 칸으로 // v680: 시작하면 AI 바로 열기·“몰리야”로 AI 부르기 삭제
   };
   document.addEventListener("change", (ev) => {
     if (!ev.target || ev.target.id !== "rhMode") return;
