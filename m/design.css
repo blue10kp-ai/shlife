@@ -2640,7 +2640,7 @@ html.is-pc #pageSearch .nb-join { opacity: .35; cursor: not-allowed; filter: gra
 /* v687(2026-12-01 사용자 지시, 시안 확인): 신입 모드 아래 메뉴 = 대시보드 · 세일즈 · 가입설계동의, 문자 창은 아래에서 올라옴 */
 html:not(.mode-newbie) #navJoin { display: none !important; }
 html.mode-newbie #mainNav button[data-section="schedule"], html.mode-newbie #mainNav button[data-section="customer"] { display: none !important; }
-html.mode-newbie #navJoin { color: #3fb37f; }
+/* v699: 가입설계동의 메뉴도 다른 메뉴와 같은 색 */
 @keyframes joinUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes joinFade { from { background: rgba(0,0,0,0); } }
 .join-modal:not(.hw-modal) { animation: joinFade .22s ease-out; }

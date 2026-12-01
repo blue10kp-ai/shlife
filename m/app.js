@@ -13094,7 +13094,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       <div class="join-h"><b>가입설계동의 문자 발송</b><button type="button" class="join-x" data-join-x aria-label="닫기">×</button></div>
       <p class="join-fc">보내는 FC: ${esc(fc || "이름 없음")}${v === FC_ALL ? " (팀 선택 = 내 이름)" : ""}</p>
       <div class="join-row"><input type="tel" id="joinPhone" class="join-in" inputmode="tel" placeholder="휴대폰 번호" autocomplete="off"></div><!-- v689(2026-12-01 사용자 지시): [붙여넣기]·[연락처] 버튼 삭제 -->
-      <p class="join-own">본인 명의의 핸드폰이신 분만 가능합니다. 본인 명의가 아니신 분은 팀장에게 문의하세요.</p>
+      <p class="join-own">본인 명의의 핸드폰이신 분만 가능합니다.<br>본인 명의가 아니신 분은 팀장에게 문의하세요.</p>
       <div id="joinBody"></div><div class="join-foot"><button type="button" class="join-close" data-join-x>닫기</button></div></div>`; // v688(2026-12-01 사용자 지시): 본인 명의 안내 상자 · v690: 오른쪽 아래 [닫기]
     document.body.appendChild(m);
     const inp = $("joinPhone"), body = $("joinBody");
