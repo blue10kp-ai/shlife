@@ -1495,13 +1495,14 @@
     if (!box) return FC_ALL;
     const fcs = [...new Set([...records.map((r) => r.fc), ...knownFcs].filter(Boolean))].sort((a, b) => { const o = CFG.fcOrder || [], ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "ko"); });
     const joinBtn = `<button type="button" class="join-sms-btn" data-joinsms${IS_PC ? ' disabled aria-disabled="true" title="PC에서는 쓸 수 없습니다(폰에서 사용)"' : ""}>가입설계동의</button>`; // v600: 가입설계동의 문자 발송
-    if (fcs.length <= 1) { box.innerHTML = joinBtn; box.hidden = false; return FC_ALL; }
+    void joinBtn; // v686(2026-12-01 사용자 지시 "관리자모드와 일반모드에서도 가입설계동의 버튼을 신입모드처럼 아래쪽 고객검색 왼쪽으로"): FC 선택 줄에서는 뺌
+    if (fcs.length <= 1) { box.innerHTML = ""; box.hidden = true; return FC_ALL; }
     const myFc = await myFcName();
     let saved = ""; try { saved = localStorage.getItem(listFcKey()) || ""; } catch (e) { /* 무시 */ }
     const ok = (v) => v === FC_ALL || fcs.includes(v), sel = ok(fcSess) ? fcSess : fcs.includes(myFc) ? myFc : ok(saved) ? saved : FC_ALL; // v666(2026-11-29 사용자 지시 "관리자라 하더라도 처음 본인 고객검색으로"): 앱을 열면 늘 내 FC부터, 그 뒤엔 이번에 고른 것
     const opts = [[FC_ALL, "팀"], ...fcs.map((f) => [f, f])];
     // v600(2026-11-26 사용자 지시, 시안 확인 "이대로 코딩"): FC 선택은 늘 드롭박스(팀 / 각 FC), 그 왼쪽에 [가입문자]
-    box.innerHTML = joinBtn + `<select id="fcoSel" class="fco-sel" aria-label="고객 FC 선택">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    box.innerHTML = `<select id="fcoSel" class="fco-sel" aria-label="고객 FC 선택">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     box.hidden = false;
     return sel;
   }
@@ -5131,6 +5132,15 @@
     if (!t) return;
     tmSel = t.value; renderTeamInfo();
   });
+  // v685: 신입 대시보드 응원 카드(새싹 그림)
+  const nbCheerHtml = (m) => `<div class="dsh-perf nb-cheer"><svg class="nb-art" viewBox="0 0 240 150" role="img" aria-label="새싹이 자라는 그림">
+      <circle cx="186" cy="38" r="18" class="sun"/><g class="ray"><path d="M186 8v8M186 60v8M156 38h8M208 38h8M165 17l6 6M201 53l6 6M165 59l6-6M201 23l6-6"/></g>
+      <path d="M20 122 Q120 104 220 122 L220 150 L20 150 Z" class="soil"/>
+      <path d="M120 120 C120 100 119 86 120 66" class="stem"/>
+      <path d="M120 92 C104 92 92 82 90 66 C106 66 118 76 120 92 Z" class="leaf"/>
+      <path d="M120 78 C134 76 146 64 148 48 C132 50 121 62 120 78 Z" class="leaf l2"/>
+      <circle cx="62" cy="118" r="3" class="dot"/><circle cx="176" cy="116" r="2.5" class="dot"/></svg>
+    <b class="nb-t">다음 달을 기대하세요</b><p class="nb-s">${m}월 청약은 아직 없어요. 오늘 만난 고객 한 분이 다음 달 첫 계약이 됩니다</p></div>`;
   async function openDash() { show("dashView"); renderDash(); }
   async function renderDash() {
     const box = $("dashView"); if (!box) return;
@@ -5241,7 +5251,13 @@
       const ppl = introPeople().filter((p) => inF(p.fc)), rk = new Map();
       ppl.forEach((p) => { const k = p.introId ? "id:" + p.introId : p.introName ? "nm:" + p.introName : ""; if (k) rk.set(k, (rk.get(k) || 0) + 1); });
       const top = [...rk].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => ({ n, reg: k.startsWith("id:"), id: k.slice(3), name: k.startsWith("id:") ? introNameOf(k.slice(3)) || k.slice(3) : k.slice(3) }));
-      if (VIEW_MODE === "newbie") { box.innerHTML = (perfHtml + curHtml) || `<p class="hint pad">이달 실적·청약상태를 읽지 못했습니다(청약 목록 권한 필요).</p>`; return; } // v642: 신입 대시보드
+      if (VIEW_MODE === "newbie") { // v642: 신입 대시보드
+        // v685(2026-12-01 사용자 지시 "지난달 계약이 없다면 다음달을 기대하세요 같은 이미지"): 이달 청약이 없거나 청약 목록을 못 읽으면 응원 그림 카드
+        const ymN = String(ym).replace(/\D/g, ""), ymNH = ymN.slice(0, 4) + "-" + ymN.slice(4, 6);
+        const nowCt = ctj && Array.isArray(ctj.rows) ? ctj.rows.filter((r) => inF(r.fc) && String(r.ym) === ymNH && !/철회|거절/.test(String(r.st || ""))) : [];
+        box.innerHTML = nowCt.length ? perfHtml + curHtml : nbCheerHtml(+ymN.slice(4, 6));
+        return;
+      }
       box.innerHTML = (esl ? `<div class="dsh-head"><span></span><select id="dshFc" aria-label="보는 범위(팀·FC)">${[TEAM, ...fcs].map((f) => `<option value="${esc(f)}"${f === fc ? " selected" : ""}>${f === TEAM ? "팀" : esc(f)}</option>`).join("")}</select></div>` : "") + `
         ${perfHtml}${curHtml}${lastHtml}${fcTblHtml}${avgHtml}
         <div class="dsh-cards">${feeHtml}<div class="dsh-card"><span>계약진행</span><b><span class="ok">${pgDone}건</span> / ${pgRecent}건</b><small>최근 3개월 중 이달 계약</small></div></div>
@@ -5916,8 +5932,8 @@
   // 분석 탭 맨 위 '보장 요약': 고객 시트의 '보장요약' 칸(JSON 글자)을 읽기만 함 (고객 등록·업데이트 때 미리 만들어 둔 값, 여기서 계산하지 않음)
   //   새 형식: {"출처":"전체"|"신한","기준":"2026-10-05","사망":"1억원","3대진단":{"암":"3,000만원","뇌":"2,000만원","심":"2,000만원"},"수술":"30~100만원","입원":"일 3만원","간병":"일 10만원","실손":{…}}
   //   값 "-" = 가입 없음, 키가 없음 = 원문에서 읽지 못함. 옛 형식({"기준","실손","담보":{암진단비…}})도 읽음(출처 없으면 스마트보장분석=전체로 봄)
-  function coverageSummaryHtml() {
-    const raw = (current.cust.entries.map((e) => fieldOf(e, "보장요약")).find(Boolean)) || "";
+  function coverageSummaryHtml(ents) { // v687: ents를 주면 그 고객(신입 세일즈 상세), 없으면 지금 연 고객
+    const raw = ((ents || current.cust.entries).map((e) => fieldOf(e, "보장요약")).find(Boolean)) || "";
     if (!raw) return "";
     let j = null;
     try { j = JSON.parse(raw); } catch (e) { return ""; }
@@ -7382,7 +7398,7 @@
     const s_nf = sec("전화·문자 필터 (이달이관 · 따행)", ["목록 위의 <b>전화</b>·<b>문자</b> 칸을 체크하면 그 달에 아직 전화(또는 문자) 시도 ✓가 없는 고객만 보입니다. 둘 다 체크하면 전화도 문자도 안 한 고객만 보입니다.", "체크를 끄면 전체가 다시 보입니다. 따행 줄은 ‘설문 ☐발송 ☐응답 | ☐쿠폰 | ☐전화 ☐문자’ 순서입니다. 발송·응답·쿠폰은 체크하면 그 날짜가 있는 고객만, 전화·문자는 반대로 아직 안 한 고객만 보여 주며, 함께 쓸 수 있습니다."]);
     const s_wake = sec("몰리 버튼", ["오른쪽 아래에 떠 있는 <b>몰리(두더지) 선 그림 버튼</b>을 누르면 AI 창이 열립니다(아래 메뉴 맨 왼쪽 AI 버튼과 같음). 반투명이라 밑의 내용이 비쳐 보입니다. 누르면 AI 창이 열리면서 <b>바로 듣기(마이크)</b>가 켜져 말하면 됩니다. 버튼을 <b>꾹 눌러 끌면</b> 원하는 자리로 옮겨지고, 그 자리는 이 기기에 기억됩니다. 말만해요 안에서는 그 자리를 비워 두므로 나오지 않습니다.", "v680(2026-12-01): ‘몰리야’로 AI 부르기와 ‘시작하면 AI 바로 열기’는 없앴습니다."]);
     const s_theme = sec("다크 모드", ["설정 > 화면의 <b>다크 모드</b>를 체크하면 어두운 화면, 끄면 밝은 화면으로 이 기기에서 고정됩니다. 한 번도 고르지 않았으면 <b>다크 모드가 기본</b>입니다(2026-11-18부터, 폰의 밝은·어두운 설정과 상관없음). 고른 값은 내 설정 파일(드라이브)에 저장되어 다른 기기에서도 같게 따르고, 이 기기에는 화면 깜빡임을 막으려고 같이 기억합니다. 로그인 화면도 같은 값을 따릅니다. 말만해요 안에서 열면 말만해요의 설정(다크/라이트)을 따르고, 말만해요에서 바꾸면 바로 바뀝니다(이 앱에는 저장하지 않음)."]);
-    const s_dsh = sec("대시보드 (2026-11-21 바뀜)", ["<b>v679</b>: FC는 언제나 <b>사번순</b>으로 놓입니다. 업적 자료에 입사일이 없는 새 FC(예: 이번 달 입사)는 지난달 FC별 실적·최근 6개월 평균에 나오지 않습니다(입사 달 = 업적 입사일 → 청약·수수료가 처음 있는 달 → 없으면 이번 달).", "아래 메뉴 <b>AI 오른쪽 [대시보드]</b>입니다. 보는 범위 선택(오른쪽 위)은 <b>ESL만</b> 보입니다: 맨 위 <b>팀</b>(팀 합계) → 김현성 · 임지섭 … 순서이고, 관리자는 처음에 <b>팀</b>을 봅니다. 그 밖의 계정은 본인 FC만 봅니다.", "<b>이달 실적</b>: 이번 달 <b>건수 · CMIP(월납환산보험료) · CANP</b> 세 칸입니다(금액은 원 단위). 청약 목록(계약 자료)에서 이번 달 청약 중 <b>철회·거절을 뺀 것</b>을 더하고, 세 값 모두 <b>기여율</b>을 곱해 더합니다. 팀은 팀원 합계입니다.", "<b>이달 청약상태</b>: 이달 실적 바로 아래에 이번 달 청약을 지난달 청약상태와 같은 칸으로 보여 줍니다.", "<b>지난달 청약상태</b>: 지난달 청약을 계약일자 최근 순으로 보여 줍니다(청약상태 · 심사상태 · 진단종류 · FC명(팀일 때만) · 상품명 · 계약일자 · 계약자 · 주피보험자 · CMIP · CANP). 표는 옆으로 밀어 봅니다. 철회·거절 줄은 흐리게, 금액은 계약 금액 그대로입니다.", "<b>지난달 FC별 실적</b>(팀일 때만): FC마다 지난달 철회·거절을 뺀 건수 · CMIP · CANP를 기여율을 곱해 보여 줍니다(예: 2건 중 1건이 기여율 50%면 1.5건). 맨 아래 합계.", "<b>최근 6개월 평균 실적</b>: 이번 달 전 6개월의 월평균 건수 · CMIP · CANP · 수수료(실지급금)입니다. 입사한 지 6개월이 안 된 FC는 입사한 달부터의 합계를 그 달 수로 나눕니다. 팀은 FC별 월평균의 평균입니다(더한 값이 아님). 팀을 볼 때는 그 아래에 <b>FC별 최근 6개월 평균</b> 표가 나옵니다(6개월이 안 된 FC는 이름 옆에 개월 수, 입사 전 FC는 빠짐). 지난달 FC별 실적에서도 그달에 입사 전인 FC는 빠집니다. 이 상자들은 민감정보 허용 계정만 보입니다.", "<b>최근 수수료</b>(가장 최근 달 실지급, 팀은 합계)와 <b>계약진행</b> 인원 카드가 그 아래에 있습니다.", "<b>이달목표 이행 점수</b>: (이관 중 통화 이상 + 따행 중 쿠폰발송 + DB 중 AP 이상) ÷ (이관 + 따행 + DB 목표 전체) × 100을 점수로 보여 주고(80%면 80점), 그 아래 한 줄 막대가 진도입니다. 계약진행 막대는 최근 3개월에 시작한 계약진행의 고객등록·전화·AP·PC·계약별 건수입니다. 위쪽 <b>계약진행 카드</b>는 ‘이달 계약 건 / 최근 3개월 계약진행 건’입니다. 최근 3개월에 시작한 계약진행 중 이번 달에 계약한 건(진행 단계가 이달 계약이거나, 그 고객의 이번 달 청약이 있음 — 청약철회·거절도 계약한 뒤 일이라 계약으로 셈. 여러 FC가 나눈 청약은 메인FC(계약자의 담당FC)에게만 셈)이 앞의 초록 숫자입니다. 목표는 보관하지 않은 이관·따행(목표)·신규 DB입니다. 맨 아래는 <b>소개 랭킹</b> 상위 3명입니다."]);
+    const s_dsh = sec("대시보드 (2026-11-21 바뀜)", ["<b>v687 신입 모드</b>: 아래 메뉴는 <b>대시보드 · 세일즈 · 가입설계동의</b> 3개입니다. [가입설계동의]를 누르면 문자 발송 창이 아래에서 올라옵니다. <b>세일즈</b>에는 가입설계동의 고객(계약진행 줄)이 <b>이름 (지역)</b>과 상태(<b>동의완료</b> 파랑 · <b>분석완료</b> Claude색 = 보장 요약이 있음 · <b>계약완료</b> 초록 = 계약진행이 계약)로 나오고, 줄마다 [보관](목록에서 뺌)과 빨간 [지옥으로]가 있습니다. 위 [천국구경]은 계약한 고객, [지옥구경]은 지옥으로 보낸 고객([되살리기]로 다시 목록에)이고 다시 누르면 목록으로 돌아갑니다. 보관·지옥 기록은 그 FC 폴더 › _앱설정 › 신입세일즈.json에 남습니다(고객 데이터는 안 고침). 고객을 누르면 <b>보장분석 요약</b> → <b>Claude 보장분석</b>(고객 폴더의 보장분석요약.json: 갱신형 비중 · 간편가입→건강체 전환 · 총 보험료 · 저축성 종신 비중 · 진단비/치료비 · 최신 치료보장 + 컨설팅 방향) → <b>첨부자료</b>(스마트보장분석·보장분석 보고서 등, 누르면 열림)가 나옵니다.", "<b>v685</b>: 신입 모드의 일정은 기준 사용자 본인 캘린더(그 사람 구글 기본 캘린더, 또는 이름이 그 FC명인 캘린더) 일정만 보입니다(1팀 등 공유 캘린더는 안 보임). 관리자 계정에 그 캘린더가 공유되어 있지 않으면 일정이 비어 보입니다. 신입 모드 대시보드에서 이달 청약이 없으면(또는 청약 목록을 읽지 못하면) 새싹 그림과 함께 ‘다음 달을 기대하세요’ 카드가 나옵니다. 청약이 생기면 이달 실적·이달 청약상태가 보입니다.", "<b>v679</b>: FC는 언제나 <b>사번순</b>으로 놓입니다. 업적 자료에 입사일이 없는 새 FC(예: 이번 달 입사)는 지난달 FC별 실적·최근 6개월 평균에 나오지 않습니다(입사 달 = 업적 입사일 → 청약·수수료가 처음 있는 달 → 없으면 이번 달).", "아래 메뉴 <b>AI 오른쪽 [대시보드]</b>입니다. 보는 범위 선택(오른쪽 위)은 <b>ESL만</b> 보입니다: 맨 위 <b>팀</b>(팀 합계) → 김현성 · 임지섭 … 순서이고, 관리자는 처음에 <b>팀</b>을 봅니다. 그 밖의 계정은 본인 FC만 봅니다.", "<b>이달 실적</b>: 이번 달 <b>건수 · CMIP(월납환산보험료) · CANP</b> 세 칸입니다(금액은 원 단위). 청약 목록(계약 자료)에서 이번 달 청약 중 <b>철회·거절을 뺀 것</b>을 더하고, 세 값 모두 <b>기여율</b>을 곱해 더합니다. 팀은 팀원 합계입니다.", "<b>이달 청약상태</b>: 이달 실적 바로 아래에 이번 달 청약을 지난달 청약상태와 같은 칸으로 보여 줍니다.", "<b>지난달 청약상태</b>: 지난달 청약을 계약일자 최근 순으로 보여 줍니다(청약상태 · 심사상태 · 진단종류 · FC명(팀일 때만) · 상품명 · 계약일자 · 계약자 · 주피보험자 · CMIP · CANP). 표는 옆으로 밀어 봅니다. 철회·거절 줄은 흐리게, 금액은 계약 금액 그대로입니다.", "<b>지난달 FC별 실적</b>(팀일 때만): FC마다 지난달 철회·거절을 뺀 건수 · CMIP · CANP를 기여율을 곱해 보여 줍니다(예: 2건 중 1건이 기여율 50%면 1.5건). 맨 아래 합계.", "<b>최근 6개월 평균 실적</b>: 이번 달 전 6개월의 월평균 건수 · CMIP · CANP · 수수료(실지급금)입니다. 입사한 지 6개월이 안 된 FC는 입사한 달부터의 합계를 그 달 수로 나눕니다. 팀은 FC별 월평균의 평균입니다(더한 값이 아님). 팀을 볼 때는 그 아래에 <b>FC별 최근 6개월 평균</b> 표가 나옵니다(6개월이 안 된 FC는 이름 옆에 개월 수, 입사 전 FC는 빠짐). 지난달 FC별 실적에서도 그달에 입사 전인 FC는 빠집니다. 이 상자들은 민감정보 허용 계정만 보입니다.", "<b>최근 수수료</b>(가장 최근 달 실지급, 팀은 합계)와 <b>계약진행</b> 인원 카드가 그 아래에 있습니다.", "<b>이달목표 이행 점수</b>: (이관 중 통화 이상 + 따행 중 쿠폰발송 + DB 중 AP 이상) ÷ (이관 + 따행 + DB 목표 전체) × 100을 점수로 보여 주고(80%면 80점), 그 아래 한 줄 막대가 진도입니다. 계약진행 막대는 최근 3개월에 시작한 계약진행의 고객등록·전화·AP·PC·계약별 건수입니다. 위쪽 <b>계약진행 카드</b>는 ‘이달 계약 건 / 최근 3개월 계약진행 건’입니다. 최근 3개월에 시작한 계약진행 중 이번 달에 계약한 건(진행 단계가 이달 계약이거나, 그 고객의 이번 달 청약이 있음 — 청약철회·거절도 계약한 뒤 일이라 계약으로 셈. 여러 FC가 나눈 청약은 메인FC(계약자의 담당FC)에게만 셈)이 앞의 초록 숫자입니다. 목표는 보관하지 않은 이관·따행(목표)·신규 DB입니다. 맨 아래는 <b>소개 랭킹</b> 상위 3명입니다."]);
     const s_in = sec("소개 (2026-11-17)", ["<b>새 고객 확인의 [없음](v567)</b>: 새로 들어온 고객 줄의 [없음]을 누르면 그 고객은 소개자 없음(소개 아님)으로 저장되고, 다음부터 소개자를 묻지 않습니다. [나머지는 소개 없음]은 남은 고객을 한꺼번에 같은 방식으로 저장합니다. [다음에]는 이번 로그인 동안은 묻지 않고, 다음 구글 로그인 뒤에 다시 묻습니다.", "<b>고객 정보 > 수정</b>의 <b>소개</b>: <b>소개 · 아님 · 모름</b> 중 고르고, <b>소개</b>이면 소개자 이름을 적습니다. 같은 FC의 등록 고객 후보(이름·출생 두 자리·유입경로)가 나오고, 고르면 <b>등록 고객과 연결</b>(소개고객ID 저장), 고르지 않거나 후보에 없으면 <b>이름만 남기기</b>(소개자명 저장)입니다. 다시 누르면 풀리고 이름을 비우면 지워집니다. 소개만 고치면 ‘직접 수정’ 표시는 붙지 않습니다.", "<b>소개자 트로피</b>: 소개해 준 고객 이름 앞에 1~2명 동, 3~4명 은, 5명 이상 금 트로피가 붙습니다(소개고객ID를 세어 계산, 고객 정보 머리·고객 검색 결과·소개찾기에 나옵니다).", "<b>가입설계동의</b>(고객 화면 오른쪽 위 FC 선택 왼쪽): <b>PC에서 열면 이 버튼과 고객 화면·일정·세일즈의 전화·문자 버튼은 흐리게 꺼져 눌러도 동작하지 않습니다(v612, 폰에서 사용).</b> 휴대폰 번호를 넣거나 연락처 앱에서 번호를 복사한 뒤 <b>[붙여넣기]</b>를 누르면(v617, [연락처]는 폰의 연락처 고르기가 번호를 넘겨주지 않아 잠시 꺼 둠) 가입설계동의 안내 문구가 보이고, [문자 보내기]를 누르면 폰 문자 앱이 그 문구로 열립니다. 문구의 FC 이름은 FC 선택창에서 고른 FC(팀이면 내 이름)입니다. FC 선택창은 팀(모든 FC) / 각 FC 드롭박스입니다.", "<b>소개찾기</b>(고객 화면 GBS 옆 버튼): 등록 고객 전부를 대상으로 ‘등록고객 N명 중 M명 확인’을 보여 줍니다. <b>소개고객부터</b>는 고객마다 [소개자 찾기](창에서 이름 검색 → 고객 고르기 · 이미 적힌 이름 · 이름만 · 소개 아님 · 모름), <b>소개자부터</b>는 소개자를 먼저 고른 뒤 그분이 소개한 고객을 체크해 한 번에 연결, <b>랭킹</b>은 소개한 수 순서로 보여 주며 고객이 아닌 소개자는 ‘미등록’으로 묶고 [고객으로 연결]로 한 번에 고객ID에 이어 줍니다. 묶음 <b>지역·성별·직업·직장·유입 시기·가족(같은 주소)·유입경로</b>를 겹쳐 눌러 같은 사람끼리 묶어 볼 수 있고, ‘확인한 고객도 보기’를 켜면 이미 확인한 고객도 나옵니다.", "<b>새 고객 확인</b>: 지난번 접속 뒤 입력된 내 FC 고객이 있으면 로그인 때 소개찾기 화면이 먼저 뜹니다. 고객마다 [소개자 찾기], 모두 끝내려면 <b>나머지는 소개 없음</b>, 미루려면 <b>나중에</b>(다음 접속 때 다시 뜹니다). 처음 접속한 기기는 기준 시각만 기록하고 묻지 않습니다(기존 고객은 소개찾기에서 점검)."]);
     const s_smemo = sec("영업 상담기록 칸 (2026-11-18)", ["<b>전화·문자 시도 기록(2026-11-21)</b>: 고객에게 전화·문자를 누르면 상담기록에 ‘<b>○○에서 전화 시도</b>’ / ‘○○에서 문자 시도’가 저절로 남습니다(○○ = 누른 화면: 연체리스트·실효리스트·이달목표 이관/따행/DB·고객 목록·고객 정보·일정). 세일즈 화면과 연체/실효 리스트는 ‘정말로 거시겠습니까?’에 확인을 눌렀을 때만 남습니다. 전화·문자 앱이 열린 사이에는 이 폰에 적어 두었다가 앱으로 돌아오면 저장합니다.", "세일즈 화면(이달목표의 이관·따행·DB, 계약진행)의 고객 줄 맨 아래에 <b>가장 최근 상담기록 한 줄</b>이 나오고, 그 오른쪽에 <b>[수정]</b> · <b>[삭제]</b>가 있습니다. 수정하면 처음 날짜·시간은 그대로이고 내용만 바뀌며, 삭제는 확인을 거쳐 엑셀에서 지워집니다. 최근 1년 안의 상담기록이 2건 이상이면 오른쪽 끝에 <b>[더보기]</b>가 생겨 전체를 팝업으로 볼 수 있습니다(보기 전용).", "<b>일정 화면의 고객 카드</b>도 같은 상담기록 줄입니다: 카드 맨 아래 최근 상담기록 <b>최대 5줄(날짜와 함께)</b>과 [수정]·[삭제]·[더보기], 고객 정보 칸(주소 등 글자가 있는 곳)을 터치하면 위에 추가칸(마이크 포함)과 최근 6개월 상담기록이 펼쳐지고 한 번 더 터치하면 접힙니다.", "고객 정보가 있는 줄(버튼·링크가 아닌 곳)을 <b>한 번 터치</b>하면 아래로 상담기록 칸이 펼쳐집니다. <b>맨 위 줄은 상담기록 추가칸</b>([저장]을 누르면 일정 화면의 한 줄 메모처럼 상담기록에 저장되어 고객 정보 > 상담 탭에서도 보임)이고, 그 아래에 <b>최근 6개월 안의 상담기록이 날짜와 함께</b> 나옵니다(각 기록에 [수정]·[삭제], 6개월보다 오래된 것은 ‘6개월 이전 N건 더보기’로 팝업). <b>한 번 더 터치</b>하면 위로 올라가며 사라지고 최근 상담기록 한 줄만 남습니다. (예전 설정의 ‘영업 메모 칸’ 옵션은 없앴고 항상 사용합니다.)"]);
     const s_mat = sec("세일즈 > 자료 (v554, 2026-11-22)", ["<b>v583</b>: 관리자는 [업로드] 버튼이나 파일을 위 칸에 <b>끌어다 놓아</b> 올립니다. <b>서식</b> 분류의 파일은 [다운]으로 바로 받고, 밑의 <b>FC 정보 채우기</b>가 체크되어 있으면 내 정보(지점 등)를 서식의 자리에 넣어 받습니다. 처음 한 번 묻는 정보는 내 설정에 저장됩니다.", "세일즈 위 서브메뉴 맨 오른쪽 <b>자료</b>: 팀이 함께 보는 상품 안내장·설계안·교육자료·모의고사·서식 파일 목록입니다. 위쪽 칩(전체·분류별, 옆 숫자 = 파일 수)을 누르면 그 분류만, 검색 칸에 글자를 넣으면 이름으로 바로 걸러집니다.", "<b>줄을 누르면 바로 열립니다</b>(PDF는 새 창, 사진은 화면 안). <b>[공유]</b>를 누르면 파일을 받아 휴대폰 공유창(카톡·문자 등)이 바로 열립니다. 큰 파일이라 공유창이 바로 안 열리면 버튼이 <b>[보내기]</b>로 바뀌고, 한 번 더 누르면 열립니다.", "관리자는 <b>[올리기]</b>로 파일을 올립니다. 고른 분류 폴더에 저장되고, ‘전체’일 때는 ‘기타’로 들어갑니다. 파일은 드라이브 <b>app › 신한FC › 설정 › 자료</b>에 있고, 그 안에 폴더를 만들면 분류가 하나 생깁니다(폴더 이름 앞 숫자는 순서용으로 화면에선 빠짐)."]);
@@ -7398,7 +7414,7 @@
     const s_go = sec("말만해요 연결", ["말만해요에서 “김현성 고객 검색해줘”처럼 말하면 말만해요 화면 안에 이 앱의 고객 검색 목록이 나타납니다. 한 명만 나와도 목록이 먼저 보이고, 고객을 누르면 그 안에서 고객 정보가 열립니다. 이때는 앱 전체가 아니라 그 페이지만 보입니다(위쪽 바·아래 메뉴 없음). 목록→고객 정보, 정보·계약·분석·상담 탭 이동은 그대로이고, 뒤로가기는 말만해요의 왼쪽 위 버튼이 한 단계씩 되돌립니다.", "말만해요의 [앱으로 열기]를 누르면 보던 바로 그 화면(검색 목록 또는 그 고객 정보)으로 신한FC m이 전체 화면으로 열립니다. 말만해요 안에서는 로그아웃 버튼이 없고(로그아웃은 말만해요에서), 로그인이 풀렸으면 ‘말만해요에서 다시 로그인’ 안내가 나옵니다.", "“오늘 일정 보여줘”처럼 일정을 물으면 일정 화면(하루 보기)만 말만해요 안에 나타납니다. 날짜 이동·추가 버튼은 그대로 쓰고, [앱으로 열기]를 누르면 보던 날짜로 열립니다.", "검색한 이름은 주소의 # 뒤에만 실려 서버로 전송되지 않습니다."]);
     const s_map = sec("고객 주소 지도", ["고객 정보의 주소 오른쪽 <b>위치 아이콘</b>을 누르면 카카오맵에서 그 주소를 찾은 지도가 새 창으로 열립니다. 누를 때만 주소가 카카오맵에 전달됩니다."]);
     const s_inst = sec("앱 설치", ["안드로이드 크롬: 설정 화면의 [앱 설치](없으면 브라우저 메뉴의 ‘앱 설치’), 아이폰 사파리: 공유 → ‘홈 화면에 추가’. 설치하면 앱처럼 전체 화면으로 열립니다. 이미 설치했으면 설정에 설치 카드가 보이지 않습니다."]);
-    const s_srch = sec("전체검색 · 고객검색", ["<b>위쪽 전체검색</b>: 고객 이름·연락처·주소·미팅장소·증권번호뿐 아니라 고객 메모, 상담기록, 오늘 기준 1년 전~1개월 뒤 일정(제목·장소)에서도 찾습니다. 결과는 아래에서 올라오는 창에 고객(어디서 찾았는지 표시)과 일정으로 나뉘어 나오고, 누르면 고객 정보(상담기록에서 찾았으면 상담 탭) 또는 그날 일정으로 이동합니다.", "<b>고객 화면의 고객검색</b>: 고객 이름·연락처·주소·미팅장소·증권번호로 고객만 찾는 기존 검색입니다. 한 명만 나오면 바로 고객 정보가 열립니다.", "검색칸이 비어 있을 때의 글자(전체검색·고객검색)는 오른쪽에 보입니다."]);
+    const s_srch = sec("전체검색 · 고객검색", ["<b>v686</b>: 관리자·일반 모드에서도 신입 모드처럼 고객 화면 아래 검색창이 늘 보이고, 그 줄 맨 왼쪽에 <b>[가입설계동의]</b>가 있습니다(위쪽 FC 선택 줄에서는 뺌, PC에서는 눌리지 않음).", "<b>위쪽 전체검색</b>: 고객 이름·연락처·주소·미팅장소·증권번호뿐 아니라 고객 메모, 상담기록, 오늘 기준 1년 전~1개월 뒤 일정(제목·장소)에서도 찾습니다. 결과는 아래에서 올라오는 창에 고객(어디서 찾았는지 표시)과 일정으로 나뉘어 나오고, 누르면 고객 정보(상담기록에서 찾았으면 상담 탭) 또는 그날 일정으로 이동합니다.", "<b>고객 화면의 고객검색</b>: 고객 이름·연락처·주소·미팅장소·증권번호로 고객만 찾는 기존 검색입니다. 한 명만 나오면 바로 고객 정보가 열립니다.", "검색칸이 비어 있을 때의 글자(전체검색·고객검색)는 오른쪽에 보입니다."]);
     const s_cov = sec("보장 요약 (고객 정보 > 분석 탭)", ["분석 탭 맨 위에 사망 · 3대진단(암·뇌·심) · 수술 · 입원 · 간병을 간단히 보여 줍니다. 스마트보장분석이 있으면 ‘전체 보험사에 가입된 보장 요약입니다.’, 신한라이프 상세보장내용만 있으면 ‘신한라이프에 가입된 보장 요약입니다.’라고 위에 적고, 맨 아래에 어느 문서의 몇 월 며칠 기준인지 나옵니다.", "‘미가입’은 가입한 보장이 없다는 뜻이고, ‘확인 안 됨’은 원본 문서에서 그 항목을 읽지 못했다는 뜻입니다. 이 값은 고객 등록·업데이트 때 미리 만들어 고객 시트의 ‘보장요약’ 칸에 저장해 둔 것을 읽기만 하므로 분석 탭을 열 때 계산하지 않습니다.", "앱을 켜 둔 사이에 새로 만든 고객 폴더(오늘 등록하거나 보장분석한 고객)는 그 고객을 열 때 폴더 목록을 다시 읽어 찾아옵니다(v556)."]);
     const s_cmp = sec("고객 구분 · 유입경로 말 (2026-11-17)", ["화면의 말이 <b>직접모집</b>(예전 ‘계약·본인’), <b>이관고객</b>(예전 ‘이관’), <b>계약진행</b>(예전 ‘진행’), <b>가망</b>으로 바뀌었습니다. 고객 정보의 <b>유입경로</b>는 <b>신규유입 · 이관유입 · DB유입</b> 세 가지이고 처음 한 번 정해지면 바뀌지 않아 <b>읽기만</b> 합니다(예전 ‘계약·지인·소개’ 값은 신규유입으로 보입니다). 소개는 유입경로가 아니라 <b>소개자</b> 칸으로 따로 둡니다.", "데이터가 새 칸 이름(주민번호·고객분류·이관상태·따행상태·계약진행 표 등)으로 바뀌는 중에는 앱이 <b>새 칸이 있으면 새 칸, 없으면 옛 칸</b>을 읽고, 저장은 옛 칸과 새 칸 <b>둘 다</b>에 합니다(이관보관·이관상태, 따행보관·따행상태, 진행제외·영업단계와 계약진행 표, DB제외·DB상태, 후번호와 주민번호). 따행 <b>방문완료</b>는 방문완료일만 보고, 따행 <b>대상</b>은 따행상태(목표, 빈칸이면 활동기한이 안 끝난 줄)로 셉니다. 상령일(생년월일+6개월)과 납입완료 예정(최초계약일+납입기간)은 칸이 없어도 계산해서 보여 줍니다."]);
     const s_prog = sec("보관 (이동 · 원복)", ["<b>[지옥으로]</b>를 누르면 옮긴 뒤 지옥문 그림이 1초 동안 화면 전체에 나옵니다. 이달목표의 DB·이관·따행은 신규 줄에서도 [보관으로](이관·따행은 [완료]) 오른쪽의 [지옥으로]로 바로 보낼 수 있습니다(v622, 되돌리면 신규로).", "<b>지옥으로 보낸 계약·계약자</b>(이관·따행·DB)는 고객 <b>성향이 자동으로 Shit</b>이 됩니다. 되돌리기를 누르면 예전 성향으로 돌아가고, 다른 단계로 옮겨도 성향은 그대로 두니 필요하면 고객 정보에서 바꾸세요.", "<b>2026-11-18부터 이달목표의 이관·따행</b>은 위 칩이 <b>신규 · 완료 · 지옥</b>입니다(예전 ‘이관/따행 · 보관’). 신규 줄은 <b>[완료]</b>, 완료 줄은 <b>[신규로] [지옥으로]</b>, 지옥 줄은 <b>[신규로] [완료로]</b>로 옮깁니다. 예전에 보관한 고객은 완료에, 삭제한 고객은 지옥에 보입니다. 파일에는 지금처럼 목표 · 보관 · 삭제로 저장됩니다(이력에 남음). DB 탭도 같은 말로 <b>신규 · 계약 · 보관 · 지옥</b>입니다(예전 ‘삭제’ = 지옥, 보관 줄의 [삭제로] = [지옥으로]).", "세일즈 > 이달목표 목록 줄의 오른쪽 버튼 글자는 상태에 따라 달라집니다. 신규 목록 줄은 <b>보관으로</b>, 보관 목록 줄은 <b>신규로</b>(원래 목록으로)와 <b>지옥으로</b>(DB), 지옥 목록 줄은 <b>신규로</b>와 <b>보관으로</b>입니다. 아래 설명의 ‘이동·원복’은 각각 ‘보관으로·신규로’를 뜻합니다.", "고객을 지우지 않고 목록에서 <b>보관</b>으로 옮기는 기능입니다. 고객 화면의 [진행]·[DB] 목록, 세일즈 > 이달목표의 <b>이관 · 따행 · DB</b> 목록 줄 오른쪽 작은 <b>이동</b>을 누르면 ‘OO 고객을 보관으로 이동할까요? 고객 정보는 그대로예요.’라고 묻고, 확인하면 그 목록에서 바로 빠져 보관으로 갑니다(저장은 뒤에서 하며 왼쪽 아래에 작게 ‘저장 중…’, 저장이 안 되면 원래대로 돌아오고 알림). 6초 안에 나오는 [되돌리기]로 취소할 수 있습니다.", "목록 위 ‘N명’ 줄 오른쪽 작은 칩 <b>진행 N / 보관 M</b>(DB는 <b>DB N / 보관 M</b>, 이관은 <b>이관 N / 보관 M</b>, 따행은 <b>따행 N / 보관 M</b>)으로 보관된 고객만 볼 수 있고, 보관 목록 줄의 <b>원복</b>을 누르면 확인 없이 원래 목록으로 돌아갑니다. 줄에는 ‘보관 11-15’처럼 날짜가 작게 보입니다. DB DB 목록 위 칩은 <b>신규 / 계약 / 보관</b> 순서이고(신규 검정 · 계약 초록 · 보관 파랑), <b>보관</b>을 누르면 빨간 <b>지옥</b> 칩이 더해집니다. 계약 고객이 된 DB 고객은 고객 시트의 ‘DB상태’가 ‘계약’이 되고 계약 칩에서 봅니다. <b>지옥</b> 목록은 가장 최근에 지옥으로 보낸 고객이 맨 위에 나오며 줄의 <b>복구</b>를 누르면 보관으로 돌아갑니다. 보관 목록에는 원복 오른쪽에 <b>지옥으로</b> 버튼도 있습니다: 확인 뒤 누르면 자료는 지우지 않고 고객 시트의 ‘DB상태’ 칸(신규·보관·삭제 중 하나, 빈칸은 신규)에 ‘삭제’(=지옥)만 표시해, 보관 목록에서도 안 보이게 합니다(6초 안에 [되돌리기] 가능).", "기준: 진행 = 고객 단위(고객 시트 ‘진행제외’ 칸), DB = 고객 단위(‘DB제외’ 칸, 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보임), 이관 = 계약 단위(계약 시트 ‘이관보관’ 칸, 같은 고객의 다른 계약은 그대로), 따행 = 그 달 대상 단위(따행 시트 ‘따행보관’ 칸, 다음 달 대상에는 다시 나옴). 이동·원복할 때마다 이력에 ‘이동(보관)’·‘원복’ 한 줄이 남습니다. 진행 고객은 고객 정보 머리 카드 아래 <b>보관으로 이동</b>/<b>원복</b> 버튼으로도 할 수 있습니다. 고객 화면에서 필터를 여러 개 함께 켜도(예: DB + 가망) 보관할 수 있는 고객(진행 필터의 진행 고객, DB 필터의 DB 고객)에만 이동·원복 버튼이 보이고, 가망 같은 다른 고객에는 나오지 않습니다. 고객 화면 [이관] 목록에서는 <b>이달 N / 보관 M</b> 칩(이달 이관 고객 수)과 줄의 이동·원복으로 그 고객의 <b>이달 이관 계약만</b> 한꺼번에 보관하거나 원복합니다(이관일자가 이번 달인 계약 = 이달목표 > 이관에 나오는 계약, 지난 달 이관·담당이 다른 FC 계약은 그대로). 이달 이관 계약이 없는 이관 고객에는 버튼이 없습니다. 고객 정보 화면 탭 줄 오른쪽에도 보관할 수 있는 목록마다 <b>보관으로 이동</b>/<b>원복</b> 버튼이 나옵니다(여러 개면 ‘진행 보관’·‘DB 보관’·‘이관 보관’처럼 앞에 목록 이름). 그 FC를 수정할 수 있는 계정만 쓸 수 있습니다."]);
@@ -7788,6 +7804,11 @@
   //   (일반 사용자의 기본값은 관리자 설정 파일이 아니라 config의 공용 기본 이름만 사용 — 관리자 개인 캘린더 선택이 다른 사용자에게 번지지 않게)
   const defaultCalNames = () => (isAdmin() ? [...new Set([...((appSettings.google || {}).calendars || []).map((c) => c.name), ...(GCFG.calendars || [])])] : [...(GCFG.calendars || [])]);
   async function scheduleCalendars() {
+    if (VIEW_MODE === "newbie") { // v685(2026-12-01 사용자 지시 "신입모드에서는 일정을 본인 캘린더 일정만"): 기준 사용자 본인 캘린더만(그 사람 기본 캘린더 = 이메일, 또는 이름이 FC명인 캘린더)
+      const all = await calendarList(); if (!VIEW_AS) return all.filter((c) => c.primary);
+      const em = String(VIEW_AS).toLowerCase(), nm = await myFcName().catch(() => "");
+      return all.filter((c) => String(c.id).toLowerCase() === em || (!!nm && c.name === nm));
+    }
     if (!isAdmin()) {
       const p = await loadMyPrefs();
       if (p && Array.isArray(p.calendars) && p.calendars.length) return p.calendars;
@@ -11622,6 +11643,134 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") schedSaveState(); });
   window.addEventListener("pagehide", schedSaveState);
 
+  // ===== v687(2026-12-01 사용자 지시, 시안 확인 "이대로 코딩"): 신입 모드 세일즈 =====
+  //   가입설계동의 고객(계약진행 줄) 목록: 이름 (지역) + 동의완료(파랑)·분석완료(Claude색)·계약완료(초록), 줄마다 [보관]·[지옥으로]
+  //   위 [천국구경] = 계약한 고객, [지옥구경] = 지옥으로 보낸 고객([되살리기]). 보관·지옥 기록 = FC 폴더 › _앱설정 › 신입세일즈.json(고객 데이터는 안 고침)
+  //   고객을 누르면: 보장 요약(분석 탭과 같은 것) → Claude 보장분석(고객 폴더 보장분석요약.json: 중점사항 6가지 + 컨설팅 방향) → 첨부자료(분석 파일)
+  const NBS = { view: "list", prev: "list", sel: null, st: null, fc: "", files: {} };
+  const NBS_FILE = "신입세일즈.json";
+  const NBS_ST = { agree: ["b", "동의완료"], anal: ["c", "분석완료"], contract: ["g", "계약완료"] };
+  async function nbsDir(create) { const id = fcDirIds[NBS.fc]; if (!id) return null; return startSubDir({ id }, create); }
+  async function nbsState() {
+    if (NBS.st && NBS.st.fc === NBS.fc) return NBS.st;
+    let v = null; try { const d = await nbsDir(false); v = d ? await stReadJsonIn(d, NBS_FILE) : null; } catch (e) { if (String(e.message).includes("GOOGLE_AUTH")) throw e; console.warn("신입세일즈 읽기", e); }
+    NBS.st = { fc: NBS.fc, keep: (v && v.keep) || {}, hell: (v && v.hell) || {} };
+    return NBS.st;
+  }
+  async function nbsSave() {
+    const d = await nbsDir(true); if (!d) throw new Error("FC 폴더를 찾지 못해 저장하지 못했습니다");
+    await stWriteJsonIn(d, NBS_FILE, { keep: NBS.st.keep, hell: NBS.st.hell, fc: NBS.fc, by: me(), at: new Date().toISOString() });
+  }
+  function nbsRows(data, fc) {
+    const seen = new Set(), out = [];
+    progRows(data, fc).forEach((r) => {
+      if (r.status === "삭제" || !r.custId || seen.has(r.custId)) return; seen.add(r.custId);
+      const cs = r.ents.filter((e) => e.sheet === CUST_SHEET), ent = cs.find((e) => e.fc === fc) || cs[0] || r.ents[0] || null;
+      const f = (k) => (ent ? String(fieldOf(ent, k) || "").trim() : "");
+      const st = r.stage === "계약" || r.status === "완료" ? "contract" : f("보장요약") ? "anal" : "agree";
+      out.push({ id: r.custId, name: r.name, ents: cs.length ? cs : r.ents, phone: f("연락처") || (ent && ent.phone) || "", rg: oldRegion(f("지역")), start: r.start || r.stageDay || "", end: r.end || r.stageDay || "", st });
+    });
+    return out;
+  }
+  const nbsMd = (d) => { const k = String(d || "").replace(/\D/g, ""); return k.length >= 8 ? `${+k.slice(4, 6)}.${k.slice(6, 8)}` : ""; };
+  async function renderNbSales() {
+    const req = ++salesReq;
+    show("salesView");
+    const box = $("salesView");
+    if (!box.querySelector(".nbs")) box.innerHTML = `<p class="hint pad">불러오는 중…</p>`;
+    try {
+      const [data, fc] = await Promise.all([loadSalesData(), myFcName()]);
+      if (req !== salesReq) return;
+      NBS.fc = fc || "";
+      const st = await nbsState();
+      if (req !== salesReq) return;
+      const all = nbsRows(data, NBS.fc);
+      if (NBS.view === "detail") { const it = all.find((x) => x.id === NBS.sel); if (it) return nbsDetail(it, req); NBS.view = NBS.prev || "list"; }
+      const v = NBS.view, ro = !NBS.fc || isRO(NBS.fc);
+      const rows = v === "heaven" ? all.filter((x) => x.st === "contract" && !st.hell[x.id]) : v === "hell" ? all.filter((x) => st.hell[x.id]) : all.filter((x) => !st.hell[x.id] && !st.keep[x.id]);
+      const ttl = v === "heaven" ? '<b class="hv">천국 · 계약한 고객</b>' : v === "hell" ? '<b class="hl">지옥 · 지옥으로 보낸 고객</b>' : "<b>가입설계동의 고객</b>";
+      const sub = v === "list" ? `${rows.length}명 · 누르면 보장분석` : `${rows.length}명 · 다시 누르면 목록으로`;
+      const btns = (x) => ro ? '<span class="chev">›</span>' : v === "hell" ? `<button type="button" class="nbs-bt" data-nbs-back="${esc(x.id)}">되살리기</button>` : v === "heaven" ? '<span class="chev">›</span>' : `<button type="button" class="nbs-bt" data-nbs-keep="${esc(x.id)}">보관</button><button type="button" class="nbs-bt r" data-nbs-hell="${esc(x.id)}">지옥으로</button>`;
+      const subl = (x) => [x.phone, v === "heaven" ? (nbsMd(x.end) ? "계약 " + nbsMd(x.end) : "") : v === "hell" ? (nbsMd(st.hell[x.id]) ? "지옥행 " + nbsMd(st.hell[x.id]) : "") : nbsMd(x.start) ? "동의 " + nbsMd(x.start) : ""].filter(Boolean).map(esc).join(" · ");
+      const row = (x) => { const [c, l] = NBS_ST[x.st]; return `<div class="nbs-row" data-nbs-open="${esc(x.id)}"><div class="nm"><span class="n1"><b>${esc(x.name)}</b>${x.rg ? `<span class="rg">(${esc(x.rg)})</span>` : ""}<span class="nbs-st ${c}">${l}</span></span><small>${subl(x)}</small></div>${btns(x)}</div>`; };
+      const empty = v === "heaven" ? "아직 계약한 고객이 없습니다." : v === "hell" ? "지옥으로 보낸 고객이 없습니다." : "가입설계동의 고객이 없습니다. 아래 [가입설계동의]로 문자를 보내 보세요.";
+      box.innerHTML = `<div class="nbs"><div class="nbs-top"><h2>세일즈</h2><div class="nbs-tb"><button type="button" class="hv${v === "heaven" ? " on" : ""}" data-nbs-go="heaven">천국구경</button><button type="button" class="hl${v === "hell" ? " on" : ""}" data-nbs-go="hell">지옥구경</button></div></div>
+        <div class="nbs-h">${ttl}<span>${sub}</span></div>
+        ${rows.length ? `<div class="card nbs-list">${rows.map(row).join("")}</div>` : `<div class="card"><p class="hint">${empty}</p></div>`}</div>`;
+    } catch (e) { if (req === salesReq) box.innerHTML = '<div class="card"><p class="hint">세일즈를 불러오지 못했습니다.</p></div>'; handleError(e); }
+  }
+  async function nbsFolders(cust) {
+    const all = await loadCustomerFolders();
+    const linked = cust.entries.map((e) => { const f = (e.fields || []).find(([k]) => String(k).trim() === "폴더"); return f ? norm(f[1]) : ""; }).filter(Boolean);
+    const cids = cust.entries.map(idOf).filter(Boolean);
+    const byLink = linked.length ? all.filter((f) => linked.includes(norm(f.name))) : [];
+    return byLink.length ? byLink : all.filter((f) => cids.some((id) => String(f.name).endsWith(" - " + id)));
+  }
+  async function nbsFiles(cust) {
+    const k = cust.entries.map(idOf).join(",");
+    if (NBS.files[k]) return NBS.files[k];
+    const folders = await nbsFolders(cust); if (!folders.length) return (NBS.files[k] = []);
+    const prefixOf = (f) => (folders.length > 1 ? f.name + "/" : "");
+    let tree = null;
+    try { const docs = await Promise.all(folders.map((f) => fixLoad(f.fc))), ents = folders.map((f, i) => docs[i] && docs[i].f[f.id]); if (ents.every(Boolean)) tree = treeOf(folders.map((f, i) => [f, ents[i]]), prefixOf); } catch (e) { console.warn("파일 색인", e); }
+    if (!tree || Date.now() - Date.parse(tree.at || 0) > FIX_TTL) { try { tree = await fixScan(folders); } catch (e) { if (!tree) throw e; } }
+    return (NBS.files[k] = tree.files || []);
+  }
+  function nbsClaudeHtml(j) {
+    const head = '<div class="nbs-h"><b>Claude 보장분석</b><span>보고서 요약</span></div>';
+    if (!j || !Array.isArray(j["중점"]) || !j["중점"].length) return head + '<div class="card"><p class="hint">아직 Claude 보장분석 요약이 없습니다. 보장분석을 하면 중점사항과 컨설팅 방향이 여기에 나옵니다.</p></div>';
+    const lv = (x) => (x === "주의" ? "w" : x === "양호" ? "g" : "o");
+    const pts = j["중점"].map((p) => `<div class="nbs-pt"><div class="nbs-ph"><b>${esc(p["주제"] || "")}</b>${p["판정"] ? `<span class="nbs-vd ${lv(p["수준"])}">${esc(p["판정"])}</span>` : ""}</div><p>${esc(p["설명"] || "")}</p></div>`).join("");
+    const dir = j["방향"], nums = "①②③④⑤⑥⑦⑧⑨";
+    const dirTxt = Array.isArray(dir) ? dir.filter(Boolean).map((s, i) => `${nums[i] || i + 1 + "."} ${esc(s)}`).join("<br>") : esc(dir || "");
+    return head + `<div class="card nbs-cl">${pts}${dirTxt ? `<div class="nbs-fin"><b>컨설팅 방향</b><p>${dirTxt}</p></div>` : ""}${j["작성일"] ? `<p class="hint nbs-when">${esc(j["작성일"])} 작성</p>` : ""}</div>`;
+  }
+  const NBS_ATT = /스마트보장분석|보장분석|손해담보|보장요약|보장\s*내용|상세보장/;
+  async function nbsDetail(it, req) {
+    const box = $("salesView"), [c, l] = NBS_ST[it.st], cust = { name: it.name, entries: it.ents };
+    box.innerHTML = `<div class="nbs nbs-d"><div class="nbs-top"><button type="button" class="nbs-x" data-nbs-x aria-label="목록으로">‹</button><h2>${esc(it.name)}${it.rg ? `<span class="rg">(${esc(it.rg)})</span>` : ""}</h2><span class="nbs-st ${c}">${l}</span></div>
+      ${coverageSummaryHtml(it.ents) || '<div class="nbs-h"><b>보장분석 요약</b></div><div class="card"><p class="hint">아직 보장 요약이 없습니다.</p></div>'}
+      <div id="nbsCl"><p class="hint pad">Claude 보장분석을 불러오는 중…</p></div><div id="nbsAtt"></div></div>`;
+    window.scrollTo(0, 0);
+    let files = [];
+    try { files = await nbsFiles(cust); } catch (e) { handleError(e); }
+    if (req !== salesReq) return;
+    let cl = null;
+    const js = files.filter((f) => /보장분석요약\.json$/i.test(f.name)).sort((a, b) => String(b.lastModifiedDateTime || "").localeCompare(String(a.lastModifiedDateTime || "")))[0];
+    if (js) { try { cl = JSON.parse(new TextDecoder().decode(await stGet0(js.id))); } catch (e) { console.warn("보장분석요약 읽기", e); } }
+    if (req !== salesReq) return;
+    const clBox = $("nbsCl"); if (clBox) clBox.innerHTML = nbsClaudeHtml(cl);
+    const att = files.filter((f) => NBS_ATT.test(f.name) && !/\.json$/i.test(f.name)).sort((a, b) => String(b.lastModifiedDateTime || "").localeCompare(String(a.lastModifiedDateTime || "")));
+    NBS.att = att;
+    const ext = (n) => { const m = String(n).match(/\.([a-z0-9]+)$/i); return m ? m[1].toUpperCase().slice(0, 4) : "파일"; };
+    const label = (n) => String(n).replace(/^.*\//, "").replace(/\.[a-z0-9]+$/i, "");
+    const aBox = $("nbsAtt");
+    if (aBox) aBox.innerHTML = `<div class="nbs-h"><b>첨부자료</b><span>${att.length ? "눌러서 보기" : ""}</span></div>` + (att.length ? `<div class="card nbs-list">${att.map((f, i) => `<button type="button" class="nbs-row nbs-file" data-nbs-file="${i}"><span class="ic">${esc(ext(f.name))}</span><span class="nm"><b>${esc(label(f.name))}</b><small>${esc(String(f.lastModifiedDateTime || "").slice(0, 10))}</small></span><span class="chev">›</span></button>`).join("")}</div>` : '<div class="card"><p class="hint">아직 분석 자료가 없습니다.</p></div>');
+  }
+  document.addEventListener("click", async (ev) => {
+    const t = ev.target && ev.target.closest && ev.target.closest("#salesView [data-nbs-go], #salesView [data-nbs-keep], #salesView [data-nbs-hell], #salesView [data-nbs-back], #salesView [data-nbs-x], #salesView [data-nbs-file], #salesView [data-nbs-open]");
+    if (!t || VIEW_MODE !== "newbie") return;
+    if (t.hasAttribute("data-nbs-go")) { const g = t.dataset.nbsGo; NBS.view = NBS.view === g ? "list" : g; renderNbSales(); return; }
+    if (t.hasAttribute("data-nbs-x")) { NBS.view = NBS.prev || "list"; renderNbSales(); return; }
+    if (t.hasAttribute("data-nbs-file")) { const f = (NBS.att || [])[+t.dataset.nbsFile]; if (!f) return; if (/\.pdf$/i.test(f.name)) openFileDirect(f.id); else if (f.webUrl) window.open(f.webUrl, "_blank", "noopener"); else toast("이 파일은 여기서 열 수 없습니다"); return; }
+    const kId = t.dataset.nbsKeep, hId = t.dataset.nbsHell, bId = t.dataset.nbsBack;
+    if (kId || hId || bId) {
+      ev.stopPropagation();
+      if (!NBS.st || isRO(NBS.fc)) return;
+      const nm = (t.closest(".nbs-row") && t.closest(".nbs-row").querySelector(".n1 b") || {}).textContent || "";
+      if (kId && !confirm(`${nm} 고객을 보관할까요?\n보관하면 목록에 더 이상 나오지 않습니다.`)) return;
+      const day = ymdStr(new Date());
+      if (kId) NBS.st.keep[kId] = day;
+      if (hId) NBS.st.hell[hId] = day;
+      if (bId) { delete NBS.st.hell[bId]; delete NBS.st.keep[bId]; }
+      t.disabled = true;
+      try { await nbsSave(); toast(kId ? `${nm} 보관했습니다` : hId ? `${nm} 지옥으로 보냈습니다 · 지옥구경에서 되살릴 수 있습니다` : `${nm} 되살렸습니다`); }
+      catch (e) { if (kId) delete NBS.st.keep[kId]; if (hId) delete NBS.st.hell[hId]; NBS.st = null; handleError(e); }
+      renderNbSales();
+      return;
+    }
+    if (t.hasAttribute("data-nbs-open")) { NBS.prev = NBS.view === "detail" ? NBS.prev : NBS.view; NBS.view = "detail"; NBS.sel = t.dataset.nbsOpen; renderNbSales(); }
+  });
   let salesReq = 0;
   // keep: true = 지금 위치 그대로(칩·초기화·자동 반영), 위치 객체 = 그 위치로(고객 카드에서 돌아올 때), 없으면 맨 위(월·필터·탭·FC 변경)
   async function renderSales(keep) { // 다시 그리는 동안 화면 높이를 유지해, 세로 스크롤바가 사라졌다 생기며 화면이 출렁이지 않게 함
@@ -11630,7 +11779,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     try { await renderSalesInner(keep); } finally { if (box0) box0.style.minHeight = ""; }
   }
   async function renderSalesInner(keep) {
-    if (VIEW_MODE === "newbie") SALES.sub = "prog"; // v642: 신입 세일즈 = 계약진행만
+    if (VIEW_MODE === "newbie") return renderNbSales(); // v687: 신입 세일즈 = 가입설계동의 고객(예전 v642 계약진행만)
     const req = ++salesReq;
     let anchor = keep && keep !== true ? keep : keep ? salesAnchor() : null;
     if (!anchor && SALES.resume) anchor = SALES.resume;
@@ -12973,6 +13122,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     draw();
     setTimeout(() => inp.focus(), 50);
   }
+  document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#navJoin")) { ev.preventDefault(); openJoinSms(); } }); // v687: 신입 아래 메뉴 [가입설계동의]
   document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#fcOpts [data-joinsms], #pageSearch [data-joinsms]")) { ev.preventDefault(); openJoinSms(); } }); // v644: 신입 고객 화면은 아래 검색창 오른쪽 버튼
   document.addEventListener("change", (ev) => { // 고객 FC 선택창(팀 / 각 FC)
     if (!ev.target || ev.target.id !== "fcoSel") return;
