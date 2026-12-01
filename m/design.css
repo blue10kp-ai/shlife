@@ -2722,3 +2722,19 @@ html.mode-newbie #salesSub { display: none !important; }
 .pf-kv.pf-tg { cursor: pointer; align-items: center; }
 .pf-kv.pf-tg b { display: flex; align-items: center; gap: 6px; }
 .pf-kv.pf-tg input { width: 16px; height: 16px; margin: 0; }
+
+/* v708: 조직도 카드 AI·오른손 박스 삭제, 보기·수정은 카드 오른쪽 끝 */
+.org-card > .org-cbs { flex: none; margin-left: auto; align-self: center; flex-wrap: nowrap; padding-left: 8px; }
+
+/* v708: 후보자정보 고르기 칸은 제목 옆 */
+.org-top.tm-top .cd-ttl { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.org-top.tm-top .cd-ttl .sec-title { flex: none; }
+.org-top.tm-top .cd-ttl select { flex: 0 1 auto; min-width: 0; max-width: 110px; height: 30px; padding: 0 6px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); }
+.pr .org-top.tm-top .cd-ttl select { max-width: 140px; }
+
+/* v709: 가입설계동의 — 문자 / 이 폰에서 고르기 */
+.join-modal .join-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.join-modal .join-choice button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--t1); font: inherit; text-align: left; cursor: pointer; }
+.join-modal .join-choice button b { font-size: 15px; font-weight: 600; }
+.join-modal .join-choice button small { font-size: 12px; line-height: 16px; color: var(--t3); }
+.join-modal .join-choice button[data-join-sms] b { color: var(--accent); }
