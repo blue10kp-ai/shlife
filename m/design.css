@@ -2710,3 +2710,6 @@ html.mode-newbie #topSearch { display: none !important; }
 /* v695(2026-12-01 사용자 지시): 신입 모드 전체검색이 빠진 자리 — 새로고침·로그아웃은 오른쪽 끝으로 */
 html.mode-newbie .topbar .tb-title { flex: 1 1 auto; }
 html.mode-newbie #reloadBtn { margin-left: auto; }
+/* v696(2026-12-01 사용자 지시): 신입 세일즈 위쪽 '계약진행' 줄 숨김 */
+html.mode-newbie #salesSub { display: none !important; }
+.nbs-top .nbs-sp { flex: 1; }
