@@ -2747,3 +2747,6 @@ html.mode-newbie #salesSub { display: none !important; }
 .join-here iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 html.jh-open, html.jh-open body { overflow: hidden; }
 html.jh-open .mode-fab, html.jh-open #modeFab { display: none !important; }
+
+/* v712(2026-12-02 사용자 지시 "m 버전을 pc 버전으로… 가로폭 제한을 더 많이 늘려줘"): PC에서는 본문 폭 640 → 1040px (폰은 그대로) */
+html.is-pc main { max-width: 1040px; }
