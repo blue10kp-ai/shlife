@@ -2750,3 +2750,7 @@ html.jh-open .mode-fab, html.jh-open #modeFab { display: none !important; }
 
 /* v712(2026-12-02 사용자 지시 "m 버전을 pc 버전으로… 가로폭 제한을 더 많이 늘려줘"): PC에서는 본문 폭 640 → 1040px (폰은 그대로) */
 html.is-pc main { max-width: 1040px; }
+
+/* v715: PC 모드 띠(신입·FC 모드처럼 위쪽에 표시) */
+.mode-band.pc { background: #5b8def; }
+html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); padding-top: env(safe-area-inset-top, 0px); font-size: 11px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; opacity: .92; }
