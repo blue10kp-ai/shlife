@@ -2758,3 +2758,14 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v716: 관리자 모드 가입설계동의 보내는 FC 고르기 */
 .join-fcsel { display: flex; align-items: center; gap: 8px; }
 .join-fcsel select { height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); font: inherit; font-size: 14px; padding: 0 8px; }
+
+/* v717: 위쪽 PC·모바일 전환 버튼, 사용자 정보 '가입설계동의 대신' 체크 콤보 */
+#pcViewBtn { color: var(--t2); }
+#pcViewBtn svg { display: block; }
+.pf-jf { align-items: flex-start; }
+.jf-dd { flex: 1 1 auto; min-width: 0; text-align: right; }
+.jf-dd > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jf-dd > summary::after { content: "▾"; color: var(--t3); }
+.jf-dd > summary::-webkit-details-marker { display: none; }
+.jf-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-height: 220px; overflow: auto; text-align: left; }
+.jf-list label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
