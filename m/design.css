@@ -2780,3 +2780,7 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 #tabBody .an-f:first-child { border-top: 0; }
 #tabBody .an-f > .nbs-row { border-top: 0; }
 #tabBody .an-f .sheet { padding: 0 12px 10px; overflow-x: auto; }
+/* v724(2026-12-04 사용자 지시 "이부분은 스크롤 되도 고정되게"): Today/Week/Month + 날짜 줄을 한 덩어리로 상단바 아래에 고정 */
+#scheduleView .sched-head { position: sticky; top: var(--tbh, 56px); z-index: 4; background: var(--bg); padding-top: 4px; }
+#scheduleView .sched-head .sched-nav { position: relative; top: auto; margin-bottom: 0; padding-bottom: 6px; }
+.sched-nav .sched-rt #schedMic { min-width: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }

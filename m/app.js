@@ -7475,7 +7475,7 @@
     const s_task = sec("구글 할 일 (일정 화면)", ["<b>[일정으로]</b>: 할 일 줄의 [일정으로]를 누르면 그 할 일을 캘린더 일정으로 옮기고 할 일은 지웁니다. 일정에서 [할 일로] 옮길 때 메모에 적힌 <b>예전 시간</b>(‘시간: 09:00~10:00’)이 있으면 그 시간으로, 없으면 <b>종일 일정</b>으로 만듭니다. 날짜는 마감일(없으면 보고 있는 날), 캘린더는 원래 있던 캘린더(없으면 기본 캘린더)이고, 장소·메모·작성자·고객 연결도 이어집니다.", "<b>할 일 제목에 등록된 고객 이름이 있으면</b> 그 할 일 줄 아래에 <b>일정과 똑같은 고객 카드</b>(이름·생년월일·연락처·주소·미팅장소·상담기록, 이름을 누르면 고객 정보)가 붙습니다. <b>종일 일정</b>도 캘린더와 상관없이 이름으로 고객을 찾습니다. 같은 이름이 여러 명이면 [선택]으로 한 명을 고르고(나중에 [다시 선택]), 관계없으면 [해당 없음]([되돌리기]로 다시 연결). 고른 값은 할 일 메모의 ‘고객연결: …’ 줄에 저장되어 모든 기기에서 같게 보입니다.", "<b>관리자</b>는 할 일을 추가·수정할 때 <b>사용자</b>를 고를 수 있습니다(기본 = 본인). 구글 할 일은 로그인한 계정의 것이라, 다른 사용자를 고르면 할 일 메모 맨 윗줄에 ‘작성: 이름’이 적히고 목록에는 ‘- 이름’으로 보입니다(본인으로 되돌리면 그 줄이 지워짐).", "<b>모든 일정</b> 카드(종일이 아니어도)에는 <b>[할 일로]</b> 버튼이 있습니다(시간이 있는 일정은 할 일 메모에 시간이 적힙니다). 누르면 그 날짜가 마감인 구글 할 일(기본 목록)을 만들고 캘린더 일정은 지웁니다. 장소·메모는 할 일의 메모로 옮겨집니다. 지운 일정은 화면을 새로 고치기 전까지 [원위치]로 되살릴 수 있습니다(만든 할 일은 그대로 남음).", "그날 마감인 구글 할 일이 일정 화면 맨 위에 나오고, 체크하면 완료로 바뀝니다.", "오늘(Today)을 볼 때는 아래에 작은 묶음 두 개가 더 나옵니다: '밀린 할 일'(마감이 지났는데 아직 안 한 일, 오래된 것부터, 앞에 마감일)과 '날짜 없음'(마감일이 없는 일). 체크하면 완료되어 묶음에서 빠지고, 6.5초 안에 [되돌리기]로 되살릴 수 있습니다. 제목 옆 숫자는 남은 할 일/전체입니다.", "할 일 줄 오른쪽 [수정]으로 제목·마감일을 고치고(마감일을 비우면 '날짜 없음'), [삭제]는 확인 뒤 지우며 6.5초 안에 [되돌리기]로 다시 만들 수 있습니다. 목록 이름은 할 일 목록이 둘 이상일 때만 보입니다.", "로그인할 때 할 일 권한도 함께 허용하면 따로 연결하지 않아도 됩니다. 연결이 풀리면(약 1시간 뒤) 앱이 먼저 조용히 다시 연결을 시도하고, 안 되면 나오는 [연결] 버튼을 한 번 누르세요."]);
     const s_nm = sec("일정 제목 → 고객 찾기 (2026-11-17)", ["<b>낱말로 찾기(v579)</b>: 일정 제목에 고객의 전체 이름이 없어도, 제목의 낱말이 이름 안에 들어 있으면 고객을 추천합니다(예: 'Keiko 상담' → Okamoto Keiko). 미팅·상담 같은 흔한 말은 빼고 찾습니다. 영어 이름은 낱말마다 첫 글자만 대문자로 보입니다.", "<b>고객 연결 기록(v559)</b>: 일정에서 고객이 한 명으로 찾아지거나 [선택]·[무시]·[다시 선택]을 누르면, 그 연결(고객ID·담당 FC·고객의 FC·종류)을 구글 일정의 숨은 칸과 고객 폴더의 <b>일정매칭</b> 기록에 남깁니다. 그래서 다른 앱·관리 세션도 \"이 일정 = 어느 고객\"을 바로 알 수 있습니다. 화면 모양은 그대로이고, 설명란에는 적지 않습니다. 캘린더 수정 권한이 없으면 기록 파일에만 남깁니다.", "일정 화면을 <b>좌우로 밀면</b> Today는 전날·다음날, Week는 전주·다음주, Month는 전월·다음월로 넘어갑니다.", "Today 화면 맨 밑의 <b>오늘 동선</b> 카드: 회사 출발 → <b>영업</b>으로 표시한 시간 있는 일정만(시간 순, v714 — 비영업 일정은 지도에서 빠짐) → 회사 도착을 지도에 길로 그리고 총 거리·이동 시간을 보여 줍니다(세일즈 › 동선관리와 같은 지도). 위치를 못 찾은 일정은 지도에서 뺍니다.","일정 제목에 <b>등록된 고객 이름</b>이 있으면(‘고객’ 글자가 없어도, 날짜와 상관없이) 그 고객 카드가 일정에 붙고, 카드에서 장소 ‘입력’을 할 수 있습니다. 같은 이름의 고객이 여럿이면 [선택]으로 고르고, 상관없는 고객이면 [무시]로 숨깁니다. 등록된 고객에 없는 이름이면 아무것도 붙이지 않습니다. (2026-11-18: 하루 동안 쓰던 ‘이름 + 고객’ 규칙은 풀었습니다.)"]);
     const s_cal = sec("구글 캘린더 (표)", ["<b>Show</b>: 일정 화면에 보일 캘린더를 고릅니다. 꺼 두면 일정·정보를 켤 수 없습니다.", "<b>일정</b>: 영업 일정으로 쓸 캘린더입니다. 고객 매칭을 하고, 이동 거리·예상 시간·회사 출발·도착은 그 일정 카드의 <b>비영업</b> 버튼을 눌러 영업일정으로 바꾼 일정에만 계산됩니다(예전에 1팀 캘린더에 만든 일정은 그대로 영업일정). 켜면 정보도 함께 켜집니다.", "<b>정보</b>: 이 캘린더의 일정에서 고객 정보를 찾아 붙입니다. 끄면 일정도 꺼집니다."]);
-    const s_addev = sec("일정 추가 (일정 화면)", ["<b>날짜 고르기(v561)</b>: 앱의 모든 날짜 칸(일정·할 일·청구·알림 기간·입사일·병역·졸업 연도·결혼기념일·자동차보험 갱신일)은 칸을 누르면 바로 아래에 달력이 떠서 고릅니다(직접 입력 없음). 기간은 시작과 끝을 차례로 누르고, [지우기]로 비울 수 있습니다. PC에서는 Enter로 열고 화살표·Enter로 고릅니다.", "[선택]으로 고객과 묶은 일정·할 일에는 <b>[해당 없음]</b> 버튼이 보이지 않습니다. [다시 선택]으로 풀면 다시 보입니다.", "<b>일정과 고객이 묶여 있으면</b>(이름이 맞는 고객이 있어 [선택]을 눌러 한 명과 연결한 일정만, [다시 선택]이 보이는 상태) 카드 왼쪽에 <b>파란색 굵은 선</b>이 보입니다.", "<b>일정 카드의 [수정]·[삭제] 버튼은 평소에 접혀 있습니다.</b> ([할 일로]는 [영업/비영업] 왼쪽에 항상 보입니다.) 일정 칸(시간 줄이든 제목 줄이든)을 터치하면 제목 줄 아래 오른쪽 끝으로 펼쳐지고, 한 번 더 터치하면 접힙니다. [영업/비영업]은 예전처럼 윗줄 오른쪽에 항상 보입니다. <b>[수정]</b>에는 <b>종일</b> 체크가 있어, 종일 일정은 체크를 풀고 시작·종료 시간을 넣으면 시간 일정으로, 시간 일정은 체크하면 종일 일정으로 저장됩니다.", "<b>관리자</b>는 이미 있는 일정을 <b>[수정]</b>할 때도 맨 아래 <b>작성자</b>를 바꿀 수 있습니다(고르는 사람은 내가 쓸 수 있는(공유받은) 캘린더를 가진 사람만, 본인으로 되돌리면 작성자 표시가 지워짐). 할 일 [수정]의 <b>사용자</b>도 같은 사람들 중에서 고릅니다.", "<b>2026-11-18부터</b> 추가 칸 맨 위에서 <b>[일정]</b>과 <b>[할 일]</b>을 먼저 고릅니다. <b>일정</b>은 제목·캘린더·날짜·종일/시간·장소(관리자는 작성자), <b>할 일</b>은 제목·<b>마감일</b>·메모(관리자는 <b>사용자</b>도 고름)만 입력하고 [할 일 등록]을 누르면 구글 할 일(기본 목록)에 그 날짜가 마감인 할 일이 만들어집니다(처음 한 번은 할 일 연결 창이 뜰 수 있음).", "일정 화면 오른쪽 위의 <b>추가</b> 버튼을 누르면 제목·캘린더·날짜·시간(또는 종일)·장소를 넣어 새 일정을 구글 캘린더에 등록할 수 있습니다. 처음 열 때 캘린더는 1팀이 선택되어 있습니다.", "일정은 처음에 모두 <b>비영업일정</b>입니다. 카드의 <b>비영업</b> 버튼(수정 왼쪽)을 누르면 <b>영업일정</b>이 되어 이동 거리·시간이 나옵니다(영업일정 카드에는 ‘영업’ 버튼이 나오고, 누르면 다시 비영업일정으로 돌아갑니다. 버튼 글자는 지금 상태입니다). (일정 위쪽의 [초기화] 버튼은 2026-11-19에 없앴습니다.) 새로 만든 일정과 1팀 외 캘린더의 일정은 비영업일정으로 시작합니다."]);
+    const s_addev = sec("일정 추가 (일정 화면)", ["<b>날짜 고르기(v561)</b>: 앱의 모든 날짜 칸(일정·할 일·청구·알림 기간·입사일·병역·졸업 연도·결혼기념일·자동차보험 갱신일)은 칸을 누르면 바로 아래에 달력이 떠서 고릅니다(직접 입력 없음). 기간은 시작과 끝을 차례로 누르고, [지우기]로 비울 수 있습니다. PC에서는 Enter로 열고 화살표·Enter로 고릅니다.", "[선택]으로 고객과 묶은 일정·할 일에는 <b>[해당 없음]</b> 버튼이 보이지 않습니다. [다시 선택]으로 풀면 다시 보입니다.", "<b>일정과 고객이 묶여 있으면</b>(이름이 맞는 고객이 있어 [선택]을 눌러 한 명과 연결한 일정만, [다시 선택]이 보이는 상태) 카드 왼쪽에 <b>파란색 굵은 선</b>이 보입니다.", "<b>일정 카드의 [수정]·[삭제] 버튼은 평소에 접혀 있습니다.</b> ([할 일로]는 [영업/비영업] 왼쪽에 항상 보입니다.) 일정 칸(시간 줄이든 제목 줄이든)을 터치하면 제목 줄 아래 오른쪽 끝으로 펼쳐지고, 한 번 더 터치하면 접힙니다. [영업/비영업]은 예전처럼 윗줄 오른쪽에 항상 보입니다. <b>[수정]</b>에는 <b>종일</b> 체크가 있어, 종일 일정은 체크를 풀고 시작·종료 시간을 넣으면 시간 일정으로, 시간 일정은 체크하면 종일 일정으로 저장됩니다.", "<b>관리자</b>는 이미 있는 일정을 <b>[수정]</b>할 때도 맨 아래 <b>작성자</b>를 바꿀 수 있습니다(고르는 사람은 내가 쓸 수 있는(공유받은) 캘린더를 가진 사람만, 본인으로 되돌리면 작성자 표시가 지워짐). 할 일 [수정]의 <b>사용자</b>도 같은 사람들 중에서 고릅니다.", "<b>2026-11-18부터</b> 추가 칸 맨 위에서 <b>[일정]</b>과 <b>[할 일]</b>을 먼저 고릅니다. <b>일정</b>은 제목·캘린더·날짜·종일/시간·장소(관리자는 작성자), <b>할 일</b>은 제목·<b>마감일</b>·메모(관리자는 <b>사용자</b>도 고름)만 입력하고 [할 일 등록]을 누르면 구글 할 일(기본 목록)에 그 날짜가 마감인 할 일이 만들어집니다(처음 한 번은 할 일 연결 창이 뜰 수 있음).", "<b>마이크 버튼(v724)</b>: [추가] 오른쪽 마이크를 누르면 AI 창이 열리고 바로 듣습니다. 말하면 Claude가 날짜·시간·제목으로 풀어 확인 카드를 보여 주고, [실행]을 누르면 일정에 들어갑니다(Claude 키가 없으면 규칙으로 해석). Today/Week/Month와 날짜 줄은 스크롤해도 위에 고정됩니다.", "일정 화면 오른쪽 위의 <b>추가</b> 버튼을 누르면 제목·캘린더·날짜·시간(또는 종일)·장소를 넣어 새 일정을 구글 캘린더에 등록할 수 있습니다. 처음 열 때 캘린더는 1팀이 선택되어 있습니다.", "일정은 처음에 모두 <b>비영업일정</b>입니다. 카드의 <b>비영업</b> 버튼(수정 왼쪽)을 누르면 <b>영업일정</b>이 되어 이동 거리·시간이 나옵니다(영업일정 카드에는 ‘영업’ 버튼이 나오고, 누르면 다시 비영업일정으로 돌아갑니다. 버튼 글자는 지금 상태입니다). (일정 위쪽의 [초기화] 버튼은 2026-11-19에 없앴습니다.) 새로 만든 일정과 1팀 외 캘린더의 일정은 비영업일정으로 시작합니다."]);
     const s_sub = sec("세일즈 서브메뉴", ["세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
     const s_inflow = sec("DB 받은 FC와 진행하는 FC (유입FC, v514)", ["고객마다 <b>유입FC</b>(DB를 배분받은 FC) 칸이 있으면, 그 고객은 <b>유입FC의 이달목표 DB 목록</b>에 나옵니다. 담당FC(메인FC)가 다른 FC여도 DB 목록은 받은 FC 쪽입니다.", "DB 목록의 <b>보관 · 지옥 · 원복</b>(DB상태)은 유입FC 파일의 그 고객 줄에 저장됩니다. 영업단계 칩·전화·문자·상담기록은 담당FC 쪽에 남습니다(진행은 다른 FC가 할 수 있음).", "유입FC가 비어 있으면 예전처럼 담당FC 기준입니다.", "<b>배정FC</b>(v657): 다른 FC에게 배정된 DB를 내 파일에도 둔 줄은 내 DB 목록에 <b>배정: FC이름</b>으로 함께 보입니다. 배정받은 FC의 목록에는 그 FC 줄만 보입니다.", "그런 DB는 어느 쪽에서 보관 · 지옥 · 원복해도 두 파일에 같이 저장됩니다. 두 파일이 다르면 나중에 고친 쪽을 따릅니다."]);
     const s_od = OD_ON && sec("연체/실효 리스트 (2026-11-21)", ["세일즈 > 보고서의 <b>조건 보고서</b> 아래에 있습니다. 각 FC는 <b>본인 것만</b>, ESL(관리자·직급 ESL)은 <b>팀 전체</b>(FC를 고르거나 ‘전체’)를 봅니다. 자료는 각 FC 폴더 안에만 있어 드라이브에서 열어도 남의 것은 보이지 않습니다.", "<b>연체</b>: 가장 최근 확인일의 리스트를 ‘○월 ○일자 연체리스트’로 알려 주고 아래에 연체 계약 중 <b>최종납입 2~24회</b>만 보여 줍니다(회차를 모르면 넣고 ‘회차 모름’ 표시)(바로 전 확인일에 없던 계약은 <b>신규</b>, 실효리스트는 회차와 상관없이 모두). 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 연락처 번호를 누르면 한 번 더 물은 뒤 전화가 걸리고, 세일즈 화면 전화 버튼처럼 그 FC 이력에 통화 시도가 남습니다.", "<b>실효</b>: 그 아래 ‘○○○○년 ○월 실효리스트’와 실효 표(실효일이 그 달인 계약, 메인FC 기준, 지금 상태 = 실효 그대로·부활·해약), 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 위 요약 줄의 실효 숫자는 이 표의 건수입니다.", "‘전체’ PDF는 앞부분에 모든 FC를 이어 붙인 묶음(ESL이 볼 것), 뒷부분에 FC마다 새 쪽에서 시작하는 페이지(인쇄 뒤 FC별로 나눠 줄 것)가 들어 있습니다. FC 한 명을 고르면 데이터수집이 만든 PDF를 그대로 받습니다. 정식 확인일 기록이 생기기 전에는 시험 기록을 ‘시험 기록’으로 표시합니다."]);
@@ -8142,11 +8142,11 @@
     }, { passive: true });
   })();
   function scheduleShell() {
-    return `<div class="sched-top"><div class="sched-modes">${[["day", "Today"], ["week", "Week"], ["month", "Month"]].map(([m, l]) =>
+    return `<div class="sched-head"><div class="sched-top"><div class="sched-modes">${[["day", "Today"], ["week", "Week"], ["month", "Month"]].map(([m, l]) =>
       `<button type="button" data-sm="${m}" class="${schedMode === m ? "on" : ""}">${l}</button>`).join("")}</div></div>
-      <div class="sched-nav"><span class="sched-rt"><span class="sched-seg"><button type="button" class="link-btn" id="schedAdd" aria-label="일정 추가" title="일정 추가">추가</button></span></span><button type="button" id="schedPrev" aria-label="이전"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="sched-nav"><span class="sched-rt"><span class="sched-seg"><button type="button" class="link-btn" id="schedAdd" aria-label="일정 추가" title="일정 추가">추가</button><button type="button" class="link-btn" id="schedMic" aria-label="말로 일정 추가" title="말로 일정 추가 (Claude)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></span></span><button type="button" id="schedPrev" aria-label="이전"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
         <button type="button" id="schedLabel" class="sched-label"></button>
-        <button type="button" id="schedNext" aria-label="다음"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+        <button type="button" id="schedNext" aria-label="다음"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
       <div id="schedAddBox" hidden></div>
       <div id="schedBody"></div>`;
   }
@@ -8168,6 +8168,7 @@
       $("schedNext").addEventListener("click", () => moveSched(1));
       $("schedLabel").addEventListener("click", () => { schedDate = dayStart(new Date()); if (VIEW_MODE === "newbie") schedMode = "next7"; renderSchedule(); }); /* v646: 신입은 날짜 줄을 누르면 오늘부터 7일 목록으로 */
       $("schedAdd").addEventListener("click", openSchedAdd);
+      $("schedMic").addEventListener("click", () => aiOpenSched()); // v724(2026-12-04 사용자 지시): 추가 옆 마이크 → Claude가 말을 해석해 일정 추가
     }
     v.querySelectorAll("[data-sm]").forEach((x) => x.classList.toggle("on", x.dataset.sm === schedMode));
     const setTbh = () => document.documentElement.style.setProperty("--tbh", Math.round(topbarH()) + "px"); // 날짜 줄을 상단바 바로 아래에 고정
@@ -9513,6 +9514,14 @@
 
   // ---- AI 도우미 창 (v214: 화면 틀만. 말하기·입력칸·예시. 말을 알아듣고 실행하는 것은 다음 단계) ----
   // 상태: aiIsOpen(열려 있음), aiClosing(내려가는 중), aiHist(뒤로가기용으로 쌓아 둔 기록이 있음)
+  var aiSchedMode = false; // v724: 일정 화면 마이크로 연 AI 창 = 말을 먼저 Claude에 물어 일정 추가로 해석
+  function aiOpenSched() {
+    if (typeof aiOpen !== "function") return;
+    aiOpen(); if (!aiIsOpen) return;
+    aiSchedMode = true;
+    const q = document.querySelector("#aiSheet .ai-q"); if (q) q.textContent = "말하면 Claude가 일정으로 넣어요";
+    setTimeout(() => { const b = $("aiMic"); if (b && aiIsOpen && !micRec) b.click(); }, 350);
+  }
   var aiIsOpen = false, aiClosing = null, aiHist = false, aiExpectPop = false, aiSkipOther = false; // var: 앞쪽 코드(show)에서 먼저 불려도 안전
   function aiFinish() { // 내려가는 애니메이션이 끝났을 때(또는 바로 다시 열 때) 완전히 숨김
     if (!aiClosing) return;
@@ -9765,6 +9774,7 @@
   function aiClose(fromPop) {
     if (!aiIsOpen) return;
     aiIsOpen = false;
+    aiSchedMode = false; { const q = document.querySelector("#aiSheet .ai-q"); if (q) q.textContent = "무엇을 도와드릴까요?"; }
     micStop();
     const sh = $("aiSheet");
     sh.style.transition = "transform 200ms var(--ease, ease-out)"; sh.style.transform = "translateY(100%)";
@@ -9938,7 +9948,7 @@
     "[고객1] 같은 자리표시는 고객 이름이다. 바꾸지 말고 그대로 name·title에 넣어라. 말에 없는 것은 지어내지 말고 빈 문자열로 둬라.\n" +
     "'내 일정에/내 캘린더에'라고 하면 mine=true. 오늘은 " + today + "(" + dow + "요일)이다. 상대 날짜(내일·다음 주 화요일 등)는 날짜로 바꿔라. 시간을 말하지 않으면 time은 빈 문자열.";
   // 규칙으로 못 알아들은 말을 Gemini에 물음 → 확인 카드용 항목 (실패·키 없음이면 null / {noKey:true})
-  async function aiAskGemini(raw) {
+  async function aiAskGemini(raw, schedHint) {
     const cfg = await aiGeminiConfig();
     if (!cfg) return { noKey: true };
     let names = [];
@@ -9948,7 +9958,7 @@
     console.info("[AI→Claude 보내는 글]", m.text); // 확인용: 이름·민감 숫자가 가려졌는지
     let j;
     try {
-      const txt = await claudeCall(cfg, { system: AI_GEM_PROMPT(today, AI_DOW[now.getDay()]), text: m.text }, null); // v723: Claude
+      const txt = await claudeCall(cfg, { system: AI_GEM_PROMPT(today, AI_DOW[now.getDay()]) + (schedHint ? "\n이 말은 일정 화면의 마이크로 한 말이다. 일정을 만드는 말로 보고 kind는 addEvent로 하라. 제목은 짧게(고객 이름 + 할 일, 예: [고객1] 상담), 날짜·시간·'일정 추가해줘' 같은 말은 제목에 넣지 마라." : ""), text: m.text }, null); // v723: Claude
       if (!txt) return null;
       j = aiJson(txt);
     } catch (e) { return null; }
@@ -9970,9 +9980,15 @@
   function aiShowMsg(html) { const m = $("aiMsg"); m.innerHTML = html; m.hidden = false; $("aiConfirm").hidden = true; aiPending = null; }
   async function aiSubmit() {
     const txt = $("aiInp").value;
-    let it = aiInterpret(txt);
+    let it = null;
     let noKey = false;
-    if (!it && txt.trim()) { // 규칙으로 못 알아들은 말만 Gemini에 물음 (이름·민감 숫자는 가려서)
+    if (aiSchedMode && txt.trim()) { // v724: 일정 마이크로 연 창은 Claude가 먼저 해석, 안 되면 규칙
+      aiShowMsg("Claude가 해석하는 중…");
+      const g = await aiAskGemini(txt, true);
+      if (g && g.noKey) noKey = true; else if (g && g.kind) it = g;
+    }
+    if (!it) it = aiInterpret(txt);
+    if (!it && txt.trim() && !aiSchedMode) { // 규칙으로 못 알아들은 말만 Gemini에 물음 (이름·민감 숫자는 가려서)
       aiShowMsg("생각하는 중…");
       const g = await aiAskGemini(txt);
       if (g && g.noKey) noKey = true; else it = g;
