@@ -942,6 +942,12 @@
     } catch (e) { return null; }
   }
   const fcNoOf = (name) => fcNoMap[String(name || "").trim()] || "";
+  // v720(2026-12-03 사용자 지시 "항상 사용자 정렬은 사번순으로"): 이름 목록 정렬 = 사번순, 사번을 모르는 사람은 뒤에 이름순
+  let tmNoMap = {}, tmNoAsked = null; // 팀원 파일(관리자만 읽음)의 이름 → 사번: 권한 파일 fcNos에 없는 사람(새 팀원) 보충
+  function tmNoLoad() { if (tmNoAsked || !isAdmin()) return tmNoAsked || Promise.resolve(); return (tmNoAsked = stFindPath(TM_DIR).then((d) => (d ? stReadJsonIn(d, TM_FILE) : null)).then((doc) => { ((doc && doc.사람) || []).forEach((x) => { const n = String(x.이름 || "").trim(), no = String(x.사번 || "").trim(); if (n && no && !x.퇴직일) tmNoMap[n] = no; }); }).catch(() => { tmNoAsked = null; })); }
+  const sortNo = (name) => fcNoOf(name) || tmNoMap[String(name || "").trim()] || "";
+  const byNoName = (a, b) => { const na = sortNo(a), nb = sortNo(b); if (na && nb && na !== nb) return na < nb ? -1 : 1; if (!!na !== !!nb) return na ? -1 : 1; return String(a || "").localeCompare(String(b || ""), "ko"); };
+  const byNoSabun = (a, b) => { const na = String(a.사번 || ""), nb = String(b.사번 || ""); if (na && nb && na !== nb) return na < nb ? -1 : 1; if (!!na !== !!nb) return na ? -1 : 1; return String(a.이름 || "").localeCompare(String(b.이름 || ""), "ko"); };
   const fcNameOfNo = (no) => { const k = Object.keys(fcNoMap).find((n) => fcNoMap[n] === String(no || "").trim()); return k || ""; };
   async function fillFcNos(perms) { // 기준표에서 채움(권한 파일에 있는 FC 이름과 맞는 것만). 실패하면 기존 값 그대로
     try {
@@ -982,6 +988,7 @@
     salesExtra = Array.isArray(out.salesFcs[viewEm()]) ? out.salesFcs[viewEm()].slice() : [];
     salesExtraAt = Date.now();
     salesPermsAll = out;
+    tmNoLoad();
     return out;
   }
   // 권한 항목: "최수진"(보기+수정) / "최수진:r"(보기만) / "*"(전체 FC, 보기+수정)
@@ -1080,7 +1087,7 @@
       const fcs = [];
       folders.forEach((f) => f.fc && !fcs.includes(f.fc) && fcs.push(f.fc));
       files.forEach((f) => f.fc && !fcs.includes(f.fc) && fcs.push(f.fc));
-      return { folders, files, fcs: fcs.sort((a, b) => a.localeCompare(b, "ko")), all: allowed === "*" };
+      return { folders, files, fcs: fcs.sort(byNoName), all: allowed === "*" };
     })();
   }
   const loadCustomerFolders = async () => (await scanBase()).folders;
@@ -1509,7 +1516,7 @@
   async function renderFcOpts(records) {
     const box = $("fcOpts");
     if (!box) return FC_ALL;
-    const fcs = [...new Set([...records.map((r) => r.fc), ...knownFcs].filter(Boolean))].sort((a, b) => { const o = CFG.fcOrder || [], ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "ko"); });
+    const fcs = [...new Set([...records.map((r) => r.fc), ...knownFcs].filter(Boolean))].sort(byNoName);
     const joinBtn = `<button type="button" class="join-sms-btn" data-joinsms${IS_PC ? ' disabled aria-disabled="true" title="PC에서는 쓸 수 없습니다(폰에서 사용)"' : ""}>가입설계동의</button>`; // v600: 가입설계동의 문자 발송
     void joinBtn; // v686(2026-12-01 사용자 지시 "관리자모드와 일반모드에서도 가입설계동의 버튼을 신입모드처럼 아래쪽 고객검색 왼쪽으로"): FC 선택 줄에서는 뺌
     if (fcs.length <= 1) { box.innerHTML = ""; box.hidden = true; return FC_ALL; }
@@ -4207,7 +4214,7 @@
   const introName = (p, list) => { const t = (list || []).find((x) => String(x.사번) === String(p.도입자사번 || "")); return t ? String(t.이름 || "") : String(p.도입자 || ""); };
   function introSel(attr, p, list) {
     const cur = String(p.도입자사번 || ""), inTeam = !!cur && (list || []).some((x) => String(x.사번) === cur), ext = inTeam ? "" : String(p.도입자 || "");
-    const os = (list || []).filter((x) => !p.사번 || String(x.사번) !== String(p.사번)).slice().sort((a, b) => String(a.이름 || "").localeCompare(String(b.이름 || ""), "ko"));
+    const os = (list || []).filter((x) => !p.사번 || String(x.사번) !== String(p.사번)).slice().sort(byNoSabun);
     return `<select data-${attr}="도입자사번" aria-label="도입자"><option value=""${inTeam || ext ? "" : " selected"}>없음</option>${ext ? `<option value="__keep__" selected>${esc(ext)} (팀 밖)</option>` : ""}${os.map((x) => `<option value="${esc(String(x.사번))}"${inTeam && String(x.사번) === cur ? " selected" : ""}>${esc(x.이름 || "")}</option>`).join("")}</select>`;
   }
   function introFix(vals, list) { // 고른 사번 → 도입자 이름도 함께. '팀 밖' 그대로면 건드리지 않음
@@ -6188,7 +6195,7 @@
       await resolveBase();
       const itemsP = stList(base.id), permsP = readPerms();
       const items = await itemsP, fcFolders = items.filter((i) => i.folder && !i.name.startsWith("_"));
-      const fcs = fcFolders.map((f) => f.name).sort((a, b) => a.localeCompare(b, "ko")), fcIds = Object.fromEntries(fcFolders.map((f) => [f.name, f.id]));
+      const fcs = fcFolders.map((f) => f.name).sort(byNoName), fcIds = Object.fromEntries(fcFolders.map((f) => [f.name, f.id]));
       const st = { fcs, perms: await permsP, shares: null, fcIds };
       st.sharesP = GD && base.owner ? loadShares(fcIds).then((sh) => { st.shares = sh; if (adminState === st) adminSharesArrived(); return sh; }).catch((e) => { console.error(e); return null; }) : null;
       adminState = st; copyInfoAll();
@@ -6202,7 +6209,7 @@
     const sharesP = GD && base.owner ? itemsP.then((items) => loadShares(idsOf(items))).catch((e) => { console.error(e); return null; }) : null;
     const items = await itemsP;
     const fcFolders = items.filter((i) => i.folder && !i.name.startsWith("_"));
-    const fcs = fcFolders.map((f) => f.name).sort((a, b) => a.localeCompare(b, "ko"));
+    const fcs = fcFolders.map((f) => f.name).sort(byNoName);
     const fcIds = Object.fromEntries(fcFolders.map((f) => [f.name, f.id]));
     const perms = await permsP;
     const shares = sharesP ? await sharesP : null;
@@ -6553,7 +6560,7 @@
     users.forEach((em) => { const seen = new Set([em]); let q = out[em].parent; while (q && q !== root) { if (seen.has(q)) { out[em].parent = root; break; } seen.add(q); q = (out[q] || {}).parent; } }); // 돌고 도는 연결은 관리자 밑으로
     return out;
   }
-  const orgKids = (d, em) => Object.keys(d).filter((x) => d[x].parent === em).sort((a, b) => { const o = CFG.fcOrder || [], ia = o.indexOf(orgName(a)), ib = o.indexOf(orgName(b)); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || orgName(a).localeCompare(orgName(b), "ko"); });
+  const orgKids = (d, em) => Object.keys(d).filter((x) => d[x].parent === em).sort((a, b) => byNoName(orgName(a), orgName(b)));
   const orgDesc = (d, em) => { const r = []; const walk = (x) => orgKids(d, x).forEach((k) => { r.push(k); walk(k); }); walk(em); return r; };
   const ORG_TITLES = ["ESL", "SSL", "GSL", "FC"];
   let orgTitles = {}, orgTitlesSaved = "";
@@ -6733,7 +6740,7 @@
     try {
       const perms = await readPerms(), jf = { ...(perms.joinFor || {}) }, set = new Set((jf[em] || []).map(String));
       if (want) set.add(n); else set.delete(n);
-      if (set.size) jf[em] = [...set].sort((a, b) => a.localeCompare(b, "ko")); else delete jf[em];
+      if (set.size) jf[em] = [...set].sort(byNoName); else delete jf[em];
       perms.joinFor = jf; await writePerms(perms);
       adminState.perms = { ...adminState.perms, joinFor: jf };
       const dd = cb.closest(".jf-dd"), sm = dd && dd.querySelector("summary"); if (sm) sm.innerHTML = (jf[em] || []).length ? esc(jf[em].join(", ")) : '<span class="hint">없음</span>';
@@ -6920,7 +6927,7 @@
         ${isRoot ? kv("민감정보", "전체(관리자)") : pfTg("민감정보", "sens", (P.sensitive || []).map((e) => String(e).toLowerCase()).includes(em))}
         ${isRoot ? "" : pfTg("신입모드", "nb", (P.newbie || []).map((e) => String(e).toLowerCase()).includes(em))}
         ${isRoot ? "" : pfTg("주소록동기화", "ab", abSyncList(P).includes(em))}
-        ${isRoot ? "" : (() => { const jf = ((P.joinFor || {})[em] || []).map(String), all = [...new Set(Object.keys(P.names || {}).filter((x) => x !== em && !(P.archived || {})[x]).map((x) => String(P.names[x] || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); return `<div class="pf-kv pf-jf"><span>가입설계동의 대신</span><details class="jf-dd"><summary>${jf.length ? esc(jf.join(", ")) : '<span class="hint">없음</span>'}</summary><div class="jf-list">${all.map((n) => `<label><input type="checkbox" class="cb" data-pf-jf="${esc(n)}" ${jf.includes(n) ? "checked" : ""}> ${esc(n)}</label>`).join("") || '<p class="hint">다른 사용자가 없습니다.</p>'}</div></details></div>`; })()}
+        ${isRoot ? "" : (() => { const jf = ((P.joinFor || {})[em] || []).map(String), all = [...new Set(Object.keys(P.names || {}).filter((x) => x !== em && !(P.archived || {})[x]).map((x) => String(P.names[x] || "").trim()).filter(Boolean))].sort(byNoName); return `<div class="pf-kv pf-jf"><span>가입설계동의 대신</span><details class="jf-dd"><summary>${jf.length ? esc(jf.join(", ")) : '<span class="hint">없음</span>'}</summary><div class="jf-list">${all.map((n) => `<label><input type="checkbox" class="cb" data-pf-jf="${esc(n)}" ${jf.includes(n) ? "checked" : ""}> ${esc(n)}</label>`).join("") || '<p class="hint">다른 사용자가 없습니다.</p>'}</div></details></div>`; })()}
         ${kv("고객 페이지 접근", lst(cust))}
         ${kv("세일즈 페이지 접근", lst(sales))}
         ${kv("오른손 모드", onoff(st.rh))}
@@ -7043,7 +7050,7 @@
     const effList = (em) => (ownFc(em) && !listOf(em).some((g) => grantFc(g) === ownFc(em) && g === ownFc(em)) ? [...listOf(em).filter((g) => grantFc(g) !== ownFc(em)), ownFc(em)] : listOf(em));
     // FC 순서: 본인 → 직급(ESL > SSL > GSL > FC) → 사번순 (config.fcOrder), 명단에 없는 FC는 맨 뒤 이름순
     const fcRank = (fc) => { const o = CFG.fcOrder || [], i = o.indexOf(fc); return i < 0 ? 999 : i; };
-    const fcsFor = (em) => [...fcs].sort((a, b) => (a === ownFc(em) ? -1 : b === ownFc(em) ? 1 : 0) || fcRank(a) - fcRank(b) || a.localeCompare(b, "ko"));
+    const fcsFor = (em) => [...fcs].sort((a, b) => (a === ownFc(em) ? -1 : b === ownFc(em) ? 1 : 0) || byNoName(a, b));
     // 세일즈 페이지(이달목표) FC 선택창에 나올 FC: 본인 FC + 체크한 FC (관리자 계정도 같은 기준)
     const salesHtml = (em) => `<div class="perm-sales"><p class="hint perm-lbl">• 세일즈 페이지 접근 허용</p><div class="perm-fcs">${fcsFor(em).map((fc) => { const own = !!nameOfEm(em) && fc === nameOfEm(em); return `<span class="chip"><label><input type="checkbox" class="cb" data-sf="${esc(em)}|${esc(fc)}" ${own ? 'data-own="1" checked disabled' : ((perms.salesFcs || {})[em] || []).includes(fc) ? "checked" : ""} aria-label="${esc(em)} 영업 ${esc(fc)}"> ${esc(fc)}${own ? ' <small class="hint">(본인)</small>' : ""}</label></span>`; }).join("")}</div></div>`;
     const ACC = GD ? "구글 계정" : "아이디";
@@ -7490,7 +7497,7 @@
     const s_copy = sec("계좌 복사 (고객 정보 > 정보 탭, 2026-11-19)", ["고객 정보에 <b>계좌</b>가 있으면 오른쪽에 <b>[복사]</b> 버튼이 나옵니다. 누르면 계좌 내용이 그대로 클립보드에 복사되어 문자·카톡·은행 앱에 붙여 넣을 수 있습니다. 계좌는 민감정보 권한이 있는 계정에만 보입니다."]);
     const s_jw = sec("조직도 > Joint Work (관리자, 2026-11-26, v619)", ["<b>신입 메뉴(v629)</b>: 신입 모드 화면에는 위쪽에 <b>영업 1 · 영업 2 · … · 영업 5</b> 탭이 있고(v630), <b>영업 1</b>을 누르면 아래 페이지에 [고객 설계동의 문자 보내기] 버튼이 나오고, 고객 화면의 가입설계동의 버튼과 같은 문자 창이 열립니다(PC에서는 꺼짐). 영업 2~5는 준비 중입니다.", "<b>FC 모드 = 그 FC로 로그인한 것처럼(v632)</b>: FC 일반·J/W 모드에서는 기준 사용자의 직책·볼 수 있는 FC·고객추가정보 파일(맨 위 파일 대신 FC 폴더 파일) 기준으로 화면을 보여 주어, 관리자에게만 보이는 선택창·체크가 나오지 않습니다.", "<b>J/W 상·중·하(v633)</b>: 조직도 › Joint Work의 방은 한 줄씩(세로로) 보이고, 방 안은 <b>상 · 중 · 하</b> 3단입니다. 아래 팀원 카드나 방 안 이름을 끌어 원하는 방·단에 놓으면 바로 옮겨지고(다른 방으로도), ×로 뺍니다. 위 단계는 아래·같은 단계 사람의 고객·계약을 보고 고치고, 아래 단계는 위 단계를 볼 수 없습니다. 같은 단계끼리는 서로 보고 고칩니다. 바꾼 뒤 아래 [저장]하면 권한·폴더 공유에 반영됩니다(처음엔 모두 상).", "<b>신입 일정(v646)</b>: 신입 모드의 일정은 오늘부터 7일을 날짜별 목록으로 보여 줍니다(Today·Week·Month 버튼 없음). ‹ ›로 7일씩 넘기고, 날짜를 누르면 그날 화면(수정·삭제), 가운데 날짜 줄을 누르면 다시 오늘부터 7일 목록입니다. [추가]로 일정을 넣습니다.", "<b>신입 모드 설정 숨김(v645)</b>: 신입 모드에서는 아래 메뉴에 설정이 없습니다(대시보드·일정·고객·세일즈만). 모드 버튼의 고른 칸·점은 초록입니다.", "<b>신입 고객 화면(v644)</b>: 신입 모드의 고객 화면은 아래 검색창만 늘 보이고, 검색줄 맨 왼쪽에 [가입설계동의] 버튼이 있습니다(v647).", "<b>신입 모드(v642)</b>: 신입 모드는 FC 일반 모드 기준 사용자로 실제 화면을 줄여 보여 줍니다. 대시보드 = 이달 실적·이달 청약상태만, 일정 = 일반과 같음(추가·수정·삭제), 고객 = 직접모집·이관 등 범위 버튼 없이 이름 검색 + 가입설계동의, 세일즈 = 계약진행만.", "<b>알림 확인(v642)</b>: 날짜·요일 알림은 한 번 [확인]하면 그 사람에게 다시 뜨지 않습니다(이 기기·내 Drive·FC 폴더에 기록). 시스템 알림은 새로 생길 때만 뜹니다.", "<b>신입 모드 메뉴(v640)</b>: 신입 모드 아래 메뉴는 <b>대시보드 · 일정 · 고객 · 세일즈</b> 4개입니다. 세일즈를 누르면 <b>고객 설계동의 문자 보내기</b> 버튼이 바로 나오고(v641: 영업1~5 탭 없앰), 나머지는 아직 준비 중입니다.", "<b>세일즈 FC 선택(v637)</b>: 관리자 모드에서는 세일즈(이달목표·계약진행·자료 등) 위 선택창이 하나뿐이고 모든 FC가 나옵니다(J/W 묶음과 상관없이). FC 모드에서는 그 FC가 보는 그대로 나옵니다.", "<b>병원서류 방향(v667)</b>: 보험금청구서를 만들 때 병원서류 쪽마다 글자 방향을 알아봐, 거꾸로·옆으로 스캔된 쪽을 바로 세웁니다(처음 한 번 글자 인식 도구를 내려받아 조금 걸림). 확실하지 않으면 그대로 둡니다.", "<b>고객검색 시작(v666)</b>: 앱을 열면 관리자도 고객검색이 <b>내 FC</b>(드롭박스에 내 이름)로 시작합니다. 팀이나 다른 FC를 고르면 앱을 다시 열 때까지 그대로입니다.", "<b>청구기록·병원서류(v665)</b>: 청구기록(기록 폴더의 PDF와 청구기록.json)은 병원서류를 넣어 다운로드했을 때만 남깁니다. 사고내용을 적어 두면 병원서류 이름이 '날짜 - 사고내용 - 종류'가 됩니다(올릴 때·다운로드할 때). 병원서류는 A4 세로로 만들고, 세로 서류는 위쪽에, 가로 서류는 윗부분이 왼쪽으로 오게 돌려 왼쪽에 붙입니다.", "<b>공용 손글씨·기본청구서 날짜(v664)</b>: 관리자가 올린 숫자·V·○ 손글씨(앱 설정 폴더 › 보험금청구서식 › 공용손글씨)를 모든 사용자가 씁니다(내 손글씨가 있으면 내 것 먼저). 기본청구서를 다운로드하면 자리가 정해진 보험사(지금은 현대해상)의 작성일자·동의일자에 오늘 날짜, '동의함' 칸에 V를 넣습니다(위치.json '기본청구서날짜'·'기본청구서체크'). 고객 손글씨 버튼과 기본청구서 고객 손글씨 넣기는 당분간 멈춤.", "<b>개인청구서 날짜(v663)</b>: 청구 탭에서 개인청구서(PDF)를 골라 [보험금청구서 다운로드]하면, 날짜 자리가 정해진 보험사(지금은 현대해상) 청구서의 작성일자·동의일자 칸에 오늘 날짜를 <b>내 손글씨 숫자</b>(설정 › 내 손글씨)로 넣습니다. 자리는 앱 설정 폴더 › 보험금청구서식 › 위치.json의 '개인청구서날짜'. 고객이 스캔한 서식이 다르면 칸이 어긋날 수 있습니다.", "<b>주소록 유입(v656)</b>: 주소록 관리 맨 위 <b>유입</b> 상자에서 이관 · DB · 따행 · 진행(계약진행 중인 고객)을 고릅니다. 이름은 이름_이관(2611) · 이름_DB(2611) · 이름_따행(2611) · 이름_진행(2611), 라벨은 202611이관처럼 유입별로 붙어 어디서 나온 연락처인지 알 수 있습니다. 괄호는 이관일·배분일·따행 달·진행 시작일의 연월입니다.", "<b>주소록 이름(v655)</b>: 설정 › 다양한 기능 › 주소록 관리에서 [이관]·[DB]를 골라 넣습니다. 이름은 이관이면 <b>이름_이관(2611)</b>, DB면 <b>이름_DB(2611)</b>처럼 들어갑니다(괄호 = 이관일·FC 배분일의 연월). 라벨은 202611이관·202611DB. 앱이 넣었던 연락처는 이름도 새 모양으로 바뀝니다.", "<b>관리자 페이지 속도(v654)</b>: 관리자 페이지는 폴더 목록·권한만 받으면 바로 열리고, Drive 공유 확인(상위 폴더 공유 경고 등)은 뒤에서 채웁니다. 관리자는 앱을 열 때 미리 받아 둡니다. 공유가 필요한 저장·승인은 확인이 끝난 뒤 진행됩니다.", "<b>청구 탭 전화 줄(v653)</b>: 고객 정보의 청구 탭에서 [고객 손글씨] 버튼이 왼쪽에 붙어도 전화번호와 [전화][문자] 위치는 다른 탭과 같습니다.", "<b>DB 줄 모양(v653)</b>: DB 목록도 이관·따행처럼 둘째 줄 왼쪽에 날짜(배분일), 오른쪽에 전화번호와 [전화][문자]가 있습니다. 셋째 줄은 유입회사·지역입니다.", "<b>DB 배분일 기준(v652)</b>: DB 목록(이달목표·고객 화면)은 FC 배분일 최신순으로 줄을 세우고(같은 날은 유입일시 최신 → 이름순), 줄에도 유입일 대신 배분일을 보여 줍니다. DB 보고서(표·엑셀·PDF)도 유입일 칸 대신 배분일 칸입니다.", "<b>DB 문자(v651)</b>: DB(밸류업DB) 탭의 [문자]는 따로 정한 DB 문자 문구로 나갑니다(따행은 따행 문구, 이관은 이관 문구). 설정 › 문자 문구(내 것)와 관리자 › 문자 문구(팀 기본)에서 고칩니다.", "<b>지역 표시(v650)</b>: 주소·지역은 화면과 보고서(표·엑셀·PDF)에서 예전 시도 이름으로 짧게 보입니다. 예: 전남광주통합특별시 광산구 → 광주 광산구, 순천시 등 → 전남 순천시, 전라북도·전북특별자치도 → 전북. 저장된 값은 바뀌지 않습니다.", "<b>데이터 반영 중 저장(v649)</b>: PC가 데이터를 실제로 쓰는 몇 초 동안만 잠깁니다. 그때 저장하면 앱이 잠깐 기다렸다가 저장하고, 그사이 PC가 바꾼 내용과 내가 고친 것을 합쳐 저장합니다(같은 칸을 서로 다르게 고쳤거나 줄을 지운 경우만 새로고침 안내).", "<b>v705</b>: 신입 세일즈의 위쪽 줄(천국·지옥 버튼, 고객 화면의 ‹ 이름 · 상태)은 아래로 내려도 위에 붙어 있습니다.", "<b>v703</b>: 신입 세일즈 고객 이름 뒤 (지역)은 지역 칸이 비어 있으면 주소에서 ‘광주 서구’처럼 만들어 보여 줍니다.", "<b>v702</b>: 신입 세일즈 고객 화면의 첨부자료에는 Word(docx) 파일이 나오지 않습니다(보장분석 보고서는 PDF만).", "<b>v701</b>: 신입 모드에서는 로그인 때 ‘새 고객 확인’(소개자 묻기) 화면이 뜨지 않습니다.", "<b>v700</b>: [천국구경]·[지옥구경]은 그 목록에 아무도 없으면 흐리게 눌리지 않습니다.", "<b>v696</b>: 신입 세일즈 위쪽의 ‘계약진행’ 줄과 화면 안 ‘세일즈’ 제목을 없앴습니다. 위쪽 모드 띠는 관리자가 모드를 바꿨을 때만 보이고, 신입 본인 계정에는 나오지 않습니다.", "<b>v695</b>: 조직도에서 <b>신입모드</b>를 체크한 사용자가 본인 계정으로 로그인하면 앱이 자동으로 신입 모드(대시보드 · 세일즈 · 가입설계동의)로 열립니다. 체크를 풀면 다음에 열 때 일반 화면으로 돌아갑니다.", "<b>v691</b>: 신입 모드에서는 위쪽 전체검색 칸이 보이지 않습니다.", "<b>v690</b>: 가입설계동의 문자 창 오른쪽 아래에 [닫기] 버튼이 있습니다.", "<b>v689</b>: 가입설계동의 문자 창의 [붙여넣기]·[연락처] 버튼을 없앴습니다. 번호 칸에 직접 넣습니다.", "<b>본인 명의 안내(v688)</b>: 가입설계동의 문자 창의 번호 칸 아래에 ‘본인 명의의 핸드폰이신 분만 가능합니다. 본인 명의가 아니신 분은 팀장에게 문의하세요.’ 안내 상자가 늘 보입니다.", "<b>가입설계동의 문구(v648)</b>: 관리자 페이지의 [가입설계동의 문자 문구]에서 고객에게 보내는 문자를 고칩니다. {링크}는 그 FC의 가입설계동의 링크, {FC}는 FC 이름으로 바뀝니다. [기본값으로 설정]은 지금 문구를 기본 문구로 정하고, [기본 문구로]는 그 기본 문구로 되돌립니다.", "<b>모드 기준 사용자 3개(v643)</b>: 관리자 칸의 모드 기준 사용자에서 <b>신입 · 일반 · J/W</b> 모드마다 누구 기준으로 볼지 따로 고릅니다(처음엔 신입·일반 = 박상선, J/W = 최수진).", "<b>모드 기준 사용자(v636)</b>: 관리자 페이지의 <b>관리자</b> 칸 맨 위로 옮겼습니다. 모드 버튼과 이 설정은 관리자에게만 보입니다.", "<b>FC 모드 = 일반 · J/W (v631)</b>: 모드 버튼에서 FC 모드를 누르면 <b>일반</b>·<b>J/W</b>를 다시 고릅니다. 일반은 박상선, J/W는 최수진을 기준으로(그 사람이 볼 수 있는 FC·이름으로) 보입니다. 기준 사용자는 설정 › <b>모드 기준 사용자</b>에서 바꿉니다. 화면만 그 사람 기준이고 저장·기록은 내 계정으로 됩니다.", "<b>모드 버튼(v628, 관리자만)</b>: 오른쪽 아래(예전 AI 버튼 자리)에 동그란 모드 버튼이 늘 떠 있고, 끌어서 옮기면 그 자리를 기억합니다. 누르면 위로 늘어나며 위부터 <b>신입 모드 · FC 모드 · 관리자 모드</b>. PC·모바일 화면은 모드가 아니라 위쪽 새로고침과 전원 버튼 사이의 <b>화면 버튼</b>(모니터/폰 그림)으로 바꿉니다(폰·PC 모두, 고른 적 없으면 기기대로 — v719; v717, 이 기기에 기억). FC 모드는 팀관리·관리자 설정·사용자 선택을 숨긴 일반 FC 화면(데이터 권한은 그대로), 신입 모드는 신입 화면(보일 메뉴는 아직 정하는 중이라 안내만)이고, 위쪽 얇은 띠로 지금 모드가 보입니다. 고른 모드는 이 기기에 기억되고, 관리자 모드를 고르면 원래대로 돌아옵니다.", "<b>신입모드(v627)</b>: 조직도에서 이름을 눌러 펼치면 민감정보 오른쪽에 <b>신입모드</b> 체크가 있습니다. 체크하고 아래 [저장]하면 권한 파일에 그 사용자가 신입모드로 기록되고, 사용자 정보 팝업에도 켜짐/꺼짐이 보입니다. 신입모드일 때 보일 화면은 다음에 정합니다(지금은 기록만).", "<b>세일즈 › 이달목표(v623)</b>: 같은 J/W 방 사람의 FC가 월 줄 오른쪽 <b>FC 선택</b> 드롭박스에 함께 나옵니다(관리자의 사용자 선택과 같은 자리). 고르면 그 FC의 따행·이관·DB를 보고, 그 고객의 상담기록·메모는 로그인한 사람이 아니라 <b>그 고객의 FC 파일</b>에 저장됩니다.", "조직도 맨 밑의 <b>Joint Work</b> 카드에서 방(J/W, J/W 2 …)을 만듭니다. 아래 팀원 카드(나 포함)를 끌어다 방에 놓으면 들어가고, 방 안 이름 옆 ×로 뺍니다. 한 사람이 여러 방에 들어갈 수 있습니다.", "방에 한 명이라도 들어가면 오른쪽에 빈 방이 하나 더 생깁니다. 방이 비면 그 방은 없어지고 오른쪽 방들이 왼쪽으로 당겨집니다(방 이름은 순서대로 다시 붙음).", "<b>같은 방 사람끼리는 서로의 고객·계약을 보고 고칠 수 있습니다</b>(그 사람 FC 보기+수정, 폴더 공유). 아래 [저장]을 눌러 확인창을 거쳐야 적용됩니다. 방에서 빼면 그 방 때문에 생긴 권한만 거둡니다(조직도로 받은 권한은 그대로). 세일즈 페이지 접근은 조직도 기준 그대로입니다."]);
     const s_xfc = sec("상담기록 저장 위치 (2026-11-26, v622)", ["고객 폴더 맨 위의 고객추가정보 파일이 보이지 않는 계정(자기 FC 폴더만 공유받은 FC)은 상담기록·세일즈 메모·고객 메모를 <b>그 FC 폴더 안의 '고객추가정보.xlsx'</b>에 저장합니다(처음 저장할 때 같은 양식으로 생김). 다른 FC의 기록은 보이지 않습니다.", "관리자는 맨 위 파일과 각 FC 폴더 파일을 합쳐서 봅니다. 관리자가 새로 쓰는 기록은 예전처럼 맨 위 파일에 들어갑니다."]);
-    const s_orgin = sec("조직도 = 도입자 기준 (관리자, 2026-11-19)", ["<b>조직도</b>를 열면 팀원정보의 <b>도입자</b>를 따라 자리를 맞춥니다. 도입자가 팀원(이 앱 사용자)이면 그 사람 밑에, <b>도입자가 팀원에 없으면 관리자 바로 밑</b>에 둡니다.", "자리가 바뀐 사람이 있으면 알림이 뜨고, <b>아래 [저장]을 눌러 확인창을 거쳐야</b> 실제로 적용됩니다(조직도에 따라 고객·세일즈 페이지 접근 권한이 달라지기 때문). 저장하지 않고 나가면 그대로입니다.", "<b>민감정보·신입모드·주소록동기화</b>는 조직도가 아니라 관리자 화면 'FC 사용 설정'에서 사용자를 눌러 나오는 <b>사용자 정보</b>의 '신한FC 설정' 칸에서 켜고 끕니다. 누르면 바로 저장됩니다(2026-12-02)."]);
+    const s_orgin = sec("조직도 = 도입자 기준 (관리자, 2026-11-19)", ["<b>조직도</b>를 열면 팀원정보의 <b>도입자</b>를 따라 자리를 맞춥니다. 도입자가 팀원(이 앱 사용자)이면 그 사람 밑에, <b>도입자가 팀원에 없으면 관리자 바로 밑</b>에 둡니다.", "자리가 바뀐 사람이 있으면 알림이 뜨고, <b>아래 [저장]을 눌러 확인창을 거쳐야</b> 실제로 적용됩니다(조직도에 따라 고객·세일즈 페이지 접근 권한이 달라지기 때문). 저장하지 않고 나가면 그대로입니다.", "<b>민감정보·신입모드·주소록동기화</b>는 조직도가 아니라 관리자 화면 'FC 사용 설정'에서 사용자를 눌러 나오는 <b>사용자 정보</b>의 '신한FC 설정' 칸에서 켜고 끕니다. 누르면 바로 저장됩니다(2026-12-02).", "사용자·FC 목록(드롭다운·조직도·세일즈 FC 선택 등)은 모두 <b>사번순</b>으로 보입니다. 사번을 모르는 사람은 맨 뒤에 이름순(2026-12-03)."]);
     const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>v708</b>: 자격 유지 카드의 '…유지 예상' 표시를 뺐습니다. 승급관리의 평가월 고르기도 제목 옆으로 옮기고 설명 줄을 뺐습니다. [담아두기] 버튼 이름을 <b>[저장]</b>으로 바꿨습니다(하는 일은 같음: 목록에서 빼서 [담아둔 N]에 보관). 후보자 고르기 칸은 제목 '후보자정보' 바로 옆에 있습니다. 팀원정보는 [수정] 왼쪽 <b>[사용자 정보]</b>를 누르면 그 팀원의 사용자 정보(민감정보·신입모드·주소록동기화 포함)가 열립니다.", "<b>팀원 전환 기본값(v707)</b>: 새로 FC 사용 목록에 올라가는 사람은 <b>신입모드 켬</b>, 민감정보·주소록동기화는 끔으로 시작합니다. 사용자 정보에서 바꿀 수 있습니다.", "<b>팀원 전환 → 사용자 정보(v678)</b>: [전환]하면 FC 사용 목록에 올리면서 사용자 정보에 사번·통신사·연락처·주소·입사일·메모를 함께 넣습니다(빈 칸은 넣지 않음, 연락처는 010-0000-0000). 이메일이 <b>지메일일 때만</b> 그 이메일로 사용자를 만들고, 다른 메일이면 이메일 미입력으로 둡니다.", "<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, 구글 Gemini가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
     const s_clm = sec("청구 탭 (고객 정보, v676 2026-11-30 바뀜)", ["<b>내 손글씨</b>: v680(2026-12-01)에 설정의 ‘내 손글씨 (청구서용)’ 카드를 없앴습니다. 이미 저장해 둔 숫자 손글씨·공용 손글씨는 개인청구서 날짜 넣기에 그대로 씁니다. (예전 설명) 설정 › 내 손글씨 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 3개: <b>개인청구서 업로드 · 기본청구서 선택 · 청구기록</b>(v676: 병원서류 없앰). 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>청구기록</b>: 어떤 청구를 했는지 글로 적고 [저장]하면 이 고객의 <b>상담기록</b>에 ‘[보험금청구 신청] 적은 내용’으로 날짜·시간과 함께 남고, 청구기록 목록에도 보입니다(목록은 상담기록에서 보험금청구 신청 줄만 모은 것).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 <b>올린 파일 그대로</b>(해상도·모양을 바꾸지 않음) 이 고객 청구서로 저장합니다. ×는 삭제(드라이브 휴지통). 다른 계정(FC)이 올린 파일은 그 사람만 휴지통으로 보낼 수 있어, 관리자가 지우면 고객 폴더에서만 빠집니다(v683).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본)를 이어 붙여 한 PDF로 내려받습니다. 개인청구서는 <b>지금 있는 파일 그대로</b> 이어 붙여 한 PDF로 내려받습니다(다시 그리거나 압축하지 않음, 사진은 원래 해상도 그대로 한 쪽). <b>기본청구서는 회색조</b>(300dpi)로 만들고 1쪽 위쪽에 담당 FC 연락 박스만 넣습니다(날짜·동의 체크는 넣지 않음). 아래에는 다운로드 버튼만 있고, 드라이브에 PDF를 따로 남기지 않습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. PC에서는 파일을 자료 탭 화면에 <b>끌어다 놓아도</b> 바로 올라갑니다(v684). <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
@@ -8384,7 +8391,7 @@
     Promise.all([readPerms(), writablePeople()]).then(([pm, wp]) => {
       if (!sel) return;
       const my = taskMyEmail(), nm = (em) => (pm.names || {})[em] || em.split("@")[0];
-      Object.keys(pm.users || {}).filter((em) => em !== my && !/@email\.pending$/.test(em) && wp.has(String(em).toLowerCase())).sort((a, b) => nm(a).localeCompare(nm(b), "ko"))
+      Object.keys(pm.users || {}).filter((em) => em !== my && !/@email\.pending$/.test(em) && wp.has(String(em).toLowerCase())).sort((a, b) => byNoName(nm(a), nm(b)))
         .forEach((em) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(em)}">${esc(nm(em))}</option>`));
       if (curName) { const o = [...sel.options].find((x) => x.textContent === curName); if (o) sel.value = o.value; else { sel.insertAdjacentHTML("beforeend", `<option value="__cur">${esc(curName)}</option>`); sel.value = "__cur"; } }
     }).catch(() => {});
@@ -9140,7 +9147,7 @@
       Promise.all([readPerms(), writablePeople()]).then(([pm, wp]) => {
         const sel = q("author"); if (!sel) return;
         const my = String(account().username).toLowerCase(), nm = (em) => (pm.names || {})[em] || em.split("@")[0];
-        Object.keys(pm.users || {}).filter((em) => em !== my && !/@email\.pending$/.test(em) && wp.has(String(em).toLowerCase())).sort((a, b) => nm(a).localeCompare(nm(b), "ko"))
+        Object.keys(pm.users || {}).filter((em) => em !== my && !/@email\.pending$/.test(em) && wp.has(String(em).toLowerCase())).sort((a, b) => byNoName(nm(a), nm(b)))
           .forEach((em) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(em)}">${esc(nm(em))}</option>`));
       }).catch(() => {});
     }
@@ -9525,7 +9532,7 @@
   async function modeCardFill() {
     const sels = [...document.querySelectorAll("#modeCard [data-mode-user]")]; if (!sels.length) return;
     try {
-      const P = salesPermsAll || await readPerms(), names = P.names || {}, ems = Object.keys(names).filter((em) => em !== me() && String(names[em] || "").trim()).sort((x, y) => String(names[x]).localeCompare(String(names[y]), "ko"));
+      const P = salesPermsAll || await readPerms(); await tmNoLoad(); const names = P.names || {}, ems = Object.keys(names).filter((em) => em !== me() && String(names[em] || "").trim()).sort((x, y) => byNoName(names[x], names[y]));
       const cur = {}; for (const [k] of MODE_PICK) cur[k] = await modeUserEm(k);
       const opts = (sel) => '<option value="">(고르기)</option>' + ems.map((em) => `<option value="${esc(em)}"${em === sel ? " selected" : ""}>${esc(names[em])}</option>`).join("");
       sels.forEach((el) => { el.innerHTML = opts(cur[el.dataset.modeUser]); });
@@ -11880,12 +11887,12 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const myFc = await myFcName();
       if (req !== salesReq) return;
       // FC 선택: 접근 가능한 FC들(고객이 등록된 FC). 기본은 내 FC(권한 파일 이름), 없으면 첫 FC. 선택은 이 기기에 기억
-      const fcs = [...new Set([...data.lists.map((e) => e.fc), ...data.contracts.map((c) => c.srcFc), ...knownFcs].filter(Boolean))].sort((a, b) => { const o = CFG.fcOrder || [], ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "ko"); }); // 직급 먼저 → 사번순(config.fcOrder)
+      const fcs = [...new Set([...data.lists.map((e) => e.fc), ...data.contracts.map((c) => c.srcFc), ...knownFcs].filter(Boolean))].sort(byNoName); // 직급 먼저 → 사번순(config.fcOrder)
       let saved = ""; try { saved = localStorage.getItem(salesFcKey()) || ""; } catch (e) { /* 무시 */ }
       // 선택창에 나오는 FC: 모든 계정(관리자 포함) = 내 FC + 관리자 화면에서 '세일즈 페이지 접근 허용'에 체크한 FC (고객 폴더 접근 권한이 있는 FC만)
       let selFcs = [...new Set([myFc, ...salesExtra, ...jwFcsOf(salesPermsAll, viewEm(), fcs)])].filter((f) => f && fcs.includes(f)); // v623: J/W로 묶인 FC도 이달목표 FC 선택에 // 일반 사용자: 본인 FC + 관리자 화면 '세일즈 페이지 접근 허용'에 체크한 FC
       let userHtml = "";
-      if (isAdmin()) { const ord = CFG.fcOrder || []; selFcs = [...fcs].sort((a, b) => ((ord.indexOf(a) + 1 || 999) - (ord.indexOf(b) + 1 || 999)) || a.localeCompare(b, "ko")); if (SALES.goFc && selFcs.includes(SALES.goFc)) SALES.fc = SALES.goFc; } // v637(2026-11-27 사용자 지시): 관리자 모드 = 사용자 선택 없이 전체 FC 하나만(J/W 묶음과 상관없이)
+      if (isAdmin()) { const ord = CFG.fcOrder || []; selFcs = [...fcs].sort(byNoName); if (SALES.goFc && selFcs.includes(SALES.goFc)) SALES.fc = SALES.goFc; } // v637(2026-11-27 사용자 지시): 관리자 모드 = 사용자 선택 없이 전체 FC 하나만(J/W 묶음과 상관없이)
       else if (false && salesPermsAll) { // v637: 예전 관리자 사용자 선택(안 씀)
         const P = salesPermsAll, meE = me(), ord = CFG.fcOrder || [];
         const ownOf = (em) => (em === meE ? myFc : String((P.names || {})[em] || "").trim());
@@ -11893,7 +11900,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         const users = [...new Set([meE, ...Object.keys(P.users || {}), ...Object.keys(P.names || {}), ...Object.keys(P.salesFcs || {})])].filter(Boolean)
           .map((em) => ({ em, name: ownOf(em) || em.split("@")[0], fcs: fcsOf(em) })).filter((u) => u.fcs.length)
           .reduce((a, u, i, all) => { a.push(u); if (i === all.length - 1) fcs.filter((f) => !all.some((x) => x.fcs.includes(f))).forEach((f) => a.push({ em: "fc:" + f, name: f, fcs: [f] })); return a; }, []) // v512: 계정(이메일)이 없는 팀원 FC도 관리자가 고를 수 있게
-          .sort((a, b) => (b.em === meE) - (a.em === meE) || ((ord.indexOf(a.name) + 1 || 999) - (ord.indexOf(b.name) + 1 || 999)) || a.name.localeCompare(b.name, "ko"));
+          .sort((a, b) => (b.em === meE) - (a.em === meE) || byNoName(a.name, b.name));
         let su = SALES.user; if (!su) { try { su = localStorage.getItem(salesUserKey()) || ""; } catch (e) { /* 무시 */ } }
         if (SALES.goFc) { const w = SALES.goFc, cur = users.find((u) => u.em === su); if (!cur || !cur.fcs.includes(w)) { const hit = users.find((u) => u.name === w) || users.find((u) => u.fcs.includes(w)); if (hit) su = hit.em; } } // 말만해요에서 FC를 지정해 연 경우
         if (!users.some((u) => u.em === su)) su = (users.find((u) => u.em === meE) || users[0] || {}).em || "";
@@ -12261,7 +12268,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     OD.data = data; OD.dirs = new Map(); OD.cache = new Map();
     const myFc = await myFcName(), ord = CFG.fcOrder || [];
     const pm = salesPermsAll || (await readPerms().catch(() => null)), esl = isAdmin() || (!!pm && titleOf(pm, viewEm()) === "ESL"); // v632
-    const fcs = [...new Set([...data.lists.map((e) => e.fc), ...knownFcs].filter(Boolean))].sort((a, b) => ((ord.indexOf(a) + 1 || 999) - (ord.indexOf(b) + 1 || 999)) || a.localeCompare(b, "ko"));
+    const fcs = [...new Set([...data.lists.map((e) => e.fc), ...knownFcs].filter(Boolean))].sort(byNoName);
     OD.opts = esl ? [{ id: "__all", label: "전체", fcs }, ...fcs.map((f) => ({ id: f, label: f, fcs: [f] }))] : (fcs.includes(myFc) ? [{ id: myFc, label: myFc, fcs: [myFc] }] : []);
     if (!OD.opts.some((o) => o.id === OD.opt)) OD.opt = (OD.opts[0] || {}).id || "";
     if (!OD.opts.length) { $("odCard").innerHTML = `<h3 class="sec-title">연체/실효 리스트</h3><p class="hint">볼 수 있는 FC가 없습니다.</p>`; return; }
@@ -13148,7 +13155,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     let jurl = urlOf(fc);
     let fcList = [];
     if (!adm) { try { const P = salesPermsAll || await readPerms(); const jf = ((P && P.joinFor) || {})[viewEm()] || []; if (jf.length) { fc = me || fc; fcList = [fc, ...jf.filter((x) => x && x !== fc)]; jurl = urlOf(fc); } } catch (e) { /* 없으면 예전대로 */ } } // v717: 관리자 설정에서 체크한 사용자용으로도 진행
-    if (adm) { try { const P = salesPermsAll || await readPerms(); fcList = Object.values((P && P.names) || {}).map((x) => String(x || "").trim()).filter(Boolean); } catch (e) { /* 키값 있는 FC만 */ } fcList = [...new Set([me, ...fcList, ...Object.keys(tkeys)].filter(Boolean))]; fcList = [me, ...fcList.filter((x) => x !== me).sort((a, b) => a.localeCompare(b, "ko"))].filter(Boolean); }
+    if (adm) { try { const P = salesPermsAll || await readPerms(); fcList = Object.values((P && P.names) || {}).map((x) => String(x || "").trim()).filter(Boolean); } catch (e) { /* 키값 있는 FC만 */ } fcList = [...new Set([me, ...fcList, ...Object.keys(tkeys)].filter(Boolean))]; fcList = [me, ...fcList.filter((x) => x !== me).sort(byNoName)].filter(Boolean); }
     let m = $("joinModal");
     if (m) m.remove();
     m = document.createElement("div"); m.id = "joinModal"; m.className = "join-modal";
