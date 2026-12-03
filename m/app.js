@@ -2906,32 +2906,30 @@
   //   [보험금청구서 제작 시작]을 누를 때만 보냄. 키는 말만해요 설정 파일(aiGeminiConfig). 주민번호·계좌는 묻지도 적지도 않음
   // ---- v565(2026-11-24 진단 뒤 고침): Gemini 호출 하나로 — 성공한 모델을 기억해 먼저 쓰고, 없는 모델(404)은 이 세션에서 건너뜀, 요청마다 20초 제한, 전체 50초 안, flash 모델은 생각 단계 끔 ----
   //   onStep(상태, 모델, 차례, 경과ms): 'start' | 'retry' — 화면 진행 표시용. 돌려주는 값은 fetch 응답(없으면 null)
-  const GEM_LAST = "shlife.gemModel", GEM_BAD = new Set();
-  async function gemCall(cfg, req, onStep) {
-    let last = ""; try { last = localStorage.getItem(GEM_LAST) || ""; } catch (e) { /* 무시 */ }
-    const order = [...new Set([last, "gemini-3.5-flash", cfg.model, "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"].filter((m) => m && !GEM_BAD.has(m)))];
-    const t0 = Date.now(); let res = null, n = 0;
-    for (const mdl of order) {
-      if (n && Date.now() - t0 > 45000) break; // 전체 50초 안쪽에서 멈춤
-      if (onStep) try { onStep(n ? "retry" : "start", mdl, n, Date.now() - t0); } catch (e) { /* 무시 */ }
-      n++;
-      for (const think of [true, false]) {
-        const body = JSON.stringify(think && /flash/.test(mdl) ? { ...req, generationConfig: { ...(req.generationConfig || {}), thinkingConfig: { thinkingBudget: 0 } } } : req);
-        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
-        try { res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(mdl) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.key }, body, signal: ac.signal }); }
-        catch (e) { res = null; console.warn("Gemini", mdl, e && e.name === "AbortError" ? "20초 넘음" : e && e.message, "→ 다음 모델"); }
-        finally { clearTimeout(tm); }
-        if (res && res.status === 400 && think && /flash/.test(mdl)) { const tx = await res.clone().text().catch(() => ""); if (/thinking/i.test(tx)) continue; } // 생각 끄기를 모르는 모델이면 끄지 않고 한 번 더
-        break;
-      }
-      if (!res) continue;
-      if (res.status === 404) { GEM_BAD.add(mdl); continue; }
-      if ([429, 500, 503].includes(res.status)) { console.warn("Gemini", mdl, res.status, "→ 다음 모델"); continue; }
-      if (res.ok) { try { localStorage.setItem(GEM_LAST, mdl); } catch (e) { /* 무시 */ } }
-      return res;
+  // v723(2026-12-03 사용자 "앱에 ai 모두 클로드로 변경해"): Gemini 대신 Claude(Anthropic) 하나로 — 병원서류 읽기·후보자 분석·말만해요 해석 모두
+  //   aiReq = { system, text, files:[{mime,data(base64)}] } → 답 글(문자열) / null(실패). 키는 관리자 설정(shlife-설정.json claudeKey) → 말만해요_설정.json claudeKey 순
+  const CLAUDE_MODEL = "claude-opus-5-5";
+  async function claudeCall(cfg, aiReq, onStep) {
+    const content = [];
+    for (const f of aiReq.files || []) {
+      if (f.mime === "application/pdf") content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } });
+      else content.push({ type: "image", source: { type: "base64", media_type: f.mime || "image/jpeg", data: f.data } });
     }
-    return res;
+    content.push({ type: "text", text: aiReq.text });
+    const body = { model: cfg.model || CLAUDE_MODEL, max_tokens: 16000, output_config: { effort: "low" }, fallbacks: "default", messages: [{ role: "user", content }] };
+    if (aiReq.system) body.system = aiReq.system;
+    if (onStep) try { onStep("start", body.model, 0, 0); } catch (e) { /* 무시 */ }
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 90000);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) });
+      if (!res.ok) { console.warn("Claude 실패", res.status, (await res.text().catch(() => "")).slice(0, 300)); return null; }
+      const d = await res.json();
+      if (d.stop_reason === "refusal") { console.warn("Claude 거절", d.stop_details || ""); return null; }
+      return (d.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join("");
+    } catch (e) { console.warn("Claude 실패", e && e.name === "AbortError" ? "90초 넘음" : e && e.message); return null; }
+    finally { clearTimeout(tm); }
   }
+  const aiJson = (tx) => { const t = String(tx || "").replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""); const a = t.indexOf("{"), b = t.lastIndexOf("}"); return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t); };
   const b64 = (blob) => new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1] || ""); fr.onerror = j; fr.readAsDataURL(blob); });
   async function cvJpeg(src, w, h, max) { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)); }
   async function hspParts(hsp, bufs) { // Gemini에 보낼 조각: PDF는 그대로, 사진·TIF는 긴 변 1800px JPEG (최대 10장)
@@ -2939,10 +2937,10 @@
     for (let i = 0; i < hsp.length && imgs < 10; i++) {
       const f = hsp[i], buf = bufs[i];
       try {
-        if (isPdfFile(f)) { if (buf.byteLength <= 15 * 1024 * 1024) { parts.push({ inline_data: { mime_type: "application/pdf", data: await b64(new Blob([buf])) } }); imgs++; } continue; }
-        if (/\.tiff?$/i.test(f.name) || f.mime === "image/tiff") { for (const c of await tifPages(buf)) { if (imgs >= 10) break; parts.push({ inline_data: { mime_type: "image/jpeg", data: await b64(await cvJpeg(c, c.width, c.height, 1800)) } }); imgs++; } continue; }
-        if (docsIsImg(f) && !/\.heic$/i.test(f.name)) { const bm = await createImageBitmap(new Blob([buf], { type: f.mime || "image/jpeg" })); parts.push({ inline_data: { mime_type: "image/jpeg", data: await b64(await cvJpeg(bm, bm.width, bm.height, 1800)) } }); imgs++; }
-      } catch (e) { console.warn("Gemini에 못 보낸 병원서류", f.name, e); }
+        if (isPdfFile(f)) { if (buf.byteLength <= 15 * 1024 * 1024) { parts.push({ mime: "application/pdf", data: await b64(new Blob([buf])) }); imgs++; } continue; }
+        if (/\.tiff?$/i.test(f.name) || f.mime === "image/tiff") { for (const c of await tifPages(buf)) { if (imgs >= 10) break; parts.push({ mime: "image/jpeg", data: await b64(await cvJpeg(c, c.width, c.height, 1800)) }); imgs++; } continue; }
+        if (docsIsImg(f) && !/\.heic$/i.test(f.name)) { const bm = await createImageBitmap(new Blob([buf], { type: f.mime || "image/jpeg" })); parts.push({ mime: "image/jpeg", data: await b64(await cvJpeg(bm, bm.width, bm.height, 1800)) }); imgs++; }
+      } catch (e) { console.warn("Claude에 못 보낸 병원서류", f.name, e); }
     }
     return parts;
   }
@@ -2954,21 +2952,18 @@
       "accDate = 이번 진료의 시작일(진료기간·입원일·내원일 중 가장 이른 날). accTime = 서류에 내원·접수 시각이 있을 때만. story = 서류의 처치·검사·시술·진료과를 바탕으로 '무릎 통증으로 정형외과 통원 치료'처럼 짧게. hosp = 영수증 머리·도장의 병원 이름 그대로. kind = 영수증의 외래/입원 구분.\n" +
       "서류에서 확인되지 않는 값은 지어내지 말고 빈 문자열로 둬라. 주민등록번호·계좌번호·환자 이름은 답에 넣지 마라.";
     try {
-      const gemReq = { contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } };
-      let res = await gemCall(cfg, gemReq, null); // v565: 모델 기억·없는 모델 건너뛰기·20초 제한·생각 끄기
-      if (!res || !res.ok) { console.warn("Gemini 병원서류 읽기 실패", res && res.status, (await res.text().catch(() => "")).slice(0, 200)); return null; }
-      const d = await res.json(), c0 = (d.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || "").join("");
-      if (!tx.trim()) { console.warn("Gemini 병원서류 읽기: 빈 답", cfg.model, c0.finishReason || "", JSON.stringify(d).slice(0, 300)); return null; }
-      const j = JSON.parse(tx.replace(/^```json\s*|\s*```$/g, ""));
+      const tx = await claudeCall(cfg, { text: prompt, files: parts }, null); // v723: Claude
+      if (!tx || !tx.trim()) { console.warn("Claude 병원서류 읽기: 답 없음"); return null; }
+      const j = aiJson(tx);
       const ok = (re, v) => (re.test(String(v || "")) ? String(v) : "");
       return { accDate: ok(/^\d{4}-\d{2}-\d{2}$/, j.accDate), accTime: ok(/^\d{2}:\d{2}$/, j.accTime), story: String(j.story || "").replace(/\d{6}-?\d{7}/g, "").slice(0, 40).trim(), hosp: String(j.hosp || "").slice(0, 30).trim(), dept: String(j.dept || "").slice(0, 15).trim(), kind: /입원/.test(j.kind) ? "입원" : /통원|외래/.test(j.kind) ? "통원" : "" };
-    } catch (e) { console.warn("Gemini 병원서류 읽기 실패", e); return null; }
+    } catch (e) { console.warn("Claude 병원서류 읽기 실패", e); return null; }
   }
   function clmAsk(targets, hspN, pre) { // 만들기 전에 사고일시·사고경위·작성일을 받음
     return new Promise((done) => {
       const old = document.getElementById("clmPop"); if (old) old.remove();
       const z = (x) => String(x).padStart(2, "0"), d = new Date(), today = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, rd = pre && !pre.noKey ? pre : null, last = rd ? { ...(current.clmVals || {}), ...Object.fromEntries(Object.entries(rd).filter(([, v]) => v)) } : current.clmVals || {};
-      const aiNote = !pre ? "병원서류를 읽지 못해 빈칸으로 둡니다. 직접 넣어 주세요." : pre.noKey ? "Gemini 키가 없어 병원서류를 읽지 못했습니다(말만해요 설정). 직접 넣어 주세요." : "Gemini가 병원서류를 읽어 채운 값입니다. 맞는지 확인하고 고쳐 주세요.";
+      const aiNote = !pre ? "병원서류를 읽지 못해 빈칸으로 둡니다. 직접 넣어 주세요." : pre.noKey ? "Claude 키가 없어 병원서류를 읽지 못했습니다(관리자 설정). 직접 넣어 주세요." : "Claude가 병원서류를 읽어 채운 값입니다. 맞는지 확인하고 고쳐 주세요.";
       const known = targets.map((t) => clmCompany(t.name)).filter((c) => CLM_FORMS[c]), unknown = targets.filter((t) => !CLM_FORMS[clmCompany(t.name)]).map((t) => clmCompany(t.name) || "보험사 모름");
       const box = document.createElement("div"); box.id = "clmPop"; box.className = "modal";
       box.innerHTML = `<div class="modal-box cd-conv-box" role="dialog" aria-modal="true" aria-label="보험금청구서 만들기"><h3 class="sec-title">보험금청구서 만들기</h3>
@@ -4712,9 +4707,9 @@
     for (const f of files.slice(0, 10)) {
       try {
         const buf = await f.arrayBuffer();
-        if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) { if (buf.byteLength <= 15 * 1024 * 1024) parts.push({ inline_data: { mime_type: "application/pdf", data: await b64(new Blob([buf])) } }); }
-        else if (!/heic/i.test(f.type + f.name)) { const bm = await createImageBitmap(new Blob([buf], { type: f.type || "image/jpeg" })); parts.push({ inline_data: { mime_type: "image/jpeg", data: await b64(await cvJpeg(bm, bm.width, bm.height, 1800)) } }); }
-      } catch (e) { console.warn("Gemini에 못 보낸 후보자 자료", f.name, e); }
+        if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) { if (buf.byteLength <= 15 * 1024 * 1024) parts.push({ mime: "application/pdf", data: await b64(new Blob([buf])) }); }
+        else if (!/heic/i.test(f.type + f.name)) { const bm = await createImageBitmap(new Blob([buf], { type: f.type || "image/jpeg" })); parts.push({ mime: "image/jpeg", data: await b64(await cvJpeg(bm, bm.width, bm.height, 1800)) }); }
+      } catch (e) { console.warn("Claude에 못 보낸 후보자 자료", f.name, e); }
     }
     if (!parts.length && !String(memo || "").trim()) return null;
     const keys = cdAiKeys();
@@ -4724,14 +4719,12 @@
       "자기소개1~6은 차례로 [" + CD_QS.map(([, q]) => q).join(" / ") + "]의 답, 자소서1~3은 [" + CD_ESSAYS.map(([, q]) => q).join(" / ") + "]에 해당하는 글(원문 그대로, 길면 그대로 둠).\n" +
       "자료에서 확인되지 않는 값은 지어내지 말고 빈 문자열로 둬라.\n\n메모:\n" + String(memo || "(없음)");
     try {
-      const gemReq = { contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } };
-      let res = await gemCall(cfg, gemReq, onStep); // v565: 모델 기억·없는 모델 건너뛰기·20초 제한·생각 끄기
-      if (!res || !res.ok) { console.warn("Gemini 후보자 분석 실패", res && res.status); return null; }
-      const d = await res.json(), c0 = (d.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || "").join("");
-      const j = JSON.parse(String(tx).replace(/^```json\s*|\s*```$/g, "") || "{}"), out = {};
+      const tx = await claudeCall(cfg, { text: prompt, files: parts }, onStep); // v723: Claude
+      if (!tx) { console.warn("Claude 후보자 분석 실패"); return null; }
+      const j = tx.trim() ? aiJson(tx) : {}, out = {};
       keys.forEach((k) => { const v = cdNorm(k, j[k]); if (v) out[k] = v; });
       return out;
-    } catch (e) { console.warn("Gemini 후보자 분석 실패", e); return null; }
+    } catch (e) { console.warn("Claude 후보자 분석 실패", e); return null; }
   }
   // 분석 결과를 화면의 칸에 넣기. mode = empty(빈 칸만) | replace(기존도 바꿈) → { filled, replaced }
   function cdApplyFill(box, res, mode) {
@@ -4869,7 +4862,7 @@
     if (cdAdd.step === 1) {
       box.innerHTML = `<div class="ntf-sh cd-add" role="dialog" aria-modal="true" aria-label="후보자 추가"><h3>후보자 추가<small class="cd-step">1/2 자료 넣기</small><button type="button" data-cdadd-x>취소</button></h3>
         ${cdSrcHtml("add")}
-        <p class="hint cd-note">[분석해서 채우기]를 누르면 메모와 이미지를 구글 Gemini로 보내 후보자 정보 칸을 채웁니다. 올린 이미지는 Claude/팀/후보자자료 폴더에도 저장합니다.</p>
+        <p class="hint cd-note">[분석해서 채우기]를 누르면 메모와 이미지를 Claude(Anthropic)로 보내 후보자 정보 칸을 채웁니다. 올린 이미지는 Claude/팀/후보자자료 폴더에도 저장합니다.</p>
         <button type="button" class="ntf-save" data-cdadd-go ${busy ? "disabled" : ""}>${busy ? esc(busy) : "분석해서 채우기"}</button>
         <button type="button" class="cd-skip" data-cdadd-skip ${busy ? "disabled" : ""}>건너뛰고 직접 입력</button></div>`;
       return;
@@ -4902,7 +4895,7 @@
       const pg = cdProgress(() => document.querySelector("[data-cdadd-go]"), cdSrcFiles.add.length);
       const res = await cdAnalyze(cdAdd.memo, cdSrcFiles.add, (st) => pg.step(st)); pg.stop();
       if (!cdAdd) return;
-      if (res && res.noKey) { cdAdd.note = "Gemini 키가 없어 자동으로 채우지 못했습니다(말만해요 설정에서 키를 넣으면 됩니다). 직접 채워 주세요."; }
+      if (res && res.noKey) { cdAdd.note = "Claude 키가 없어 자동으로 채우지 못했습니다(관리자 설정에서 키를 넣으면 됩니다). 직접 채워 주세요."; }
       else if (!res) cdAdd.note = "자료를 읽지 못했습니다. 직접 채워 주세요.";
       else { cdAdd.vals = { ...cdAdd.vals, ...res }; cdAdd.filled = new Set(Object.keys(res)); cdAdd.note = ""; }
     }
@@ -4933,7 +4926,7 @@
     const res = await cdAnalyze(memo, cdSrcFiles.edit, (st) => pg.step(st)); pg.stop();
     btn.disabled = false; btn.textContent = "분석해서 채우기";
     const sum = $("cdSum");
-    if (res && res.noKey) return toast("Gemini 키가 없어 분석하지 못했습니다(말만해요 설정에서 키를 넣어 주세요).");
+    if (res && res.noKey) return toast("Claude 키가 없어 분석하지 못했습니다(관리자 설정에서 키를 넣어 주세요).");
     if (!res) return toast("자료를 읽지 못했습니다.");
     const r = cdApplyFill(card, res, cdFillMode);
     if (sum) { sum.hidden = false; sum.innerHTML = `<span class="cd-sw"></span>빈 칸 ${r.filled}개 채움${cdFillMode === "replace" ? ` · 기존 칸 ${r.replaced}개 바꿈` : ""} · [저장]을 눌러야 저장됩니다`; }
@@ -6148,11 +6141,13 @@
   function settingsCardHtml() {
     const s = appSettings;
     return `<div class="card" id="settingsCard">
-        <h3 class="sec-title">회사 주소·카카오 키</h3>
+        <h3 class="sec-title">회사 주소·카카오·Claude 키</h3>
         <div class="fld"><span>회사 주소 (일정 이동시간 계산의 출발·도착 기준)</span>
           <div class="key-row"><input id="setCompany" value="${esc(s.companyAddress || "")}" placeholder="예: 광주광역시 서구 상무중앙로 98" autocomplete="off" readonly><button type="button" class="secondary" id="companyEdit">수정</button></div></div>
         <div class="fld"><span>카카오 REST API 키 (이동 거리·시간 계산용)</span>
           <div class="key-row"><input id="setKakao" value="${esc(s.kakaoRestKey || "")}" placeholder="developers.kakao.com › 앱 › 플랫폼 키" autocomplete="off" spellcheck="false" readonly><button type="button" class="secondary" id="kakaoEdit">수정</button></div></div>
+        <div class="fld"><span>Claude API 키 (병원서류 읽기·후보자 분석·말만해요 AI)</span>
+          <div class="key-row"><input id="setClaude" value="${esc(s.claudeKey || "")}" placeholder="console.anthropic.com › API Keys" autocomplete="off" spellcheck="false" readonly><button type="button" class="secondary" id="claudeEdit">수정</button></div></div>
         <div class="file-actions"><button type="button" class="primary" id="setSave" disabled>설정 저장</button></div>
       </div>`;
   }
@@ -6163,17 +6158,17 @@
       const g = readCalendarChoices();
       const { dataSaver: _old, ...rest } = appSettings; // 예전 데이터 절약 설정은 저장할 때 함께 지움
       return { ...rest, companyAddress: $("setCompany").value.trim(),
-        kakaoRestKey: $("setKakao").value.trim(),
+        kakaoRestKey: $("setKakao").value.trim(), claudeKey: $("setClaude").value.trim(),
         google: g ? { ...(appSettings.google || {}), ...g } : appSettings.google };
     };
     const calKey = (g) => JSON.stringify([((g || {}).calendars || []).map((c) => c.id).sort(), salesArr((g || {}).sales).map((c) => c.id).sort(), salesArr((g || {}).info).map((c) => c.id).sort()]);
-    const dirty = () => { const v = read(); return v.companyAddress !== (appSettings.companyAddress || "") || v.kakaoRestKey !== (appSettings.kakaoRestKey || "") || calKey(v.google) !== calKey(appSettings.google); };
+    const dirty = () => { const v = read(); return v.companyAddress !== (appSettings.companyAddress || "") || v.kakaoRestKey !== (appSettings.kakaoRestKey || "") || v.claudeKey !== (appSettings.claudeKey || "") || calKey(v.google) !== calKey(appSettings.google); };
     const gbtn = $("gCalSave"); // 관리자 본인 카드(이메일 아래)의 구글 캘린더 [저장]: 같은 설정 파일에 저장
     const sync = () => { const d = dirty(); btn.disabled = !d; if (gbtn) gbtn.disabled = !d; };
     ["input", "change"].forEach((ev) => { $("settingsCard").addEventListener(ev, sync); if ($("adminCalCard")) $("adminCalCard").addEventListener(ev, sync); });
     // 카카오 키는 실수로 바꾸지 않게 잠가 두고, '수정'을 눌러야 고칠 수 있음 (저장하면 다시 잠금)
     //   회사 주소도 같은 방식
-    const lockPair = [["setKakao", "kakaoEdit"], ["setCompany", "companyEdit"]].map(([iid, bid]) => {
+    const lockPair = [["setKakao", "kakaoEdit"], ["setClaude", "claudeEdit"], ["setCompany", "companyEdit"]].map(([iid, bid]) => {
       const inp = $(iid), b = $(bid);
       const lock = (on) => { inp.readOnly = on; b.textContent = on ? "수정" : "잠금"; if (!on) inp.focus(); };
       b.addEventListener("click", () => lock(!inp.readOnly));
@@ -6185,7 +6180,7 @@
       try {
         await saveSettings(read());
         toast("설정을 저장했습니다.");
-        kakaoLock(true);
+        kakaoLock(true); aiGemCache = null; // v723: 새 Claude 키 바로 씀
       } catch (e) { handleError(e); }
       btn.textContent = "설정 저장"; if (gbtn) gbtn.textContent = "저장";
       sync();
@@ -7476,7 +7471,7 @@
     const grp = (t) => `<h3 class="help-grp">${t}</h3>`; // 하단 메뉴 순서대로 묶음: AI · 일정 · (고객) · 세일즈 · 설정/관리자
     const s_team = sec("팀관리 (관리자)", ["<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
     const s_start = sec("시작 화면", ["<b>2026-11-21부터 처음 화면은 대시보드로 고정</b>되어 시작 화면 고르기는 숨겼습니다(아래 설명은 다시 살릴 때를 위한 참고). 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능은 그대로입니다.", "<b>처음 보일 화면</b>: 설정 화면의 '화면' 카드 가운데 칸(시작 화면)에서 일정 · 고객(기본) · 세일즈 중 하나를 고르면 바로 저장되고, 다음에 앱을 열 때부터 적용됩니다. 같은 카드의 다른 칸은 ‘오른손 모드’입니다. 저장한 값은 내 FC 폴더 안 '_앱설정' 폴더에도 기록되어 관리자가 확인·수정할 수 있고, 다른 폰에도 따라갑니다. 관리자는 설정 화면 아래 ‘관리자’의 각 사용자 카드(눌러서 펼침) 안 ‘시작 화면’에서 그 사용자의 값을 보고 바꿀 수 있습니다.", "내 FC 폴더에 쓸 수 없는 계정은 이 폰에만 저장됩니다. 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능이 먼저 적용될 수 있습니다."]);
-    const s_ai = sec("AI 도우미", ["<b>2026-11-19부터 AI 버튼(아래 메뉴 맨 왼쪽 아이콘·떠 있는 버튼)은 우선 숨겼습니다.</b> 다시 보이게 할 때까지 아래 설명은 참고용입니다.", "<b>열기·닫기</b>: 아래 메뉴 맨 왼쪽의 앱 아이콘을 누르면 AI 도우미가 아래에서 올라옵니다. 아래로 끌어내리거나, 아이콘을 한 번 더 누르거나, 바깥 어두운 곳을 누르거나, 폰의 뒤로가기를 누르면 내려갑니다.", "<b>말하기·입력</b>: 큰 마이크 버튼을 눌러 말하면 입력칸에 글자로 들어가고, 키보드로 직접 써도 됩니다. 아래 예시 문구를 누르면 입력칸에 들어갑니다.", "<b>지금 알아듣는 말</b>: ① “홍길동 검색” → 고객 검색 ② “내일 오후 3시 홍길동 상담 일정 추가” → 구글 캘린더(1팀)에 1시간짜리 일정 등록 (“내 일정에 …”이라고 하면 내 FC 이름과 같은 이름의 내 캘린더에 등록, 이때는 앞 글자를 붙이지 않음) (시간을 말하지 않으면 종일 일정, 날짜를 말하지 않으면 오늘) ③ “오늘 일정 보여줘” → 일정 화면. 말한 뒤에는 \"이렇게 이해했습니다\" 확인 카드가 뜨고, [실행]을 눌러야 실제로 처리됩니다. 못 알아들으면 말하는 방법을 안내합니다.", "<b>일정 구분(제목 앞 글자)</b>: 관리자가 사용자마다 정해 두면(설정 화면 아래 ‘관리자’의 각 사용자 카드 안 ‘일정 구분’) 등록할 때 제목 맨 앞에 붙습니다. 예: 최)홍길동 상담. 칸에는 글자만 적어도 뒤에 ‘)’가 자동으로 붙고, ‘)’까지 적어도 하나만 붙습니다", "<b>이름 보호</b>: 위 말처럼 규칙으로 알아듣는 말은 이 폰 안에서만 처리하고 밖으로 보내지 않습니다. 규칙으로 못 알아들은 말만 Gemini(외부 AI)에 '무슨 뜻인지'를 묻는데, 그때 고객 이름은 [고객1] 같은 자리표시로, 주민번호·전화·계좌·이메일·주소 같은 숫자·주소는 [숫자]·[주소]로 가려서 보내고 답을 받은 뒤 앱 안에서 되돌립니다. 말만해요 설정에 Gemini 키가 없거나 연결이 안 되면 규칙만 쓰며, 확인 카드에 ‘AI가 해석’이라고 표시되고 [실행]을 눌러야 처리됩니다."]);
+    const s_ai = sec("AI 도우미", ["<b>2026-11-19부터 AI 버튼(아래 메뉴 맨 왼쪽 아이콘·떠 있는 버튼)은 우선 숨겼습니다.</b> 다시 보이게 할 때까지 아래 설명은 참고용입니다.", "<b>열기·닫기</b>: 아래 메뉴 맨 왼쪽의 앱 아이콘을 누르면 AI 도우미가 아래에서 올라옵니다. 아래로 끌어내리거나, 아이콘을 한 번 더 누르거나, 바깥 어두운 곳을 누르거나, 폰의 뒤로가기를 누르면 내려갑니다.", "<b>말하기·입력</b>: 큰 마이크 버튼을 눌러 말하면 입력칸에 글자로 들어가고, 키보드로 직접 써도 됩니다. 아래 예시 문구를 누르면 입력칸에 들어갑니다.", "<b>지금 알아듣는 말</b>: ① “홍길동 검색” → 고객 검색 ② “내일 오후 3시 홍길동 상담 일정 추가” → 구글 캘린더(1팀)에 1시간짜리 일정 등록 (“내 일정에 …”이라고 하면 내 FC 이름과 같은 이름의 내 캘린더에 등록, 이때는 앞 글자를 붙이지 않음) (시간을 말하지 않으면 종일 일정, 날짜를 말하지 않으면 오늘) ③ “오늘 일정 보여줘” → 일정 화면. 말한 뒤에는 \"이렇게 이해했습니다\" 확인 카드가 뜨고, [실행]을 눌러야 실제로 처리됩니다. 못 알아들으면 말하는 방법을 안내합니다.", "<b>일정 구분(제목 앞 글자)</b>: 관리자가 사용자마다 정해 두면(설정 화면 아래 ‘관리자’의 각 사용자 카드 안 ‘일정 구분’) 등록할 때 제목 맨 앞에 붙습니다. 예: 최)홍길동 상담. 칸에는 글자만 적어도 뒤에 ‘)’가 자동으로 붙고, ‘)’까지 적어도 하나만 붙습니다", "<b>이름 보호</b>: 위 말처럼 규칙으로 알아듣는 말은 이 폰 안에서만 처리하고 밖으로 보내지 않습니다. 규칙으로 못 알아들은 말만 Claude(외부 AI)에 '무슨 뜻인지'를 묻는데, 그때 고객 이름은 [고객1] 같은 자리표시로, 주민번호·전화·계좌·이메일·주소 같은 숫자·주소는 [숫자]·[주소]로 가려서 보내고 답을 받은 뒤 앱 안에서 되돌립니다. 관리자 설정에 Claude 키가 없거나 연결이 안 되면 규칙만 쓰며, 확인 카드에 ‘AI가 해석’이라고 표시되고 [실행]을 눌러야 처리됩니다."]);
     const s_task = sec("구글 할 일 (일정 화면)", ["<b>[일정으로]</b>: 할 일 줄의 [일정으로]를 누르면 그 할 일을 캘린더 일정으로 옮기고 할 일은 지웁니다. 일정에서 [할 일로] 옮길 때 메모에 적힌 <b>예전 시간</b>(‘시간: 09:00~10:00’)이 있으면 그 시간으로, 없으면 <b>종일 일정</b>으로 만듭니다. 날짜는 마감일(없으면 보고 있는 날), 캘린더는 원래 있던 캘린더(없으면 기본 캘린더)이고, 장소·메모·작성자·고객 연결도 이어집니다.", "<b>할 일 제목에 등록된 고객 이름이 있으면</b> 그 할 일 줄 아래에 <b>일정과 똑같은 고객 카드</b>(이름·생년월일·연락처·주소·미팅장소·상담기록, 이름을 누르면 고객 정보)가 붙습니다. <b>종일 일정</b>도 캘린더와 상관없이 이름으로 고객을 찾습니다. 같은 이름이 여러 명이면 [선택]으로 한 명을 고르고(나중에 [다시 선택]), 관계없으면 [해당 없음]([되돌리기]로 다시 연결). 고른 값은 할 일 메모의 ‘고객연결: …’ 줄에 저장되어 모든 기기에서 같게 보입니다.", "<b>관리자</b>는 할 일을 추가·수정할 때 <b>사용자</b>를 고를 수 있습니다(기본 = 본인). 구글 할 일은 로그인한 계정의 것이라, 다른 사용자를 고르면 할 일 메모 맨 윗줄에 ‘작성: 이름’이 적히고 목록에는 ‘- 이름’으로 보입니다(본인으로 되돌리면 그 줄이 지워짐).", "<b>모든 일정</b> 카드(종일이 아니어도)에는 <b>[할 일로]</b> 버튼이 있습니다(시간이 있는 일정은 할 일 메모에 시간이 적힙니다). 누르면 그 날짜가 마감인 구글 할 일(기본 목록)을 만들고 캘린더 일정은 지웁니다. 장소·메모는 할 일의 메모로 옮겨집니다. 지운 일정은 화면을 새로 고치기 전까지 [원위치]로 되살릴 수 있습니다(만든 할 일은 그대로 남음).", "그날 마감인 구글 할 일이 일정 화면 맨 위에 나오고, 체크하면 완료로 바뀝니다.", "오늘(Today)을 볼 때는 아래에 작은 묶음 두 개가 더 나옵니다: '밀린 할 일'(마감이 지났는데 아직 안 한 일, 오래된 것부터, 앞에 마감일)과 '날짜 없음'(마감일이 없는 일). 체크하면 완료되어 묶음에서 빠지고, 6.5초 안에 [되돌리기]로 되살릴 수 있습니다. 제목 옆 숫자는 남은 할 일/전체입니다.", "할 일 줄 오른쪽 [수정]으로 제목·마감일을 고치고(마감일을 비우면 '날짜 없음'), [삭제]는 확인 뒤 지우며 6.5초 안에 [되돌리기]로 다시 만들 수 있습니다. 목록 이름은 할 일 목록이 둘 이상일 때만 보입니다.", "로그인할 때 할 일 권한도 함께 허용하면 따로 연결하지 않아도 됩니다. 연결이 풀리면(약 1시간 뒤) 앱이 먼저 조용히 다시 연결을 시도하고, 안 되면 나오는 [연결] 버튼을 한 번 누르세요."]);
     const s_nm = sec("일정 제목 → 고객 찾기 (2026-11-17)", ["<b>낱말로 찾기(v579)</b>: 일정 제목에 고객의 전체 이름이 없어도, 제목의 낱말이 이름 안에 들어 있으면 고객을 추천합니다(예: 'Keiko 상담' → Okamoto Keiko). 미팅·상담 같은 흔한 말은 빼고 찾습니다. 영어 이름은 낱말마다 첫 글자만 대문자로 보입니다.", "<b>고객 연결 기록(v559)</b>: 일정에서 고객이 한 명으로 찾아지거나 [선택]·[무시]·[다시 선택]을 누르면, 그 연결(고객ID·담당 FC·고객의 FC·종류)을 구글 일정의 숨은 칸과 고객 폴더의 <b>일정매칭</b> 기록에 남깁니다. 그래서 다른 앱·관리 세션도 \"이 일정 = 어느 고객\"을 바로 알 수 있습니다. 화면 모양은 그대로이고, 설명란에는 적지 않습니다. 캘린더 수정 권한이 없으면 기록 파일에만 남깁니다.", "일정 화면을 <b>좌우로 밀면</b> Today는 전날·다음날, Week는 전주·다음주, Month는 전월·다음월로 넘어갑니다.", "Today 화면 맨 밑의 <b>오늘 동선</b> 카드: 회사 출발 → <b>영업</b>으로 표시한 시간 있는 일정만(시간 순, v714 — 비영업 일정은 지도에서 빠짐) → 회사 도착을 지도에 길로 그리고 총 거리·이동 시간을 보여 줍니다(세일즈 › 동선관리와 같은 지도). 위치를 못 찾은 일정은 지도에서 뺍니다.","일정 제목에 <b>등록된 고객 이름</b>이 있으면(‘고객’ 글자가 없어도, 날짜와 상관없이) 그 고객 카드가 일정에 붙고, 카드에서 장소 ‘입력’을 할 수 있습니다. 같은 이름의 고객이 여럿이면 [선택]으로 고르고, 상관없는 고객이면 [무시]로 숨깁니다. 등록된 고객에 없는 이름이면 아무것도 붙이지 않습니다. (2026-11-18: 하루 동안 쓰던 ‘이름 + 고객’ 규칙은 풀었습니다.)"]);
     const s_cal = sec("구글 캘린더 (표)", ["<b>Show</b>: 일정 화면에 보일 캘린더를 고릅니다. 꺼 두면 일정·정보를 켤 수 없습니다.", "<b>일정</b>: 영업 일정으로 쓸 캘린더입니다. 고객 매칭을 하고, 이동 거리·예상 시간·회사 출발·도착은 그 일정 카드의 <b>비영업</b> 버튼을 눌러 영업일정으로 바꾼 일정에만 계산됩니다(예전에 1팀 캘린더에 만든 일정은 그대로 영업일정). 켜면 정보도 함께 켜집니다.", "<b>정보</b>: 이 캘린더의 일정에서 고객 정보를 찾아 붙입니다. 끄면 일정도 꺼집니다."]);
@@ -7525,7 +7520,7 @@
     const s_xfc = sec("상담기록 저장 위치 (2026-11-26, v622)", ["고객 폴더 맨 위의 고객추가정보 파일이 보이지 않는 계정(자기 FC 폴더만 공유받은 FC)은 상담기록·세일즈 메모·고객 메모를 <b>그 FC 폴더 안의 '고객추가정보.xlsx'</b>에 저장합니다(처음 저장할 때 같은 양식으로 생김). 다른 FC의 기록은 보이지 않습니다.", "관리자는 맨 위 파일과 각 FC 폴더 파일을 합쳐서 봅니다. 관리자가 새로 쓰는 기록은 예전처럼 맨 위 파일에 들어갑니다."]);
     const s_orgin = sec("조직도 = 도입자 기준 (관리자, 2026-11-19)", ["<b>조직도</b>를 열면 팀원정보의 <b>도입자</b>를 따라 자리를 맞춥니다. 도입자가 팀원(이 앱 사용자)이면 그 사람 밑에, <b>도입자가 팀원에 없으면 관리자 바로 밑</b>에 둡니다.", "자리가 바뀐 사람이 있으면 알림이 뜨고, <b>아래 [저장]을 눌러 확인창을 거쳐야</b> 실제로 적용됩니다(조직도에 따라 고객·세일즈 페이지 접근 권한이 달라지기 때문). 저장하지 않고 나가면 그대로입니다.", "<b>민감정보·신입모드·주소록동기화</b>는 조직도가 아니라 관리자 화면 'FC 사용 설정'에서 사용자를 눌러 나오는 <b>사용자 정보</b>의 '신한FC 설정' 칸에서 켜고 끕니다. 누르면 바로 저장됩니다(2026-12-02).", "사용자·FC 목록(드롭다운·조직도·세일즈 FC 선택 등)은 모두 <b>사번순</b>으로 보입니다. 사번을 모르는 사람은 맨 뒤에 이름순(2026-12-03)."]);
     const s_an = sec("세일즈 > 계약진행 [분석보기] · 고객 분석 탭 (2026-12-03, v722)", ["일반·관리자 모드의 <b>세일즈 › 계약진행</b>에서 분석자료(보장 요약)가 있는 고객은 이름 줄 오른쪽에 <b>[분석보기]</b>가 나옵니다. 누르면 그 고객 정보 화면의 <b>분석</b> 탭이 바로 열립니다.", "고객 정보의 <b>분석</b> 탭은 신입 모드 분석 화면과 같은 모양입니다: <b>보장분석 요약 → Claude 보장분석</b>(중점사항 판정·컨설팅 방향) <b>→ 첨부자료</b>(최신순, Word·json 숨김). PDF는 누르면 열리고, 엑셀은 누르면 내용이 펼쳐집니다."]);
-    const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>v708</b>: 자격 유지 카드의 '…유지 예상' 표시를 뺐습니다. 승급관리의 평가월 고르기도 제목 옆으로 옮기고 설명 줄을 뺐습니다. [담아두기] 버튼 이름을 <b>[저장]</b>으로 바꿨습니다(하는 일은 같음: 목록에서 빼서 [담아둔 N]에 보관). 후보자 고르기 칸은 제목 '후보자정보' 바로 옆에 있습니다. 팀원정보는 [수정] 왼쪽 <b>[사용자 정보]</b>를 누르면 그 팀원의 사용자 정보(민감정보·신입모드·주소록동기화 포함)가 열립니다.", "<b>팀원 전환 기본값(v707)</b>: 새로 FC 사용 목록에 올라가는 사람은 <b>신입모드 켬</b>, 민감정보·주소록동기화는 끔으로 시작합니다. 사용자 정보에서 바꿀 수 있습니다.", "<b>팀원 전환 → 사용자 정보(v678)</b>: [전환]하면 FC 사용 목록에 올리면서 사용자 정보에 사번·통신사·연락처·주소·입사일·메모를 함께 넣습니다(빈 칸은 넣지 않음, 연락처는 010-0000-0000). 이메일이 <b>지메일일 때만</b> 그 이메일로 사용자를 만들고, 다른 메일이면 이메일 미입력으로 둡니다.", "<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, 구글 Gemini가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
+    const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>v708</b>: 자격 유지 카드의 '…유지 예상' 표시를 뺐습니다. 승급관리의 평가월 고르기도 제목 옆으로 옮기고 설명 줄을 뺐습니다. [담아두기] 버튼 이름을 <b>[저장]</b>으로 바꿨습니다(하는 일은 같음: 목록에서 빼서 [담아둔 N]에 보관). 후보자 고르기 칸은 제목 '후보자정보' 바로 옆에 있습니다. 팀원정보는 [수정] 왼쪽 <b>[사용자 정보]</b>를 누르면 그 팀원의 사용자 정보(민감정보·신입모드·주소록동기화 포함)가 열립니다.", "<b>팀원 전환 기본값(v707)</b>: 새로 FC 사용 목록에 올라가는 사람은 <b>신입모드 켬</b>, 민감정보·주소록동기화는 끔으로 시작합니다. 사용자 정보에서 바꿀 수 있습니다.", "<b>팀원 전환 → 사용자 정보(v678)</b>: [전환]하면 FC 사용 목록에 올리면서 사용자 정보에 사번·통신사·연락처·주소·입사일·메모를 함께 넣습니다(빈 칸은 넣지 않음, 연락처는 010-0000-0000). 이메일이 <b>지메일일 때만</b> 그 이메일로 사용자를 만들고, 다른 메일이면 이메일 미입력으로 둡니다.", "<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, Claude가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
     const s_clm = sec("청구 탭 (고객 정보, v676 2026-11-30 바뀜)", ["<b>내 손글씨</b>: v680(2026-12-01)에 설정의 ‘내 손글씨 (청구서용)’ 카드를 없앴습니다. 이미 저장해 둔 숫자 손글씨·공용 손글씨는 개인청구서 날짜 넣기에 그대로 씁니다. (예전 설명) 설정 › 내 손글씨 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 3개: <b>개인청구서 업로드 · 기본청구서 선택 · 청구기록</b>(v676: 병원서류 없앰). 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>청구기록</b>: 어떤 청구를 했는지 글로 적고 [저장]하면 이 고객의 <b>상담기록</b>에 ‘[보험금청구 신청] 적은 내용’으로 날짜·시간과 함께 남고, 청구기록 목록에도 보입니다(목록은 상담기록에서 보험금청구 신청 줄만 모은 것).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 <b>올린 파일 그대로</b>(해상도·모양을 바꾸지 않음) 이 고객 청구서로 저장합니다. ×는 삭제(드라이브 휴지통). 다른 계정(FC)이 올린 파일은 그 사람만 휴지통으로 보낼 수 있어, 관리자가 지우면 고객 폴더에서만 빠집니다(v683).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본)를 이어 붙여 한 PDF로 내려받습니다. 개인청구서는 <b>지금 있는 파일 그대로</b> 이어 붙여 한 PDF로 내려받습니다(다시 그리거나 압축하지 않음, 사진은 원래 해상도 그대로 한 쪽). <b>기본청구서는 회색조</b>(300dpi)로 만들고 1쪽 위쪽에 담당 FC 연락 박스만 넣습니다(날짜·동의 체크는 넣지 않음). 아래에는 다운로드 버튼만 있고, 드라이브에 PDF를 따로 남기지 않습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. PC에서는 파일을 자료 탭 화면에 <b>끌어다 놓아도</b> 바로 올라갑니다(v684). <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
     const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_an, s_tm, s_ph, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_mg, s_ntf, s_login, s_go, s_map, s_inst];
@@ -9923,14 +9918,15 @@
   }
   const aiUnmask = (str, map) => { let r = String(str == null ? "" : str); for (const [k, v] of map) r = r.split(k).join(v); return r; };
   let aiGemCache = null; // { t, v } 설정을 읽은 시각·결과 (키는 메모리에만)
-  async function aiGeminiConfig() {
+  async function aiGeminiConfig() { // v723: 이름은 그대로, 이제 Claude 키를 찾음 — 관리자 설정(shlife-설정.json claudeKey) → 말만해요_설정.json claudeKey
     if (aiGemCache && Date.now() - aiGemCache.t < (aiGemCache.v ? 3600000 : 60000)) return aiGemCache.v;
     let v = null;
-    try {
+    try { const st = await loadSettings(); if (st && typeof st.claudeKey === "string" && st.claudeKey.trim()) v = { key: st.claudeKey.trim(), model: CLAUDE_MODEL }; } catch (e) { v = null; }
+    if (!v) try {
       const fs = await gdQuery("name = '말만해요_설정.json' and trashed = false");
       for (const f of fs) {
         const j = await gdFetch(GDAPI + "/files/" + encodeURIComponent(f.id) + "?alt=media&supportsAllDrives=true");
-        if (j && typeof j.geminiKey === "string" && j.geminiKey.trim()) { v = { key: j.geminiKey.trim(), model: String(j.model || "gemini-2.5-flash").trim() || "gemini-2.5-flash" }; break; }
+        if (j && typeof j.claudeKey === "string" && j.claudeKey.trim()) { v = { key: j.claudeKey.trim(), model: CLAUDE_MODEL }; break; }
       }
     } catch (e) { v = null; }
     aiGemCache = { t: Date.now(), v };
@@ -9949,15 +9945,12 @@
     try { names = [...new Set((await loadLists()).map((r) => baseName(r.name)).filter(Boolean))]; } catch (e) { names = []; }
     const m = aiMaskText(raw.replace(/\s+/g, " ").trim(), names);
     const now = new Date(), today = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-    console.info("[AI→Gemini 보내는 글]", m.text); // 확인용: 이름·민감 숫자가 가려졌는지
+    console.info("[AI→Claude 보내는 글]", m.text); // 확인용: 이름·민감 숫자가 가려졌는지
     let j;
     try {
-      const gemReq = { systemInstruction: { parts: [{ text: AI_GEM_PROMPT(today, AI_DOW[now.getDay()]) }] }, contents: [{ role: "user", parts: [{ text: m.text }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } };
-      let res = await gemCall(cfg, gemReq, null); // v565: 모델 기억·없는 모델 건너뛰기·20초 제한·생각 끄기
-      if (!res || !res.ok) return null;
-      const d = await res.json();
-      const txt = ((((d.candidates || [])[0] || {}).content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || "").join("");
-      j = JSON.parse(txt.replace(/^```json\s*|\s*```$/g, ""));
+      const txt = await claudeCall(cfg, { system: AI_GEM_PROMPT(today, AI_DOW[now.getDay()]), text: m.text }, null); // v723: Claude
+      if (!txt) return null;
+      j = aiJson(txt);
     } catch (e) { return null; }
     if (!j || typeof j !== "object") return null;
     const dm = String(j.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -9984,7 +9977,7 @@
       const g = await aiAskGemini(txt);
       if (g && g.noKey) noKey = true; else it = g;
     }
-    if (!it) return aiShowMsg("못 알아들었습니다. 이렇게 말해 보세요.<br>• “홍길동 검색”<br>• “내일 오후 3시 홍길동 상담 일정 추가”<br>• “오늘 일정 보여줘”" + (noKey ? "<br><small>말만해요 설정에서 Gemini 키를 넣으면 더 많은 말을 알아들어요.</small>" : ""));
+    if (!it) return aiShowMsg("못 알아들었습니다. 이렇게 말해 보세요.<br>• “홍길동 검색”<br>• “내일 오후 3시 홍길동 상담 일정 추가”<br>• “오늘 일정 보여줘”" + (noKey ? "<br><small>관리자 설정에서 Claude 키를 넣으면 더 많은 말을 알아들어요.</small>" : ""));
     if (it.kind === "needTitle") return aiShowMsg("무슨 일정인지 알려 주세요. 예: “내일 오후 3시 홍길동 상담 일정 추가”");
     $("aiMsg").hidden = true;
     let head, line1, line2 = "";
