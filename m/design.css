@@ -2769,3 +2769,14 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .jf-dd > summary::-webkit-details-marker { display: none; }
 .jf-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-height: 220px; overflow: auto; text-align: left; }
 .jf-list label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+
+/* v722: 계약진행 [분석보기] · 고객 분석 탭(신입 분석 화면 모양) */
+#salesView .sline.l1 .ar-btn.an { color: #c4643f; border-color: rgba(217,119,87,.6); background: rgba(217,119,87,.08); margin-right: 4px; }
+:root[data-theme="dark"] #salesView .sline.l1 .ar-btn.an { color: #e08a6a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #salesView .sline.l1 .ar-btn.an { color: #e08a6a; } }
+#tabBody .an-tab { padding-top: 0; }
+#tabBody .an-tab > .cov:first-child, #tabBody .an-tab > .nbs-h:first-child { margin-top: 4px; }
+#tabBody .an-f { border-top: 1px solid var(--line); }
+#tabBody .an-f:first-child { border-top: 0; }
+#tabBody .an-f > .nbs-row { border-top: 0; }
+#tabBody .an-f .sheet { padding: 0 12px 10px; overflow-x: auto; }
