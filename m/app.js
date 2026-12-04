@@ -7835,11 +7835,25 @@
     if (a && (!used || a.token === used)) { try { localStorage.removeItem(GAUTH_KEY); } catch (e) { /* 무시 */ } }
     gTokenMem = null;
   }
+  // v738(2026-12-04 사용자 지시 "구글 로그인 모듈을 못 불러왔다고 에러"): 구글 로그인 스크립트(gsi/client)가 아직 안 받아졌거나 실패했으면
+  //   한 번 더 받아서 최대 15초 기다림. 그래도 없으면 예전과 같은 안내로 실패
+  let gisWait = null;
+  function gisLoad() {
+    const ok = () => !!(window.google && window.google.accounts && window.google.accounts.oauth2);
+    if (ok()) return Promise.resolve();
+    if (gisWait) return gisWait;
+    gisWait = new Promise((resolve, reject) => {
+      const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client?r=" + Date.now(); sc.async = true; document.head.appendChild(sc);
+      const t0 = Date.now(), tick = () => { if (ok()) return resolve(); if (Date.now() - t0 > 15000) return reject(new Error("구글 로그인 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도하세요.")); setTimeout(tick, 200); };
+      tick();
+    }).finally(() => { gisWait = null; });
+    return gisWait;
+  }
   // 구글 로그인 창(팝업) → 캘린더 읽기 권한 토큰 (1시간 유효, 버튼을 눌렀을 때만 호출)
   function requestGToken(prompt, noHint) {
     return new Promise((resolve, reject) => {
       const g = window.google && window.google.accounts && window.google.accounts.oauth2;
-      if (!g) return reject(new Error("구글 로그인 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하세요."));
+      if (!g) return gisLoad().then(() => requestGToken(prompt, noHint)).then(resolve, reject); // v738: 모듈이 아직 없으면 다시 받아서 기다린 뒤 이어서
       const client = g.initTokenClient({
         client_id: GCFG.clientId,
         scope: GSCOPE,
@@ -8370,7 +8384,7 @@
   function requestTasksToken(prompt) {
     return new Promise((resolve, reject) => {
       const g = window.google && window.google.accounts && window.google.accounts.oauth2;
-      if (!g) return reject(new Error("구글 로그인 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하세요."));
+      if (!g) return gisLoad().then(() => requestTasksToken(prompt)).then(resolve, reject); // v738
       const client = g.initTokenClient({
         client_id: GCFG.clientId, scope: TASKS_SCOPE, hint: (GD ? gAccount() : undefined) || undefined,
         callback: (r) => {
@@ -13843,7 +13857,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   function ctRequest() {
     return new Promise((resolve, reject) => {
       const g = window.google && window.google.accounts && window.google.accounts.oauth2;
-      if (!g) return reject(new Error("구글 로그인 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하세요."));
+      if (!g) return gisLoad().then(() => ctRequest()).then(resolve, reject); // v738
       const client = g.initTokenClient({
         client_id: GCFG.clientId, scope: CT_SCOPE, hint: gAccount() || undefined,
         callback: (r) => {
