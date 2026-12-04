@@ -1216,6 +1216,8 @@ html[data-view="customerView"] .ai-fab, html[data-view="introView"] .ai-fab { bo
 .smemo .sm-in { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
 .smemo .sm-in input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--t1); font-size: 14px; }
 .smemo .sm-save { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; }
+.smemo .sm-quick { flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--t2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.smemo .sm-quick:active { background: var(--line); }
 .smemo .sm-save:disabled { color: var(--t3, var(--t2)); opacity: .6; }
 /* v417: 영업 메모 칸 — 최근 상담 한 줄 + [더보기] 팝업 */
 .smemo .sm-last { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
