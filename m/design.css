@@ -2795,3 +2795,6 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 #salesView .sbulk .sb-n { font-size: 13px; color: var(--t2); font-variant-numeric: tabular-nums; }
 #salesView .sbulk .sb-acts { margin-left: auto; display: inline-flex; gap: 6px; }
 #salesView .sbulk .ar-btn[disabled] { opacity: .45; }
+
+/* v730: [통화안됨] 상담기록 빨간 글자 */
+.smemo .sm-noans, .sm-pop .sm-noans { color: var(--bad, #c0392b); }
