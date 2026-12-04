@@ -2806,3 +2806,7 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .an-tab .an-dl { flex: none; width: 36px; height: 36px; margin-right: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t2); padding: 0; }
 .an-tab .an-dl:active { background: var(--raised); }
 .an-tab .an-dl.busy { opacity: .5; }
+
+/* v737: 승급관리 도입현황 — 그래프를 목록 아래로 */
+.pr-card .pr-rank-low { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pr-card .pr-ibl:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
