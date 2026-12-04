@@ -1,6 +1,6 @@
 {
-  "name": "신한FC m",
-  "short_name": "신한FC m",
+  "name": "신한FC",
+  "short_name": "신한FC",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
