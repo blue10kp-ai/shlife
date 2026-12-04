@@ -737,8 +737,8 @@
   // 설정 > 화면의 [다크 모드] 체크. 고르지 않으면 폰 설정(시스템)을 따르고, 고르면 이 기기에서 그 모양으로 고정. 스타일의 '다크' 미디어 규칙을 켜고 끄는 방식이라 모든 화면에 함께 적용
   const THEME_KEY = "shlife.theme";
   // v428(2026-11-18 말만해요 규칙): 말만해요 안(embed)에서는 주소의 &theme=dark|light 를 그대로 따르고(앱 자체 설정보다 우선, 저장하지 않음), 말만해요 설정에서 바꾸면 postMessage(blue10kp-theme)로 알려 줌
-  let embedTheme = (() => { try { const q = new URLSearchParams(location.search), t = q.get("theme"); return q.get("embed") === "1" && (t === "dark" || t === "light") ? t : ""; } catch (e) { return ""; } })();
-  const themePref = () => embedTheme || (() => { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; } })(); // v414(2026-11-18 사용자 지시): 고른 적 없으면 다크 모드가 기본
+  let embedTheme = ""; // v739(2026-12-05 사용자 지시 "다크모드가 기본 디자인이고 화이트모드는 모두 삭제, 다크모드 선택도 없애"): 늘 다크(말만해요 안에서도)
+  const themePref = () => "dark";
   const darkMQ = (() => { try { return matchMedia("(prefers-color-scheme: dark)"); } catch (e) { return null; } })();
   const themeIsDark = () => { const p = themePref(); return p ? p === "dark" : !!(darkMQ && darkMQ.matches); };
   const themeOrig = window.__themeOrig || new WeakMap(); // index.html 머리에서 미리 적용하며 적어 둔 원래 값을 이어 씀
@@ -762,7 +762,7 @@
   }
   themeApply();
   window.addEventListener("load", themeApply);
-  document.addEventListener("change", (ev) => {
+  if (false) document.addEventListener("change", (ev) => { // v739: 다크 모드 고르기 없앰(늘 다크)
     if (!ev.target || ev.target.id !== "darkMode") return;
     const v = ev.target.checked ? "dark" : "light";
     if (embedTheme) { embedTheme = v; themeApply(); toast("말만해요 안에서는 말만해요 설정을 따릅니다(이번에만 바뀜)."); return; } // embed 중에는 저장하지 않음
@@ -775,7 +775,7 @@
   // ---------- 화면 전환 ----------
   // 오른손 모드: 설정에서 켜면(이 폰에만 저장) 하단 메뉴·탭·선택 버튼을 오른쪽으로 모음 (모양은 design.css의 .rh)
   const RH_KEY = "shlife.rightHand";
-  const rhOn = () => { try { return localStorage.getItem(RH_KEY) === "1"; } catch (e) { return false; } };
+  const rhOn = () => false; // v739(2026-12-05 사용자 지시 "오른손 모드도 없애"): 늘 꺼짐
   const rhApply = () => document.documentElement.classList.toggle("rh", rhOn());
   rhApply();
   const rhOptHtml = () => `<div class="fld rh-fld">
@@ -794,10 +794,9 @@
   });
   const rhCardHtml = () => { // v337(2026-11-15 사용자 지시): 화면 카드 3칸, 바꾸면 바로 저장
     const cur = readStartPref();
+    if (START_FIXED) return ""; // v739: 오른손·다크 모드 칸을 없애 '화면' 카드에 남는 칸이 없음
     return `<div class="card" id="startCard"><h3 class="sec-title">화면</h3><div class="disp3">
       <label class="d3"${START_FIXED ? " hidden" : ""}><span>시작 화면</span><select id="startPage" aria-label="시작 화면">${START_PAGES.map(([k, l]) => `<option value="${k}" ${cur.page === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      <label class="d3"><span>오른손 모드</span><span class="d3c"><input type="checkbox" class="cb" id="rhMode" ${rhOn() ? "checked" : ""}> 켜기</span></label>
-      <label class="d3" title="기본은 다크, 끄면 밝은 화면(내 설정 파일에 저장되어 다른 기기에서도 같음)"><span>다크 모드</span><span class="d3c"><input type="checkbox" class="cb" id="darkMode" ${themeIsDark() ? "checked" : ""}> 켜기</span></label>
     </div></div>`; // v682: 다크 모드를 오른손 모드 옆 칸으로 // v680: 시작하면 AI 바로 열기·“몰리야”로 AI 부르기 삭제
   };
   document.addEventListener("change", (ev) => {
@@ -6576,7 +6575,7 @@
     const row = (k, val, st) => `<span class="${st}"><i>${k}</i><b>${val}</b></span>`;
     const onoff = (x) => (x === true ? ["켬", "on"] : x === false ? ["끔", "off"] : ["–", "off"]);
     const ai = onoff(v ? !!v.ai : false), rh = onoff(v ? v.rh : null);
-    return `<div class="org-set"${self ? ' title="이 기기의 설정"' : ""}>${START_FIXED ? "" : row("시작", ld ? "…" : pg, "")}${row("AI", ld ? "…" : ai[0], ld ? "off" : ai[1])}${row("오른손", ld ? "…" : rh[0], ld ? "off" : rh[1])}</div>`;
+    return `<div class="org-set"${self ? ' title="이 기기의 설정"' : ""}>${START_FIXED ? "" : row("시작", ld ? "…" : pg, "")}${row("AI", ld ? "…" : ai[0], ld ? "off" : ai[1])}</div>`; // v739: 오른손 모드 없앰
   };
   // v370(2026-11-16 사용자 지시): 이메일 없이 이름만 넣어 등록한 사용자는 임시 키 '<이름>@email.pending'. 이메일을 채워 저장하면 모든 기록의 키를 바꿈
   const isPend = (em) => /@email\.pending$/.test(String(em || ""));
@@ -6981,10 +6980,9 @@
         ${isRoot ? "" : (() => { const jf = ((P.joinFor || {})[em] || []).map(String), all = [...new Set(Object.keys(P.names || {}).filter((x) => x !== em && !(P.archived || {})[x]).map((x) => String(P.names[x] || "").trim()).filter(Boolean))].sort(byNoName); return `<div class="pf-kv pf-jf"><span>가입설계동의 대신</span><details class="jf-dd"><summary>${jf.length ? esc(jf.join(", ")) : '<span class="hint">없음</span>'}</summary><div class="jf-list">${all.map((n) => `<label><input type="checkbox" class="cb" data-pf-jf="${esc(n)}" ${jf.includes(n) ? "checked" : ""}> ${esc(n)}</label>`).join("") || '<p class="hint">다른 사용자가 없습니다.</p>'}</div></details></div>`; })()}
         ${kv("고객 페이지 접근", lst(cust))}
         ${kv("세일즈 페이지 접근", lst(sales))}
-        ${kv("오른손 모드", onoff(st.rh))}
         ${pr.at ? kv("정보 저장", esc(String(pr.at).slice(0, 16).replace("T", " "))) : ""}
       </div>`}
-      <p class="hint pf-note">민감정보·신입모드·주소록동기화·가입설계동의 대신은 위 칸을 누르면 바로 저장됩니다. 권한·위치는 조직도에서 바꿉니다. 오른손 모드는 그 사용자 폰의 설정입니다. 개인 정보는 관리자만 보는 '관리자전용' 폴더에 저장됩니다. 이름·연락처만 그 사용자의 FC 폴더에도 복사됩니다(청구서 안내 박스용).</p>`;
+      <p class="hint pf-note">민감정보·신입모드·주소록동기화·가입설계동의 대신은 위 칸을 누르면 바로 저장됩니다. 권한·위치는 조직도에서 바꿉니다. 개인 정보는 관리자만 보는 '관리자전용' 폴더에 저장됩니다. 이름·연락처만 그 사용자의 FC 폴더에도 복사됩니다(청구서 안내 박스용).</p>`;
   }
   function profApplyMode() { const sh = $("profSheet"); if (!sh) return; sh.classList.toggle("pf-view", !profEdit); sh.querySelectorAll(".pf-form input, .pf-form select, .pf-form textarea").forEach((x) => { if (!x.classList.contains("ro")) x.disabled = !profEdit; }); }
   async function saveOrgProfile(btn) {
@@ -7506,7 +7504,7 @@
     const s_nm = sec("일정 제목 → 고객 찾기 (2026-11-17)", ["<b>낱말로 찾기(v579)</b>: 일정 제목에 고객의 전체 이름이 없어도, 제목의 낱말이 이름 안에 들어 있으면 고객을 추천합니다(예: 'Keiko 상담' → Okamoto Keiko). 미팅·상담 같은 흔한 말은 빼고 찾습니다. 영어 이름은 낱말마다 첫 글자만 대문자로 보입니다.", "<b>고객 연결 기록(v559)</b>: 일정에서 고객이 한 명으로 찾아지거나 [선택]·[무시]·[다시 선택]을 누르면, 그 연결(고객ID·담당 FC·고객의 FC·종류)을 구글 일정의 숨은 칸과 고객 폴더의 <b>일정매칭</b> 기록에 남깁니다. 그래서 다른 앱·관리 세션도 \"이 일정 = 어느 고객\"을 바로 알 수 있습니다. 화면 모양은 그대로이고, 설명란에는 적지 않습니다. 캘린더 수정 권한이 없으면 기록 파일에만 남깁니다.", "일정 화면을 <b>좌우로 밀면</b> Today는 전날·다음날, Week는 전주·다음주, Month는 전월·다음월로 넘어갑니다.", "Today 화면 맨 밑의 <b>오늘 동선</b> 카드: 회사 출발 → <b>영업</b>으로 표시한 시간 있는 일정만(시간 순, v714 — 비영업 일정은 지도에서 빠짐) → 회사 도착을 지도에 길로 그리고 총 거리·이동 시간을 보여 줍니다(세일즈 › 동선관리와 같은 지도). 위치를 못 찾은 일정은 지도에서 뺍니다.","일정 제목에 <b>등록된 고객 이름</b>이 있으면(‘고객’ 글자가 없어도, 날짜와 상관없이) 그 고객 카드가 일정에 붙고, 카드에서 장소 ‘입력’을 할 수 있습니다. 같은 이름의 고객이 여럿이면 [선택]으로 고르고, 상관없는 고객이면 [무시]로 숨깁니다. 등록된 고객에 없는 이름이면 아무것도 붙이지 않습니다. (2026-11-18: 하루 동안 쓰던 ‘이름 + 고객’ 규칙은 풀었습니다.)"]);
     const s_cal = sec("구글 캘린더 (표)", ["<b>Show</b>: 일정 화면에 보일 캘린더를 고릅니다. 꺼 두면 일정·정보를 켤 수 없습니다.", "<b>일정</b>: 영업 일정으로 쓸 캘린더입니다. 고객 매칭을 하고, 이동 거리·예상 시간·회사 출발·도착은 그 일정 카드의 <b>비영업</b> 버튼을 눌러 영업일정으로 바꾼 일정에만 계산됩니다(예전에 1팀 캘린더에 만든 일정은 그대로 영업일정). 켜면 정보도 함께 켜집니다.", "<b>정보</b>: 이 캘린더의 일정에서 고객 정보를 찾아 붙입니다. 끄면 일정도 꺼집니다."]);
     const s_addev = sec("일정 추가 (일정 화면)", ["<b>날짜 고르기(v561)</b>: 앱의 모든 날짜 칸(일정·할 일·청구·알림 기간·입사일·병역·졸업 연도·결혼기념일·자동차보험 갱신일)은 칸을 누르면 바로 아래에 달력이 떠서 고릅니다(직접 입력 없음). 기간은 시작과 끝을 차례로 누르고, [지우기]로 비울 수 있습니다. PC에서는 Enter로 열고 화살표·Enter로 고릅니다.", "[선택]으로 고객과 묶은 일정·할 일에는 <b>[해당 없음]</b> 버튼이 보이지 않습니다. [다시 선택]으로 풀면 다시 보입니다.", "<b>일정과 고객이 묶여 있으면</b>(이름이 맞는 고객이 있어 [선택]을 눌러 한 명과 연결한 일정만, [다시 선택]이 보이는 상태) 카드 왼쪽에 <b>파란색 굵은 선</b>이 보입니다.", "<b>일정 카드의 [수정]·[삭제] 버튼은 평소에 접혀 있습니다.</b> ([할 일로]는 [영업/비영업] 왼쪽에 항상 보입니다.) 일정 칸(시간 줄이든 제목 줄이든)을 터치하면 제목 줄 아래 오른쪽 끝으로 펼쳐지고, 한 번 더 터치하면 접힙니다. [영업/비영업]은 예전처럼 윗줄 오른쪽에 항상 보입니다. <b>[수정]</b>에는 <b>종일</b> 체크가 있어, 종일 일정은 체크를 풀고 시작·종료 시간을 넣으면 시간 일정으로, 시간 일정은 체크하면 종일 일정으로 저장됩니다.", "<b>관리자</b>는 이미 있는 일정을 <b>[수정]</b>할 때도 맨 아래 <b>작성자</b>를 바꿀 수 있습니다(고르는 사람은 내가 쓸 수 있는(공유받은) 캘린더를 가진 사람만, 본인으로 되돌리면 작성자 표시가 지워짐). 할 일 [수정]의 <b>사용자</b>도 같은 사람들 중에서 고릅니다.", "<b>2026-11-18부터</b> 추가 칸 맨 위에서 <b>[일정]</b>과 <b>[할 일]</b>을 먼저 고릅니다. <b>일정</b>은 제목·캘린더·날짜·종일/시간·장소(관리자는 작성자), <b>할 일</b>은 제목·<b>마감일</b>·메모(관리자는 <b>사용자</b>도 고름)만 입력하고 [할 일 등록]을 누르면 구글 할 일(기본 목록)에 그 날짜가 마감인 할 일이 만들어집니다(처음 한 번은 할 일 연결 창이 뜰 수 있음).", "<b>마이크 버튼(v724)</b>: [추가] 오른쪽 마이크를 누르면 AI 창이 열리고 바로 듣습니다. 말하면 Claude가 날짜·시간·제목으로 풀어 확인 카드를 보여 주고, [실행]을 누르면 일정에 들어갑니다(Claude 키가 없으면 규칙으로 해석). Today/Week/Month와 날짜 줄은 스크롤해도 위에 고정됩니다.", "일정 화면 오른쪽 위의 <b>추가</b> 버튼을 누르면 제목·캘린더·날짜·시간(또는 종일)·장소를 넣어 새 일정을 구글 캘린더에 등록할 수 있습니다. 처음 열 때 캘린더는 1팀이 선택되어 있습니다.", "일정은 처음에 모두 <b>비영업일정</b>입니다. 카드의 <b>비영업</b> 버튼(수정 왼쪽)을 누르면 <b>영업일정</b>이 되어 이동 거리·시간이 나옵니다(영업일정 카드에는 ‘영업’ 버튼이 나오고, 누르면 다시 비영업일정으로 돌아갑니다. 버튼 글자는 지금 상태입니다). (일정 위쪽의 [초기화] 버튼은 2026-11-19에 없앴습니다.) 새로 만든 일정과 1팀 외 캘린더의 일정은 비영업일정으로 시작합니다."]);
-    const s_sub = sec("세일즈 서브메뉴", ["<b>FC별 DB 따로(v726)</b>: 이달목표 DB는 고른 FC의 DB만 보입니다(최수진을 고르면 최수진 DB만, 김현성 DB는 FC 선택에서 김현성을 골라야 보임). 최수진 계정도 김현성을 골라 보고 고칠 수 있고, 고친 것은 두 파일에 같이 저장됩니다. 같은 DB가 파일에 두 줄(SOL 번호 줄과 옛 줄)로 있으면 SOL 번호 줄만 보여, 순서가 인트라넷 밸류업DB 화면과 같습니다.", "<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
+    const s_sub = sec("세일즈 서브메뉴", ["<b>위쪽 줄 · 검색 · 정렬(v739)</b>: 따행·이관·DB·계약진행 목록 위는 모두 같은 모양입니다. 첫 줄 = 건수와 보기 칩(신규·완료·지옥 등), 둘째 줄 = 전화·문자 필터(따행은 설문발송·설문응답·쿠폰, 이관은 참고 포함이 뒤에)와 [선택], 셋째 줄 = 검색창과 정렬. 검색창에 이름·연락처(숫자 일부도)·지역을 넣으면 쓰는 대로 바로 걸러집니다. 정렬은 이름·유입일·지역·단계(기본 = 원래 순서)이며, 옆 ↑↓ 버튼으로 방향을 바꿉니다. 값이 없는 고객은 맨 아래에 둡니다. DB 탭도 이관·따행처럼 월 화살표 없이 ‘이달목표 · 월’만 보입니다(DB 목록은 달과 상관없음).", "<b>FC별 DB 따로(v726)</b>: 이달목표 DB는 고른 FC의 DB만 보입니다(최수진을 고르면 최수진 DB만, 김현성 DB는 FC 선택에서 김현성을 골라야 보임). 최수진 계정도 김현성을 골라 보고 고칠 수 있고, 고친 것은 두 파일에 같이 저장됩니다. 같은 DB가 파일에 두 줄(SOL 번호 줄과 옛 줄)로 있으면 SOL 번호 줄만 보여, 순서가 인트라넷 밸류업DB 화면과 같습니다.", "<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
     const s_inflow = sec("DB 받은 FC와 진행하는 FC (유입FC, v514)", ["고객마다 <b>유입FC</b>(DB를 배분받은 FC) 칸이 있으면, 그 고객은 <b>유입FC의 이달목표 DB 목록</b>에 나옵니다. 담당FC(메인FC)가 다른 FC여도 DB 목록은 받은 FC 쪽입니다.", "DB 목록의 <b>보관 · 지옥 · 원복</b>(DB상태)은 유입FC 파일의 그 고객 줄에 저장됩니다. 영업단계 칩·전화·문자·상담기록은 담당FC 쪽에 남습니다(진행은 다른 FC가 할 수 있음).", "유입FC가 비어 있으면 예전처럼 담당FC 기준입니다.", "<b>배정FC</b>(v657): 다른 FC에게 배정된 DB를 내 파일에도 둔 줄은 내 DB 목록에 <b>배정: FC이름</b>으로 함께 보입니다. 배정받은 FC의 목록에는 그 FC 줄만 보입니다.", "그런 DB는 어느 쪽에서 보관 · 지옥 · 원복해도 두 파일에 같이 저장됩니다. 두 파일이 다르면 나중에 고친 쪽을 따릅니다."]);
     const s_od = OD_ON && sec("연체/실효 리스트 (2026-11-21)", ["세일즈 > 보고서의 <b>조건 보고서</b> 아래에 있습니다. 각 FC는 <b>본인 것만</b>, ESL(관리자·직급 ESL)은 <b>팀 전체</b>(FC를 고르거나 ‘전체’)를 봅니다. 자료는 각 FC 폴더 안에만 있어 드라이브에서 열어도 남의 것은 보이지 않습니다.", "<b>연체</b>: 가장 최근 확인일의 리스트를 ‘○월 ○일자 연체리스트’로 알려 주고 아래에 연체 계약 중 <b>최종납입 2~24회</b>만 보여 줍니다(회차를 모르면 넣고 ‘회차 모름’ 표시)(바로 전 확인일에 없던 계약은 <b>신규</b>, 실효리스트는 회차와 상관없이 모두). 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 연락처 번호를 누르면 한 번 더 물은 뒤 전화가 걸리고, 세일즈 화면 전화 버튼처럼 그 FC 이력에 통화 시도가 남습니다.", "<b>실효</b>: 그 아래 ‘○○○○년 ○월 실효리스트’와 실효 표(실효일이 그 달인 계약, 메인FC 기준, 지금 상태 = 실효 그대로·부활·해약), 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 위 요약 줄의 실효 숫자는 이 표의 건수입니다.", "‘전체’ PDF는 앞부분에 모든 FC를 이어 붙인 묶음(ESL이 볼 것), 뒷부분에 FC마다 새 쪽에서 시작하는 페이지(인쇄 뒤 FC별로 나눠 줄 것)가 들어 있습니다. FC 한 명을 고르면 데이터수집이 만든 PDF를 그대로 받습니다. 정식 확인일 기록이 생기기 전에는 시험 기록을 ‘시험 기록’으로 표시합니다."]);
     const s_stage = sec("영업단계 칩 (이관 · DB)", ["<b>다른 FC에서 진행 중이면(v515)</b>: 그 고객의 칩 값이 이 FC 데이터에 없으면, 같은 고객ID의 다른 FC 계약진행 중 가장 최근 단계가 칩에 보입니다(보이기만 하고 저장은 그대로). 이관받은 고객이 이관일 뒤 어느 FC에서든 새로 계약하면 PC 반영 때 그 이관은 자동으로 완료됩니다.", "이관·DB 목록의 고객 줄 오른쪽에 <b>통화 · AP · PC · 계약</b> 칩이 있고, 그 고객의 지금 영업단계인 칩만 색이 들어옵니다. 칩을 누르면 고객 시트의 ‘영업단계’ 칸에 누른 칩의 글자가 저장됩니다(칸이 없으면 새로 만듭니다). 이미 색이 켜진 칩을 다시 누르면 ‘고객의 영업상태를 제거하시겠습니까?’ 확인 뒤 빈칸이 됩니다."]);
@@ -7553,7 +7551,7 @@
     const s_cd = sec("팀관리 > 후보자정보 (관리자, 2026-11-19)", ["<b>v708</b>: 자격 유지 카드의 '…유지 예상' 표시를 뺐습니다. 승급관리의 평가월 고르기도 제목 옆으로 옮기고 설명 줄을 뺐습니다. [담아두기] 버튼 이름을 <b>[저장]</b>으로 바꿨습니다(하는 일은 같음: 목록에서 빼서 [담아둔 N]에 보관). 후보자 고르기 칸은 제목 '후보자정보' 바로 옆에 있습니다. 팀원정보는 [수정] 왼쪽 <b>[사용자 정보]</b>를 누르면 그 팀원의 사용자 정보(민감정보·신입모드·주소록동기화 포함)가 열립니다.", "<b>팀원 전환 기본값(v707)</b>: 새로 FC 사용 목록에 올라가는 사람은 <b>신입모드 켬</b>, 민감정보·주소록동기화는 끔으로 시작합니다. 사용자 정보에서 바꿀 수 있습니다.", "<b>팀원 전환 → 사용자 정보(v678)</b>: [전환]하면 FC 사용 목록에 올리면서 사용자 정보에 사번·통신사·연락처·주소·입사일·메모를 함께 넣습니다(빈 칸은 넣지 않음, 연락처는 010-0000-0000). 이메일이 <b>지메일일 때만</b> 그 이메일로 사용자를 만들고, 다른 메일이면 이메일 미입력으로 둡니다.", "<b>학과(v638)</b>: 최종학력에서 대학교·대학원을 고르면 학교명 옆에 <b>학과</b> 칸이 나옵니다.", "<b>담아두기(v563)</b>: [수정] 오른쪽 [담아두기]를 누르면 그 후보자는 위 고르기 목록에서 빠집니다(바로 [되돌리기] 가능). 제목 줄의 [담아둔 N]을 누르면 담아둔 후보자 목록이 나오고, 이름·연락처로 찾고, 이름을 눌러 정보를 보고, [꺼내기]로 다시 목록에 넣습니다.", "<b>후보자 추가(v562, v563에서 [추가]는 제목 줄 오른쪽)</b>: [추가] → 먼저 메모와 이미지(이력서·자기소개서·명함 사진, 끌어다 놓거나 눌러서 고르기)를 넣고 [분석해서 채우기]를 누르면, Claude가 읽어 후보자 정보 칸을 미리 채웁니다(색 칸). 확인하고 빈 칸을 채운 뒤 [완료]. [건너뛰고 직접 입력]도 됩니다.", "<b>수정의 자료로 채우기(v562)</b>: [수정]을 누르면 맨 위에 메모·이미지 칸이 나옵니다. [빈 칸만 채우기]는 있는 정보를 그대로 두고, [기존 정보도 바꾸기]는 읽은 값으로 덮어씁니다(바뀐 칸 아래에 이전 값). [저장]을 눌러야 저장됩니다.", "<b>자료 박스(v562, v566에서 올리기 더함)</b>: 상자 오른쪽 위 [올리기]를 누르거나 파일을 상자에 끌어다 놓으면 바로 올라갑니다(사진은 줄여서, PDF 등은 원본 그대로). 후보자정보 맨 아래에 올린 파일 목록이 나옵니다. 이름을 누르면 열리고, [삭제]하면 드라이브 휴지통으로 갑니다(30일 안에 되살림). 저장 위치: Claude/팀/후보자자료/후보자ID - 이름.", "<b>칸 고르기(v560)</b>: 수정할 때 고등학교는 학교명과 입학·졸업 년월(v601, 달력에서 고름), 최종학력은 고등학교·대학교·대학원 중 고르기(대학교·대학원을 고르면 옆에 학교명과 입학·졸업 년월 칸이 나옴, v601), 병역은 면제·육군·공군·해군 중 고르고 시작·끝 년월, 결혼여부는 체크와 결혼기념일(월·일)로 넣습니다. 예전에 글로 적은 값은 알아볼 수 있는 만큼 새 칸으로 옮겨 보여 주고, 저장하면 원래 글은 따로 남겨 둡니다.", "팀관리의 <b>[후보자정보]</b>(팀원정보 오른쪽)를 누르면 후보자 한 사람의 정보가 나옵니다. 맨 위 제목 줄 왼쪽 끝에 <b>‹ 팀관리</b>(v609, 팀원정보·도입현황도 같음), 그 아래 줄은 <b>후보자 드롭다운</b>이고, 그 아래 동그란 <b>사진</b>을 누르거나 사진 파일을 그 위에 끌어다 놓으면(v606) 사진을 넣거나 바꿉니다(v735부터 사진을 고르면 <b>위치·크기 맞추기</b> 창이 떠서 끌어서 옮기고 막대·두 손가락으로 크기를 맞춘 뒤 [적용]; v605, 후보자 자료 폴더에 '프로필사진.jpg'로 저장, 자료 목록에는 안 보임). <b>[수정]·[담아두기]</b>(수정 중에는 <b>[취소]·[저장]</b>)는 오른쪽 아래 하단 메뉴 바로 위에 떠 있는 상자에 늘 보입니다(v603).", "보이는 항목: <b>이름 · 사번 · 입사일 · 도입자(팀원 중에서 고름) · 소개자(도입자에게 소개한 사람, 팀원이 아닌 사람) · 영문이름 · 주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 고등학교(입학·졸업 년월) · 최종학력(대학교·대학원이면 학교명·입학·졸업 년월) · 병역(입대 년월) · 결혼여부(기념일) · 자녀여부 · 종교 · 취미 · 특기</b>, 그 아래 <b>짧은 질문 6개</b>와 <b>상세 자기소개서 3개</b>(질문 아래에 답).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 모든 항목을 고치고 <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 후보자 파일에 저장됩니다. 관리자에게만 보이고 기기에 남기지 않습니다. ", "<b>팀원 전환</b>: 정보가 다 들어가 있어도 자동으로 팀원이 되지는 않습니다. <b>필수 항목(이름 · 사번 · 입사일)</b>을 넣어 저장하면 맨 아래 <b>[팀원 전환]</b>이 눌리고(빠진 항목은 버튼 옆에 알려 줌), 그 버튼을 눌러야 등록이 시작됩니다. 누르면 확인 화면에서 <b>입사일(적어 둔 날짜) · 직급(기본 FC) · 도입자</b>를 확인하고 <b>[전환]</b>합니다. 사번이 숫자 8자리가 아니거나 팀원정보에 같은 사번이 있으면 전환하지 않습니다. 전환하면 후보자 기록(자기소개 포함)을 모두 팀원 파일로 옮겨 <b>팀원정보</b>에 나오고, 후보자 목록에는 <b>전환하지 않은 후보자만</b> 보입니다(후보자 기록은 지우지 않고 남겨 둠). 단계는 후보자 → 팀원 두 가지입니다(교육생 단계 없음). 앱 계정 등록·조직도·고객 폴더는 지금처럼 따로 합니다."]);
     const s_clm = sec("청구 탭 (고객 정보, v676 2026-11-30 바뀜)", ["<b>내 손글씨</b>: v680(2026-12-01)에 설정의 ‘내 손글씨 (청구서용)’ 카드를 없앴습니다. 이미 저장해 둔 숫자 손글씨·공용 손글씨는 개인청구서 날짜 넣기에 그대로 씁니다. (예전 설명) 설정 › 내 손글씨 카드의 [열기]. 숫자 0~9·하이픈(각 3번)·FC 이름·FC 서명·본인·년·월·일·V(3번)·○(2번), 모두 44칸을 펜이나 손가락으로 써 둡니다. 칸을 누르면 그 칸만 쓰거나 고치고(삭제도 여기서), [‹ 이전]·[다음 ›]으로 옮겨 가며, [빈 칸 이어서 쓰기]는 빈 칸만 차례로 엽니다. 저장은 내 FC 폴더 › _앱설정 › 손글씨(1팀 실무 양식과 같은 파일 이름 + 손글씨.json). 지금은 저장만 하고, 청구서에 넣는 자리는 다음에 정합니다.", "<b>고객 손글씨(v621)</b>: 청구 탭을 열면 고객 카드 전화번호 왼쪽에 [고객 손글씨] 버튼이 생깁니다(저장된 개수 2/3, 초록 점). 누르면 이름(서명 칸에도 씀)·은행명·계좌번호 세 가지를 고객이 펜이나 손가락으로 통째로 써서 [저장]합니다 — 있으면 [수정]·[삭제], 없으면 [쓰기], [빈 것 이어서 쓰기]는 없는 것만 차례로. 쓰기는 터치·펜이 되는 기기(아이패드·폰)에서만 됩니다. 저장은 고객 폴더 › 보험금청구 › 손글씨(배경 투명 PNG + 손글씨.json, 1팀 PC 스킬과 같은 형식)이고, 저장만 합니다. <b>[보험금청구서 다운로드]</b>를 누를 때 고른 기본청구서의 이름·서명·은행명·계좌번호 칸에 자동으로 넣어 한 PDF로 만듭니다(칸 위치가 정해진 곳: 한화손해보험·삼성화재·메리츠화재·신한라이프, 위치.json 이름칸·손글씨칸). v620의 ‘고객 정보 쓰기’ 버튼은 이것으로 바뀌었습니다.", "맨 위 메뉴 3개: <b>개인청구서 업로드 · 기본청구서 선택 · 청구기록</b>(v676: 병원서류 없앰). 누르면 아래 칸이 그 내용으로 바뀝니다(처음은 개인청구서).", "<b>청구기록</b>: 어떤 청구를 했는지 글로 적고 [저장]하면 이 고객의 <b>상담기록</b>에 ‘[보험금청구 신청] 적은 내용’으로 날짜·시간과 함께 남고, 청구기록 목록에도 보입니다(목록은 상담기록에서 보험금청구 신청 줄만 모은 것).", "<b>개인청구서</b>: 이 고객에게 올린 청구서가 보이고, 앞의 체크박스로 고릅니다. [업로드] 또는 끌어다 놓기로 올리면 <b>올린 파일 그대로</b>(해상도·모양을 바꾸지 않음) 이 고객 청구서로 저장합니다. ×는 삭제(드라이브 휴지통). 다른 계정(FC)이 올린 파일은 그 사람만 휴지통으로 보낼 수 있어, 관리자가 지우면 고객 폴더에서만 빠집니다(v683).", "<b>기본청구서</b>: 위쪽 담당 FC 칸(기본 = 로그인한 FC의 이름·연락처, 고칠 수 있음. 연락처는 내 FC 폴더의 본인 정보에서 가져오고, 고쳐서 내려받으면 다음부터 그 번호가 나옵니다)이 청구서 1쪽 안내 박스에 들어갑니다(예전 공용 샘플 ‘김신한’ 자리). 보험사는 <b>자주 쓴 서식(많이 쓴 순, 횟수 표시) → 추천 8곳 → 나머지 이름순</b>으로, 묶음 사이에 가로줄이 있습니다.", "<b>빠른 열기</b>: 고객 폴더의 파일 목록(계약·분석·청구서)은 미리 정리해 둔 목록에서 바로 보여 줍니다. 앱에서 올리거나 지우면 몇 초 뒤 목록이 저절로 고쳐지고, PC에서 넣은 파일은 30분 안에 따라잡습니다. 바로 보고 싶으면 탭 줄 오른쪽 끝 ↻를 누르세요.", "맨 아래 <b>[보험금청구서 다운로드]</b>: 개인청구서나 기본청구서를 하나라도 고르면 켜집니다. 고른 청구서(개인 → 기본)를 이어 붙여 한 PDF로 내려받습니다. 개인청구서는 <b>지금 있는 파일 그대로</b> 이어 붙여 한 PDF로 내려받습니다(다시 그리거나 압축하지 않음, 사진은 원래 해상도 그대로 한 쪽). <b>기본청구서는 회색조</b>(300dpi)로 만들고 1쪽 위쪽에 담당 FC 연락 박스만 넣습니다(날짜·동의 체크는 넣지 않음). 아래에는 다운로드 버튼만 있고, 드라이브에 PDF를 따로 남기지 않습니다."]);
     const s_docs = sec("자료 탭 (고객 정보, 2026-11-19)", ["고객 정보의 탭 맨 오른쪽(<b>청구 오른쪽</b>)에 <b>자료</b> 탭이 있습니다. 그 고객 폴더 아래 <b>‘자료’ 폴더</b>에 든 파일을 <b>썸네일</b>(작은 그림)로 보여 줍니다. 사진은 누르면 화면에서 크게, PDF는 새 창, 그 밖의 파일은 구글 드라이브에서 열립니다.", "화면 아래 줄의 <b>[수정]은 정보 탭에서만</b> 나옵니다(계약 · 분석 · 상담 · 청구 · 자료 탭에서는 [닫기]만). 자료 탭에서는 그 줄 <b>왼쪽 끝에 [업로드]</b>가 나오고, [선택]으로 자료를 고르는 중에는 [업로드]가 눌리지 않습니다. PC에서는 파일을 자료 탭 화면에 <b>끌어다 놓아도</b> 바로 올라갑니다(v684). <b>[업로드]</b>를 누르면 사진·파일을 여러 개 고를 수 있고, 올리면 바로 목록 맨 앞에 보입니다. 또 고객 폴더에 ‘자료’ 폴더가 없으면 그때 만듭니다. 파일 이름 앞에 오늘 날짜(YYYYMMDD)를 붙이고, 같은 이름이 있으면 덮어쓰지 않고 (2), (3)을 붙입니다. 한 파일 50MB까지 올릴 수 있습니다.", "<b>여러 개 삭제</b>: <b>[선택]</b>을 누르면 썸네일을 눌러 여러 개 고를 수 있고(고른 것은 파란 테두리와 체크), <b>[삭제]</b>로 한꺼번에 지웁니다. <b>[취소]</b>로 선택을 끝냅니다.", "썸네일 오른쪽 위 <b>×</b>를 누르면 확인 뒤 그 하나만 삭제합니다(구글 드라이브 <b>휴지통</b>으로 옮겨져 30일 안에는 되살릴 수 있습니다). 보기만 권한인 FC의 고객은 올리기·삭제 버튼이 나오지 않습니다."]);
-    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_theme, s_team, s_an, s_tm, s_ph, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_rh, s_save, s_bk, s_db, s_ct, s_mg, s_ntf, s_login, s_go, s_map, s_inst];
+    const parts = [grp("AI (아래 메뉴 맨 왼쪽)"), s_ai, s_wake, s_dsh, s_team, s_an, s_tm, s_ph, s_pr, s_ib, s_cd, s_orgin, s_jw, grp("검색"), s_srch, grp("고객 정보"), s_num, s_xfc, s_copy, s_clm, s_docs, s_cov, s_cmp, s_in, s_prog, grp("일정"), s_addev, s_nm, s_task, s_cal, grp("세일즈"), s_sub, s_rt, ...(s_od ? [s_od] : []), s_pg, s_mat, s_smemo, s_stage, s_inflow, s_nf, s_sms, grp("설정"), s_start, s_save, s_bk, s_db, s_ct, s_mg, s_ntf, s_login, s_go, s_map, s_inst];
     if (isAdmin()) parts.push(grp("관리자 (설정 화면 아래쪽)"), s_perm, s_add, s_sup, s_set);
     return iconBox + parts.join("");
   }
@@ -7997,7 +7995,7 @@
       const d = await resolveMyDir(false);
       const p = d ? await stReadJsonIn(d, MY_FILE) : null;
       if (p) { myPrefs = p; try { localStorage.setItem(myCacheKey(), JSON.stringify(p)); } catch (e) { /* 무시 */ } }
-      if (!embedTheme && p && (p.theme === "dark" || p.theme === "light") && themePref() !== p.theme) { try { localStorage.setItem(THEME_KEY, p.theme); } catch (e) { /* 무시 */ } themeApply(); const c = document.getElementById("darkMode"); if (c) c.checked = p.theme === "dark"; } // Drive에 저장된 다크/라이트가 있으면 그것을 따름
+      if (false && p && (p.theme === "dark" || p.theme === "light") && themePref() !== p.theme) { try { localStorage.setItem(THEME_KEY, p.theme); } catch (e) { /* 무시 */ } themeApply(); const c = document.getElementById("darkMode"); if (c) c.checked = p.theme === "dark"; } // Drive에 저장된 다크/라이트가 있으면 그것을 따름
     } catch (e) { console.error(e); }
     return myPrefs || {};
   }
@@ -10348,7 +10346,7 @@
 
   // ---------- 세일즈 (이달이관 · 이달 따행) + 전화·문자 '시도' 기록 ----------
   //   이관: 계약 단위(계약 시트 최근통화일시·최근문자일시 + 이력 시트에 계약ID와 함께 한 줄) / 따행: 고객 단위(고객 시트 최근통화일시·최근문자일시 + 이력에 계약ID 비움)
-  const SALES = { tab: "transfer", ym: "", showRef: false, arch: { transfer: false, dda: false, valueup: false }, data: null, df: { send: false, resp: false, coupon: false }, nf: { call: false, sms: false }, open: new Set(), dct: "", dcls: "", dact: true };
+  const SALES = { tab: "transfer", ym: "", showRef: false, arch: { transfer: false, dda: false, valueup: false }, data: null, df: { send: false, resp: false, coupon: false }, nf: { call: false, sms: false }, open: new Set(), dct: "", dcls: "", dact: true, q: "", sort: {} }; // v739: q = 세일즈 검색어, sort = 탭별 정렬 { k, d }
   const ymNow = () => { const d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1); };
   const ymShift = (ym, n) => { let y = +ym.slice(0, 4), m = +ym.slice(4) + n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + pad2(m); };
   const ymLabel = (ym) => ym.slice(0, 4) + "년 " + (+ym.slice(4)) + "월";
@@ -10694,7 +10692,7 @@
           : `${sep}<button type="button" class="ar-btn back" data-pgst="${esc(r.pid)}" data-to="진행">진행으로</button><button type="button" class="ar-btn go" data-pgst="${esc(r.pid)}" data-to="보관">보관으로</button>`;
       const an = r.custId && r.ents.some((e) => String(fieldOf(e, "보장요약") || "").trim()) ? `<button type="button" class="ar-btn an" data-pg-an="${esc(r.custId)}">분석보기</button>` : ""; // v722(2026-12-03 사용자 지시): 분석자료(보장요약)가 있으면 [분석보기] → 고객정보 분석 탭
       const meta = [r.start ? `시작 ${mdd(r.start)}` : "시작일 모름", r.stageDay ? `단계 ${mdd(r.stageDay)}` : "", r.end && view !== "진행" ? `${view} ${mdd(r.end)}` : "", r.from ? `출발 ${esc(r.from)}` : ""].filter(Boolean).join(" · ");
-      return `<div class="srow prow"><div class="sline l1"><span class="no">${i + 1}</span><span class="nmw n50 ${gradeClass(gradeOf({ entries: r.ents })) || "grade-good"}">${r.custId ? `<a href="#" data-cust="${esc(r.custId)}">${esc(r.name)}</a>` : esc(r.name)}${r.route ? ` <small class="ins">${esc(r.route)}</small>` : ""}</span><span class="rt">${an}${acts}</span></div>
+      return `<div class="srow prow" data-q="${esc(ssText(r))}"><div class="sline l1"><span class="no">${i + 1}</span><span class="nmw n50 ${gradeClass(gradeOf({ entries: r.ents })) || "grade-good"}">${r.custId ? `<a href="#" data-cust="${esc(r.custId)}">${esc(r.name)}</a>` : esc(r.name)}${r.route ? ` <small class="ins">${esc(r.route)}</small>` : ""}</span><span class="rt">${an}${acts}</span></div>
         <div class="sline prow-steps">${steps}</div>
         <div class="sline l3"><span class="si">${meta}</span>${r.prod ? `<span class="si pd">${esc(r.prod)}</span>` : ""}</div>${smemoHtml(r.name, smemoFc(r.custId, r.fc), ro)}</div>`;
     }).join("") + `</div>`;
@@ -10702,10 +10700,10 @@
   function renderProgPage(box, data, fcSel, userHtml, fcHtml) {
     const all = progRows(data, fcSel), view = SALES.pgv && PG_VIEWS.includes(SALES.pgv) ? SALES.pgv : "진행";
     const cnt = Object.fromEntries(PG_VIEWS.map((v) => [v, all.filter((r) => pgView(r) === v).length]));
-    const rows = all.filter((r) => pgView(r) === view);
+    const rows = salesSortRows(all.filter((r) => pgView(r) === view), "prog"); // v739: 정렬
     const bar = `<span class="prog-bar" role="group" aria-label="계약진행 보기">${PG_VIEWS.map((v) => `<button type="button" data-pgv="${v}" class="${v === view ? "on" : ""}">${v} ${cnt[v]}</button>`).join("")}</span>`;
     box.innerHTML = `<div class="sales-top"><div class="sline2 sl3${userHtml || fcHtml ? "" : " center"}"><div class="ymnav"><b>계약진행</b></div><span class="sl-rt">${userHtml}${fcHtml}</span></div></div>
-      <div id="salesBody"><div class="sales-info"><span>${rows.length}명</span>${bar}</div>` +
+      <div id="salesBody">${salesHead(`${rows.length}명`, bar, "", "", "prog")}` +
       (rows.length ? progRowsHtml(rows, view) : `<p class="hint pad">${fcSel ? esc(fcSel) + " " : ""}계약진행 ${esc(view)} 고객이 없습니다.</p>`) +
       `<p class="hint pad">단계를 눌러 바꿉니다(건너뛰어도 됩니다). ‘계약’을 누르면 완료로 옮겨집니다. 바꿀 때마다 이력에 남습니다.</p></div>`;
     box._prog = rows;
@@ -11216,7 +11214,7 @@
   // v93d 배치: ① 순번·이름(→피보) [이관 50% / 따행 30%] + 오른쪽 끝(이관 상태 칩 / 따행 칩 4개) ② 상품·보험료(아래 줄, 계약마다) ③ 계약일·생일·연락처[전화][문자]·직업(+따행은 모집FC) ④ 주소(+이관은 모집FC)
   function salesRowsHtml(rows, mark, ctx, openSet) {
     const it = (cls, lb, v) => (v === "" || v == null ? "" : `<span class="si ${cls || ""}">${lb ? `<i class="lb">${lb}</i>` : ""}${v}</span>`);
-    const grpOn = rows.some((r) => r.grp === 1); let pg;
+    const grpOn = !ssCur(SALES.tab).k && rows.some((r) => r.grp === 1); let pg; // v739: 다른 정렬을 고르면 지난 목표/이번 달 묶음 없이
     return `<div class="slist">` + rows.map((r, idx) => {
       const gh = grpOn && r.grp !== pg ? `<div class="sgrp">${r.grp === 1 ? "지난 목표" : "이번 달"}</div>` : ""; pg = r.grp;
       const mk = mark.get(r.key) || {};
@@ -11239,7 +11237,7 @@
         ? (r.prods && r.prods.length ? r.prods : [{ name: "계약 정보 없음(조회 제한)", fee: "" }])
         : [{ name: r.product, fee: r.fee }];
       const detail = isD ? `<div class="sline sub detail">방문완료 ${esc(r.dda.done || "-")} · 설문발송일 ${esc(r.dda.send || "-")} · 설문응답일 ${esc(r.dda.resp || "-")} · 쿠폰발송일 ${esc(r.dda.coupon || "-")}</div>` : "";
-      return gh + `<div class="srow${lv ? " lv lv-" + lv : ""}${r.ref ? " ref" : ""}${isD ? (r.dda.done ? " d-done" : " d-open") + " fold" + (openSet && openSet.has(r.key) ? " open" : "") : ""}" data-fold="${esc(r.key)}">
+      return gh + `<div class="srow${lv ? " lv lv-" + lv : ""}${r.ref ? " ref" : ""}${isD ? (r.dda.done ? " d-done" : " d-open") + " fold" + (openSet && openSet.has(r.key) ? " open" : "") : ""}" data-fold="${esc(r.key)}" data-q="${esc(ssText(r))}">
         <div class="sline l1">${SALES.pick && SALES.pickable && SALES.pickable(r) ? `<input type="checkbox" class="spick" data-pick="${esc(r.key)}" aria-label="${esc(r.holder)} 선택"${SALES.pick.has(r.key) ? " checked" : ""}>` : ""}<span class="no">${idx + 1}</span><span class="nmw ${isD ? "n30" : "n50"} ${gradeClass(gradeOf({ entries: (SALES.data && SALES.data.custById && SALES.data.custById.get(r.custId)) || [] })) || "grade-good"}">${r.custId ? `<a href="#" data-cust="${esc(r.custId)}">${esc(r.holder)}</a>` : esc(r.holder)}${r.ins ? ` <small class="ins">→ ${esc(r.ins)}</small>` : ""}${r.db && r.sexAge ? ` <small class="dbsa">${esc(r.sexAge)}</small>` : ""}${r.db && r.asgFc ? ` <small class="dbpg">배정: ${esc(r.asgFc)}</small>` : ""}${r.db && r.pgFc ? ` <small class="dbpg">진행: ${esc(r.pgFc)}</small>` : ""}</span><span class="rt">${chips}${arBtn}</span></div>
         ${(r.db ? [] : prodLines).map((p) => `<div class="sline prod"><span class="si pd">${esc(p.name)}${isD ? "" : st}</span><span class="si fe">${esc(p.fee ? wonText(p.fee) : "")}</span></div>`).join("")}
         ${r.db ? `<div class="sline l2 dbl">${it("", "배분", esc(String(r.cdate || "").slice(0, 10) || "-"))}<span class="si ph">${esc(fmtPhoneText(r.phoneText) || "연락처 없음")}<span class="sbtns">${salesBtn(r, "call", mk, ctx)}${salesBtn(r, "sms", mk, ctx)}</span></span></div>
@@ -11980,6 +11978,51 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   // keep: true = 지금 위치 그대로(칩·초기화·자동 반영), 위치 객체 = 그 위치로(고객 카드에서 돌아올 때), 없으면 맨 위(월·필터·탭·FC 변경)
   // v733(2026-12-04 사용자 지시): 버튼으로 화면만 바꾼 뒤 다시 그릴 때는 받아 둔 자료로 바로(드라이브 다시 읽기 없음)
   const renderSalesQuick = () => { SALES.quick = true; return renderSales(true); };
+  // ---------- v739(2026-12-05 사용자 지시 "세일즈 각 페이지 고객 검색 기능과 필드별 정렬기능"): 따행·이관·DB·계약진행 목록 위 검색 + 정렬 ----------
+  //   검색은 화면에 그린 줄을 바로 거르고(다시 그리지 않음, 한글 입력이 끊기지 않게), 정렬은 고르면 다시 그림. 둘 다 세일즈를 쓰는 동안 기억
+  const SS_K = [["", "기본"], ["name", "이름"], ["inflow", "유입일"], ["region", "지역"], ["stage", "단계"]]; // v739(2026-12-05 사용자 지시 "검색은 이름 연락처 지역, 정렬은 이름 유입일 지역 단계만")
+  const SS_KEYS = { transfer: SS_K, dda: SS_K, valueup: SS_K, prog: SS_K };
+  const SS_ASC = { name: true, region: true }; // 처음 고를 때 오름차순인 항목(나머지는 최신·큰 것 먼저)
+  const ssTab = () => (SALES.sub === "prog" ? "prog" : SALES.tab);
+  const ssCur = (tk) => (SALES.sort && SALES.sort[tk]) || { k: "", d: "asc" };
+  const ssEnts = (r) => (r.ents && r.ents.length ? r.ents : r.custId && SALES.data && SALES.data.custById ? SALES.data.custById.get(r.custId) || [] : []).concat(r.ent ? [r.ent] : []);
+  const ssRegion = (r) => { const es = ssEnts(r), a = String(es.map((e) => fieldOf(e, "지역")).find(Boolean) || es.map((e) => fieldOf(e, "주소")).find(Boolean) || r.addr || "").replace(/^\[[^\]]*\]\s*/, "").replace(/^\(?\d{5}\)?\s*/, "").trim(); return a ? oldRegion(a).split(/\s+/).slice(0, 2).join(" ") : ""; };
+  const ssInflow = (r) => dateKey(ssEnts(r).map((e) => fieldOf(e, "유입일")).find(Boolean) || (r.db ? r.cdate : ""));
+  const ssText = (r) => [r.holder, r.name, r.phoneText, String(r.phoneText || "").replace(/\D/g, ""), ...ssEnts(r).map((e) => String(e.phone || fieldOf(e, "연락처") || "")), ...ssEnts(r).map((e) => String(e.phone || fieldOf(e, "연락처") || "").replace(/\D/g, "")), ssRegion(r)].filter(Boolean).join(" ").toLowerCase();
+  function salesSortRows(rows, tk) {
+    const c = ssCur(tk); if (!c.k) return rows;
+    const stg = (r) => (r.dda ? DCHIPS.reduce((a, [f], i) => (r.dda[f] ? i : a), -1) : r.pid ? PG_STAGES.findIndex(([l]) => l === r.stage) : STAGE_CHIPS.findIndex(([l]) => l === r.stage));
+    const val = (r) => {
+      if (c.k === "name") return String(r.holder || r.name || "");
+      if (c.k === "inflow") return ssInflow(r);
+      if (c.k === "region") return ssRegion(r);
+      if (c.k === "stage") { const i = stg(r); return i < 0 ? "" : i; }
+      return "";
+    };
+    const m = c.d === "asc" ? 1 : -1; // 값이 없는 줄은 방향과 상관없이 맨 아래
+    return rows.map((r, i) => [r, val(r), i]).sort((a, b) => { const ea = a[1] === "", eb = b[1] === ""; if (ea || eb) return ea - eb || a[2] - b[2]; const x = typeof a[1] === "number" ? a[1] - b[1] : String(a[1]).localeCompare(String(b[1]), "ko"); return x * m || a[2] - b[2]; }).map((x) => x[0]);
+  }
+  function salesHead(cnt, bar, filt, sel, tk) {
+    const c = ssCur(tk), ks = SS_KEYS[tk] || SS_KEYS.transfer;
+    return `<div class="shd"><div class="sh1"><span class="sh-cnt">${cnt}<span class="sh-hit" hidden></span></span>${bar}</div>` +
+      (filt || sel ? `<div class="sh2"><span class="sh-f">${filt}</span>${sel}</div>` : "") +
+      `<div class="sh3"><label class="sh-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="salesQ" value="${esc(SALES.q || "")}" placeholder="이름·연락처·지역" aria-label="고객 검색" autocomplete="off" enterkeyhint="search"></label>` +
+      `<select id="salesSort" aria-label="정렬">${ks.map(([k, l]) => `<option value="${k}"${k === c.k ? " selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="sh-dir" data-sdir aria-label="정렬 방향 바꾸기 (지금 ${c.d === "asc" ? "오름차순" : "내림차순"})"${c.k ? "" : " disabled"}>${c.d === "asc" ? "↑" : "↓"}</button></div></div>`;
+  }
+  function salesApplyQ() {
+    const box = $("salesView"); if (!box) return;
+    const toks = String(SALES.q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    box.querySelectorAll("#salesBody .slist > .srow").forEach((r) => {
+      const t = r.dataset.q || "", hit = !toks.length || toks.every((k) => t.includes(k) || (/^[\d-]+$/.test(k) && t.includes(k.replace(/\D/g, ""))));
+      r.hidden = !hit; if (hit) { n++; const no = r.querySelector(".no"); if (no) no.textContent = n; }
+    });
+    box.querySelectorAll("#salesBody .slist > .sgrp").forEach((g) => { g.hidden = !!toks.length; });
+    const h = box.querySelector(".sh-hit"); if (h) { h.hidden = !toks.length; h.textContent = ` · 검색 ${n}`; }
+  }
+  document.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "salesQ") { SALES.q = ev.target.value; salesApplyQ(); } });
+  document.addEventListener("change", (ev) => { const t = ev.target; if (!t || t.id !== "salesSort") return; SALES.sort[ssTab()] = { k: t.value, d: SS_ASC[t.value] || !t.value ? "asc" : "desc" }; renderSalesQuick(); });
+  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("#salesView [data-sdir]"); if (!b) return; const tk = ssTab(), c = ssCur(tk); if (!c.k) return; SALES.sort[tk] = { k: c.k, d: c.d === "asc" ? "desc" : "asc" }; renderSalesQuick(); });
   async function renderSales(keep) { // 다시 그리는 동안 화면 높이를 유지해, 세로 스크롤바가 사라졌다 생기며 화면이 출렁이지 않게 함
     const box0 = $("salesView");
     if (box0 && box0.offsetHeight > 0) box0.style.minHeight = box0.offsetHeight + "px";
@@ -12001,14 +12044,14 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const top = (fcHtml) => `<div class="sales-top">
         <div class="seg"><button type="button" data-stab="dda" class="${SALES.tab === "dda" ? "on" : ""}">따행</button><button type="button" data-stab="transfer" class="${SALES.tab === "transfer" ? "on" : ""}">이관</button><button type="button" data-stab="valueup" class="${SALES.tab === "valueup" ? "on" : ""}">DB</button></div>
         <div class="sline2 sl3${SALES.userHtml || fcHtml ? "" : " center"}"><div class="ymnav">${SALES.stateTab ? `<b>이달목표 · ${ymLabel(ym)}</b>` : `<button type="button" data-ym="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b>${ymLabel(ym)}</b><button type="button" data-ym="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`}${top.note || ""}</div><span class="sl-rt">${SALES.userHtml || ""}${fcHtml}<select id="salesTab" aria-label="따행·이관·DB">${[["dda", "따행"], ["transfer", "이관"], ["valueup", "DB"]].map(([k, l]) => `<option value="${k}" ${SALES.tab === k ? "selected" : ""}>${l}</option>`).join("")}</select></span></div></div>`; // v348: 넓은 화면 = 월 이동 가운데, 오른쪽 [사용자][FC][따행]. v345(2026-11-15 사용자 지시): 따행·이관·DB 탭 → 월 줄 오른쪽 드롭박스, 사용자·FC 선택도 같은 줄
-    if (!keep || !box.querySelector("#salesBody .slist, #salesBody .sales-info")) box.innerHTML = top(SALES.fcHtml || "") + `<div id="salesBody"><p class="hint pad">불러오는 중…</p></div>`; // 불러오는 동안에도 지난번 FC 선택창을 그대로 두어 월 줄이 위아래로 흔들리지 않게 // keep이면 기존 목록을 그대로 두고 새 내용으로 바꿈
+    if (!keep || !box.querySelector("#salesBody .slist, #salesBody .sales-info, #salesBody .shd")) box.innerHTML = top(SALES.fcHtml || "") + `<div id="salesBody"><p class="hint pad">불러오는 중…</p></div>`; // 불러오는 동안에도 지난번 FC 선택창을 그대로 두어 월 줄이 위아래로 흔들리지 않게 // keep이면 기존 목록을 그대로 두고 새 내용으로 바꿈
     try {
       const quick = SALES.quick && SALES.lastData; SALES.quick = false;
       const [data] = quick ? [SALES.lastData] : await Promise.all([loadSalesData(), loadMyPrefs().catch(() => {}).then(() => smemoPrep()), refreshSalesExtra()]); SALES.lastData = data; // v597: 데이터·내 설정·권한 확인(1분 간격 그대로)·상담기록을 동시에. v411: 메모 칸을 켠 경우만 상담기록 파일을 읽음
       if (req !== salesReq) return;
       // v394(2026-11-17, 확정안 5-3·5-4): 이관상태·따행상태 칸이 있는 파일은 '목표' 상태 기준 목록(달 이동 없음, 이번 달 것이 위·지난 목표가 아래)
       { const hasTrState = data.contracts.some((c) => c.row && "이관상태" in c.row), hasFoState = (data.follow ? data.follow.rows : []).some((f) => "따행상태" in f);
-        SALES.stateTab = (SALES.tab === "transfer" && hasTrState) || (SALES.tab === "dda" && hasFoState);
+        SALES.stateTab = (SALES.tab === "transfer" && hasTrState) || (SALES.tab === "dda" && hasFoState) || SALES.tab === "valueup"; // v739(2026-12-05 사용자 지시): DB는 달과 상관없는 목록이라 월 화살표 없이 "이달목표 · 월"
         if (SALES.stateTab) { SALES.ym = ym = ymNow(); } }
       const myFc = await myFcName();
       if (req !== salesReq) return;
@@ -12047,7 +12090,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       if (SALES.sub === "prog") { // 세일즈 > 계약진행 (이달목표·자료와 같은 FC 선택을 씀)
         const fcHtmlP = selFcs.length > 1 ? `<select id="salesFc" aria-label="FC 선택">${selFcs.map((f) => `<option value="${esc(f)}"${f === fcSel ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>` : "";
         SALES.data = data; SALES.userHtml = userHtml; SALES.fcHtml = fcHtmlP;
-        renderProgPage(box, data, fcSel, userHtml, fcHtmlP);
+        renderProgPage(box, data, fcSel, userHtml, fcHtmlP); salesApplyQ();
         if (anchor) salesRestore(anchor); else if (!keep) window.scrollTo(0, 0);
         return;
       }
@@ -12072,7 +12115,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const mark = contactMarks(data, ym);
       // 전화·문자 필터: 체크한 것을 아직 안 한(시도 ✓ 없는) 고객만 (둘 다 체크하면 둘 다 안 한 고객)
       const nf = SALES.nf, nfOn = nf.call || nf.sms;
-      const rows = nfOn ? rows0.filter((r) => { const mk = (r.key && mark.get(r.key)) || {}; return (!nf.call || !mk.call) && (!nf.sms || !mk.sms); }) : rows0;
+      const rows = salesSortRows(nfOn ? rows0.filter((r) => { const mk = (r.key && mark.get(r.key)) || {}; return (!nf.call || !mk.call) && (!nf.sms || !mk.sms); }) : rows0, SALES.tab); // v739: 고른 정렬
       const nfBox = (k, l) => `<label><input type="checkbox" data-nf="${k}" ${nf[k] ? "checked" : ""}> ${l}</label>`;
       const nfHtml = `<div class="nfilter"><span class="dfl">${nfBox("call", "전화")}${nfBox("sms", "문자")}</span></div>`;
       const ctx = { tpl: smsTemplate(SALES.tab === "transfer" ? "transfer" : SALES.tab === "valueup" ? "valueup" : "dda") /* v651: DB 탭 = DB 문구 */, fcName: fcSel || myFc };
@@ -12092,13 +12135,18 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const bulkBar = SALES.pick && bulkActs.length ? `<div class="sbulk"><label class="sb-all"><input type="checkbox" data-pickall${pickN && pickN === pickRows.length ? " checked" : ""}> 전체</label><span class="sb-n">${pickN}명 선택</span><span class="sb-acts">${bulkActs.map(([to, lb, cls]) => `<button type="button" class="ar-btn${cls ? " " + cls : ""}" data-bulk="${to}"${pickN ? "" : " disabled"}>${lb}</button>`).join("")}</span></div>` : "";
       SALES.data = data;
       top.note = ymNote;
+      // v739(2026-12-05 사용자 지시 "이달 목표에 있는 세 페이지 리스트 위쪽 디자인 통일"): 따행·이관·DB 모두 ① 건수 + 보기 칩 ② 필터(전화·문자 먼저, 탭별 필터 뒤) + [선택] ③ 검색 + 정렬
+      const dfBox = (k, l) => `<label><input type="checkbox" data-df="${k}" ${df[k] ? "checked" : ""}> ${l}</label>`;
+      const tabF = SALES.tab === "dda" ? `<i class="dsep" aria-hidden="true"></i>${dfBox("send", "설문발송")}${dfBox("resp", "설문응답")}${dfBox("coupon", "쿠폰")}` : SALES.tab === "transfer" && refN ? `<i class="dsep" aria-hidden="true"></i><label><input type="checkbox" id="salesRef" ${SALES.showRef ? "checked" : ""}> 참고 포함 ${refN}</label>` : "";
+      const headHtml = salesHead((SALES.tab === "transfer" ? `${rows.length}건 · ${holders}명` : `${rows.length}명`) + (marked ? ` · 시도 ✓ ${marked}` : ""), arBar, nfBox("call", "전화") + nfBox("sms", "문자") + tabF, selBtn, SALES.tab);
       SALES.userHtml = userHtml; SALES.fcHtml = (selFcs.length > 1 ? `<select id="salesFc" aria-label="FC 선택">${selFcs.map((f) => `<option value="${esc(f)}"${f === fcSel ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>` : "");
       box.innerHTML = top(SALES.fcHtml) +
-        `<div id="salesBody">${SALES.tab === "dda" ? `<div class="sales-info"><span>${selBtn}${arState === "del" ? "지옥 " : arState ? "완료 " : ""}${rows.length}명</span><span class="dfl dfl-in"><span class="dfg"><b class="dfk">설문</b><label><input type="checkbox" data-df="send" ${df.send ? "checked" : ""}> 발송</label><label><input type="checkbox" data-df="resp" ${df.resp ? "checked" : ""}> 응답</label></span><i class="dsep" aria-hidden="true"></i><span class="dfg"><label><input type="checkbox" data-df="coupon" ${df.coupon ? "checked" : ""}> 쿠폰</label></span><i class="dsep" aria-hidden="true"></i><span class="dfg">${nfBox("call", "전화")}${nfBox("sms", "문자")}</span></span>${arBar}</div>` : `<div class="sales-info${dbv === "arch" || dbv === "del" ? " db4" : ""}"><span>${selBtn}${SALES.tab === "dda" ? (bMode ? `${(SALES.dct || SALES.dcls || dfOn) ? `필터 ${rows.length}명` : `표시 ${rows.length}명`}` : `전체 ${allRows.length}명(미완료 ${allRows.filter((r) => !(r.dda && r.dda.done)).length}명)${dfOn ? ` · 필터 ${rows.length}명` : ""}`) : (SALES.tab === "valueup" ? `${dbv === "del" ? "삭제 " : dbv === "ctr" ? "계약 " : arState ? "보관 " : ""}${rows.length}명` : `${arState ? "보관 " : ""}${rows.length}건 · ${holders}명`)}${marked ? ` · 시도 ✓ ${marked}` : ""}${SALES.tab === "dda" ? ` <span class="hint">(시도 ✓ 기준 ${ymLabel(ym)})</span>` : ""}</span>${SALES.tab === "valueup" ? `<span class="sinfo-r"><span class="nfl">${nfBox("call", "전화")}${nfBox("sms", "문자")}</span>${arBar}</span>` : ""}${SALES.tab === "transfer" ? `<span class="sinfo-r"><span class="nfl">${nfBox("call", "전화")}${nfBox("sms", "문자")}</span>${arBar}${refN ? `<label class="ref-toggle"><input type="checkbox" id="salesRef" ${SALES.showRef ? "checked" : ""}> 참고 포함(${refN})</label>` : ""}</span>` : ""}</div>`}` +
+        `<div id="salesBody">${headHtml}` +
         
         bulkBar + (rows.length ? salesRowsHtml(rows, mark, ctx, SALES.open) : `<p class="hint pad">${SALES.tab === "transfer" ? ymLabel(ym) + " " : ""}${fcSel ? fcSel + " " : ""}${SALES.tab === "transfer" ? "이관" : SALES.tab === "valueup" ? (dbv === "new" ? "신규 DB" : "DB") : "따행"}${dbv === "del" ? " 지옥" : dbv === "ctr" ? " 계약" : isDbTab ? (arState ? " 보관" : "") : arState === "del" ? " 지옥" : arState ? " 완료" : " 신규"} 고객이 없습니다.${nfOn ? " (전화·문자 필터를 확인해 주세요)" : ""}</p>`) +
         (SALES.tab === "valueup" || !readQueue().length ? "" : `<p class="hint pad">아직 저장 안 된 기록 ${readQueue().length}건은 앱이 다시 열리면 반영합니다.</p>`) /* v422: '시도' 안내문구는 없앰 */ + `</div>`;
       box._rows = rows; box._mark = mark;
+      salesApplyQ();
       if (anchor) salesRestore(anchor); else if (!keep) window.scrollTo(0, 0);
     } catch (e) { if (req === salesReq) { $("salesBody").innerHTML = ""; handleError(e); } }
   }

@@ -2810,3 +2810,23 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v737: 승급관리 도입현황 — 그래프를 목록 아래로 */
 .pr-card .pr-rank-low { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pr-card .pr-ibl:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* v739: 세일즈 목록 위쪽 줄 통일(따행·이관·DB·계약진행) — 건수+보기 칩 / 필터+[선택] / 검색+정렬 */
+#salesView .shd { display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 8px; font-size: 13px; color: var(--t2); }
+#salesView .shd .sh1, #salesView .shd .sh2, #salesView .shd .sh3 { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+#salesView .shd .sh1, #salesView .shd .sh2 { justify-content: space-between; }
+#salesView .shd .sh-cnt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#salesView .shd .sh-f { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--t1); }
+#salesView .shd .sh-f label { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; font-size: 12.5px; line-height: 20px; }
+#salesView .shd .sh-f input { width: 15px; height: 15px; margin: 0; flex: none; }
+#salesView .shd .sh-f .dsep { display: inline-block; width: 1px; height: 14px; background: var(--line); }
+#salesView .shd .sel-btn { margin-right: 0; flex: none; }
+#salesView .shd .sh-q { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--t3); }
+#salesView .shd .sh-q:focus-within { border-color: var(--accent); }
+#salesView .shd .sh-q svg { flex: none; }
+#salesView .shd .sh-q input { flex: 1; min-width: 0; height: 28px; border: 0; outline: 0; background: none; padding: 0; font-size: 16px; color: var(--t1); box-shadow: none; }
+#salesView .shd #salesSort { flex: none; height: 30px; max-width: 96px; padding: 0 6px; font-size: 13px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--t1); }
+#salesView .shd .sh-dir { flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--t1); font-size: 14px; line-height: 1; }
+#salesView .shd .sh-dir:disabled { color: var(--t3); opacity: .5; }
+#salesView .srow[hidden], #salesView .sgrp[hidden] { display: none !important; }
+#salesView .shd .sh-q input::placeholder { font-size: 13px; color: var(--t3); }
