@@ -3122,12 +3122,11 @@
   const clmMemos = () => (((current && current.extra && current.extra.consults) || []).filter((c) => CLM_MEMO_RE.test(String(c.text || ""))));
   async function clmMemoSave(btn) {
     const cust = current.cust, text = String(($("clmMemo") || {}).value || "").trim(); if (!text || isRO(current.fc)) return;
-    btn.disabled = true; btn.textContent = "저장 중…";
-    try {
-      const list = await saveConsults(current.fc, cust.name, [{ text: `${CLM_MEMO_TAG} ${text}`, when: new Date() }], []);
-      if (current.cust === cust) { current.extra = { ...(current.extra || {}), consults: list }; current.clmMemoDraft = ""; }
-      toast("상담기록에 보험금청구 신청으로 남겼습니다");
-    } catch (e) { saveError(e); }
+    const full = `${CLM_MEMO_TAG} ${text}`, now = new Date(); // v733: 화면 먼저, 저장은 뒤에서
+    consultEnqueue(current.fc, cust.name, { text: full, at: now.getTime() });
+    const list = [consultRecNow(full, now)].concat((current.extra && current.extra.consults) || []).sort((a, b) => b.key - a.key);
+    current.extra = { ...(current.extra || {}), consults: list }; current.clmMemoDraft = "";
+    toast("상담기록에 보험금청구 신청으로 남겼습니다");
     if (clmOnTab(cust)) await renderClaim();
   }
   function clmMenuHtml() {
@@ -5883,7 +5882,7 @@
     return `<div class="card">
         <h3 class="sec-title">상담기록</h3>
         ${list.length ? `<ul class="consult-list">${shown.map((c, i) => `<li data-ci="${i}">
-            <span class="c-body"><b>${esc(c.date)}</b> ${esc(c.text).replace(/\n/g, "<br>")}</span>
+            <span class="c-body"><b>${esc(c.date)}</b> <span class="${smNoAns(c).trim()}">${esc(c.text).replace(/\n/g, "<br>")}</span></span>
             <button type="button" class="x-btn" data-delc="${i}" aria-label="이 상담기록 삭제">✕</button></li>`).join("")}</ul>
             ${list.length > N && !consultShowAll ? `<button type="button" class="more-btn center" id="consultMore">더보기 (${list.length - N}건 더)</button>` : ""}`
           : '<p class="hint">아직 상담기록이 없습니다.</p>'}
@@ -5916,20 +5915,17 @@
     ta.addEventListener("input", refresh);
     btn.addEventListener("click", async () => {
       if (dels.size && !confirm(`상담기록 ${dels.size}건을 엑셀에서 삭제할까요?`)) return;
-      btn.disabled = true;
-      btn.textContent = "저장 중…";
-      try {
-        const text = ta.value.trim();
-        const newList = await saveConsults(current.fc, current.cust.name, text ? [{ text, when: new Date() }] : [],
-          [...dels].map((i) => ({ key: list[i].key, text: list[i].text })));
-        current.extra = { ...current.extra, consults: newList };
-        toast(dels.size ? `상담기록을 저장했습니다 (삭제 ${dels.size}건).` : "상담기록을 엑셀에 저장했습니다.");
-        renderTabs();
-        selectTab("consult");
-      } catch (e) {
-        refresh();
-        saveError(e);
-      }
+      if (isRO(current.fc)) return toast("보기 전용 권한이라 저장할 수 없습니다.");
+      if (dels.size && syncLockedFc(current.fc)) return toast("데이터 업데이트 중이라 상담기록 수정·삭제는 끝난 뒤에 해 주세요.");
+      // v733(2026-12-04 사용자 지시): 화면 먼저 바꾸고 Drive 저장은 대기열로 뒤에서
+      const text = ta.value.trim(), now = new Date();
+      const delList = [...dels].map((i) => ({ key: list[i].key, text: list[i].text }));
+      const newList = list.filter((r, i) => !dels.has(i)).concat(text ? [consultRecNow(text, now)] : []).sort((a, b) => b.key - a.key);
+      consultEnqueue(current.fc, current.cust.name, { text, at: now.getTime(), dels: delList });
+      current.extra = { ...current.extra, consults: newList };
+      toast(dels.size ? `상담기록을 저장했습니다 (삭제 ${dels.size}건).` : "상담기록을 저장했습니다.");
+      renderTabs();
+      selectTab("consult");
     });
   }
 
@@ -7485,7 +7481,7 @@
     const s_theme = sec("다크 모드", ["설정 > 화면의 <b>다크 모드</b>를 체크하면 어두운 화면, 끄면 밝은 화면으로 이 기기에서 고정됩니다. 한 번도 고르지 않았으면 <b>다크 모드가 기본</b>입니다(2026-11-18부터, 폰의 밝은·어두운 설정과 상관없음). 고른 값은 내 설정 파일(드라이브)에 저장되어 다른 기기에서도 같게 따르고, 이 기기에는 화면 깜빡임을 막으려고 같이 기억합니다. 로그인 화면도 같은 값을 따릅니다. 말만해요 안에서 열면 말만해요의 설정(다크/라이트)을 따르고, 말만해요에서 바꾸면 바로 바뀝니다(이 앱에는 저장하지 않음)."]);
     const s_dsh = sec("대시보드 (2026-11-21 바뀜)", ["<b>v687 신입 모드</b>: 아래 메뉴는 <b>대시보드 · 세일즈 · 가입설계동의</b> 3개입니다. [가입설계동의]를 누르면 문자 발송 창이 아래에서 올라옵니다. <b>세일즈</b>에는 가입설계동의 고객(계약진행 줄)이 <b>이름 (지역)</b>과 상태(<b>동의완료</b> 파랑 · <b>분석완료</b> Claude색 = 보장 요약이 있음 · <b>계약완료</b> 초록 = 계약진행이 계약)로 나오고, 줄마다 [보관](목록에서 뺌)과 빨간 [지옥으로]가 있습니다. 위 [천국구경]은 계약한 고객, [지옥구경]은 지옥으로 보낸 고객([되살리기]로 다시 목록에)이고 다시 누르면 목록으로 돌아갑니다. 보관·지옥 기록은 그 FC 폴더 › _앱설정 › 신입세일즈.json에 남습니다(고객 데이터는 안 고침). 고객을 누르면 <b>보장분석 요약</b> → <b>Claude 보장분석</b>(고객 데이터 보장요약 칸의 ‘중점’·‘방향’, 없으면 고객 폴더의 보장분석요약.json — v692: 갱신형 비중 · 간편가입→건강체 전환 · 총 보험료 · 저축성 종신 비중 · 진단비/치료비 · 최신 치료보장 + 컨설팅 방향) → <b>첨부자료</b>(스마트보장분석·보장분석 보고서 등, 누르면 열림)가 나옵니다.", "<b>v685</b>: 신입 모드의 일정은 기준 사용자 본인 캘린더(그 사람 구글 기본 캘린더, 또는 이름이 그 FC명인 캘린더) 일정만 보입니다(1팀 등 공유 캘린더는 안 보임). 관리자 계정에 그 캘린더가 공유되어 있지 않으면 일정이 비어 보입니다. 신입 모드 대시보드에서 이달 청약이 없으면(또는 청약 목록을 읽지 못하면) 새싹 그림과 함께 ‘다음 달을 기대하세요’ 카드가 나옵니다. 청약이 생기면 이달 실적·이달 청약상태가 보입니다.", "<b>v679</b>: FC는 언제나 <b>사번순</b>으로 놓입니다. 업적 자료에 입사일이 없는 새 FC(예: 이번 달 입사)는 지난달 FC별 실적·최근 6개월 평균에 나오지 않습니다(입사 달 = 업적 입사일 → 청약·수수료가 처음 있는 달 → 없으면 이번 달).", "아래 메뉴 <b>AI 오른쪽 [대시보드]</b>입니다. 보는 범위 선택(오른쪽 위)은 <b>ESL만</b> 보입니다: 맨 위 <b>팀</b>(팀 합계) → 김현성 · 임지섭 … 순서이고, 관리자는 처음에 <b>팀</b>을 봅니다. 그 밖의 계정은 본인 FC만 봅니다.", "<b>이달 실적</b>: 이번 달 <b>건수 · CMIP(월납환산보험료) · CANP</b> 세 칸입니다(금액은 원 단위). 청약 목록(계약 자료)에서 이번 달 청약 중 <b>철회·거절을 뺀 것</b>을 더하고, 세 값 모두 <b>기여율</b>을 곱해 더합니다. 팀은 팀원 합계입니다.", "<b>이달 청약상태</b>: 이달 실적 바로 아래에 이번 달 청약을 지난달 청약상태와 같은 칸으로 보여 줍니다.", "<b>지난달 청약상태</b>: 지난달 청약을 계약일자 최근 순으로 보여 줍니다(청약상태 · 심사상태 · 진단종류 · FC명(팀일 때만) · 상품명 · 계약일자 · 계약자 · 주피보험자 · CMIP · CANP). 표는 옆으로 밀어 봅니다. 철회·거절 줄은 흐리게, 금액은 계약 금액 그대로입니다.", "<b>지난달 FC별 실적</b>(팀일 때만): FC마다 지난달 철회·거절을 뺀 건수 · CMIP · CANP를 기여율을 곱해 보여 줍니다(예: 2건 중 1건이 기여율 50%면 1.5건). 맨 아래 합계.", "<b>최근 6개월 평균 실적</b>: 이번 달 전 6개월의 월평균 건수 · CMIP · CANP · 수수료(실지급금)입니다. 입사한 지 6개월이 안 된 FC는 입사한 달부터의 합계를 그 달 수로 나눕니다. 팀은 FC별 월평균의 평균입니다(더한 값이 아님). 팀을 볼 때는 그 아래에 <b>FC별 최근 6개월 평균</b> 표가 나옵니다(6개월이 안 된 FC는 이름 옆에 개월 수, 입사 전 FC는 빠짐). 지난달 FC별 실적에서도 그달에 입사 전인 FC는 빠집니다. 이 상자들은 민감정보 허용 계정만 보입니다.", "<b>최근 수수료</b>(가장 최근 달 실지급, 팀은 합계)와 <b>계약진행</b> 인원 카드가 그 아래에 있습니다.", "<b>이달목표 이행 점수</b>: (이관 중 통화 이상 + 따행 중 쿠폰발송 + DB 중 AP 이상) ÷ (이관 + 따행 + DB 목표 전체) × 100을 점수로 보여 주고(80%면 80점), 그 아래 한 줄 막대가 진도입니다. 계약진행 막대는 최근 3개월에 시작한 계약진행의 고객등록·전화·AP·PC·계약별 건수입니다. 위쪽 <b>계약진행 카드</b>는 ‘이달 계약 건 / 최근 3개월 계약진행 건’입니다. 최근 3개월에 시작한 계약진행 중 이번 달에 계약한 건(진행 단계가 이달 계약이거나, 그 고객의 이번 달 청약이 있음 — 청약철회·거절도 계약한 뒤 일이라 계약으로 셈. 여러 FC가 나눈 청약은 메인FC(계약자의 담당FC)에게만 셈)이 앞의 초록 숫자입니다. 목표는 보관하지 않은 이관·따행(목표)·신규 DB입니다. 맨 아래는 <b>소개 랭킹</b> 상위 3명입니다."]);
     const s_in = sec("소개 (2026-11-17)", ["<b>새 고객 확인의 [없음](v567)</b>: 새로 들어온 고객 줄의 [없음]을 누르면 그 고객은 소개자 없음(소개 아님)으로 저장되고, 다음부터 소개자를 묻지 않습니다. [나머지는 소개 없음]은 남은 고객을 한꺼번에 같은 방식으로 저장합니다. [다음에]는 이번 로그인 동안은 묻지 않고, 다음 구글 로그인 뒤에 다시 묻습니다.", "<b>고객 정보 > 수정</b>의 <b>소개</b>: <b>소개 · 아님 · 모름</b> 중 고르고, <b>소개</b>이면 소개자 이름을 적습니다. 같은 FC의 등록 고객 후보(이름·출생 두 자리·유입경로)가 나오고, 고르면 <b>등록 고객과 연결</b>(소개고객ID 저장), 고르지 않거나 후보에 없으면 <b>이름만 남기기</b>(소개자명 저장)입니다. 다시 누르면 풀리고 이름을 비우면 지워집니다. 소개만 고치면 ‘직접 수정’ 표시는 붙지 않습니다.", "<b>소개자 트로피</b>: 소개해 준 고객 이름 앞에 1~2명 동, 3~4명 은, 5명 이상 금 트로피가 붙습니다(소개고객ID를 세어 계산, 고객 정보 머리·고객 검색 결과·소개찾기에 나옵니다).", "<b>가입설계동의</b>(고객 화면 오른쪽 위 FC 선택 왼쪽): <b>PC에서 열면 이 버튼과 고객 화면·일정·세일즈의 전화·문자 버튼은 흐리게 꺼져 눌러도 동작하지 않습니다(v612, 폰에서 사용).</b> 휴대폰 번호를 넣거나 연락처 앱에서 번호를 복사한 뒤 <b>[붙여넣기]</b>를 누르면(v617, [연락처]는 폰의 연락처 고르기가 번호를 넘겨주지 않아 잠시 꺼 둠) 가입설계동의 안내 문구가 보이고, [문자 보내기]를 누르면 폰 문자 앱이 그 문구로 열립니다. 문구의 FC 이름은 FC 선택창에서 고른 FC(팀이면 내 이름)입니다. FC 선택창은 팀(모든 FC) / 각 FC 드롭박스입니다.", "<b>소개찾기</b>(고객 화면 GBS 옆 버튼): 등록 고객 전부를 대상으로 ‘등록고객 N명 중 M명 확인’을 보여 줍니다. <b>소개고객부터</b>는 고객마다 [소개자 찾기](창에서 이름 검색 → 고객 고르기 · 이미 적힌 이름 · 이름만 · 소개 아님 · 모름), <b>소개자부터</b>는 소개자를 먼저 고른 뒤 그분이 소개한 고객을 체크해 한 번에 연결, <b>랭킹</b>은 소개한 수 순서로 보여 주며 고객이 아닌 소개자는 ‘미등록’으로 묶고 [고객으로 연결]로 한 번에 고객ID에 이어 줍니다. 묶음 <b>지역·성별·직업·직장·유입 시기·가족(같은 주소)·유입경로</b>를 겹쳐 눌러 같은 사람끼리 묶어 볼 수 있고, ‘확인한 고객도 보기’를 켜면 이미 확인한 고객도 나옵니다.", "<b>새 고객 확인</b>: 지난번 접속 뒤 입력된 내 FC 고객이 있으면 로그인 때 소개찾기 화면이 먼저 뜹니다. 고객마다 [소개자 찾기], 모두 끝내려면 <b>나머지는 소개 없음</b>, 미루려면 <b>나중에</b>(다음 접속 때 다시 뜹니다). 처음 접속한 기기는 기준 시각만 기록하고 묻지 않습니다(기존 고객은 소개찾기에서 점검)."]);
-    const s_smemo = sec("영업 상담기록 칸 (2026-11-18)", ["<b>전화·문자 시도 기록(2026-11-21)</b>: 고객에게 전화·문자를 누르면 상담기록에 ‘<b>○○에서 전화 시도</b>’ / ‘○○에서 문자 시도’가 저절로 남습니다(○○ = 누른 화면: 연체리스트·실효리스트·이달목표 이관/따행/DB·고객 목록·고객 정보·일정). 세일즈 화면과 연체/실효 리스트는 ‘정말로 거시겠습니까?’에 확인을 눌렀을 때만 남습니다. 전화·문자 앱이 열린 사이에는 이 폰에 적어 두었다가 앱으로 돌아오면 저장합니다.", "<b>[통화안됨] 버튼(v728)</b>: 상담기록 추가칸 왼쪽의 [통화안됨]을 누르면 상담기록에 ‘통화안됨’이 바로 남습니다. 상담기록 저장은 화면에 먼저 보이고, 드라이브 저장은 뒤에서 이어서 합니다(저장 중에 앱을 닫으면 다시 열 때 이어서 저장). 상담기록 [수정]·[삭제]도 화면에서 바로 바뀌고 저장은 뒤에서 합니다(v729). [통화안됨] 버튼은 지옥으로 버튼과 같은 빨간색이고, ‘통화안됨’으로 남은 기록도 빨간 글자로 보입니다(v730).", "세일즈 화면(이달목표의 이관·따행·DB, 계약진행)의 고객 줄 맨 아래에 <b>가장 최근 상담기록 한 줄</b>이 나오고, 그 오른쪽에 <b>[수정]</b> · <b>[삭제]</b>가 있습니다. 수정하면 처음 날짜·시간은 그대로이고 내용만 바뀌며, 삭제는 확인을 거쳐 엑셀에서 지워집니다. 최근 1년 안의 상담기록이 2건 이상이면 오른쪽 끝에 <b>[더보기]</b>가 생겨 전체를 팝업으로 볼 수 있습니다(보기 전용).", "<b>일정 화면의 고객 카드</b>도 같은 상담기록 줄입니다: 카드 맨 아래 최근 상담기록 <b>최대 5줄(날짜와 함께)</b>과 [수정]·[삭제]·[더보기], 고객 정보 칸(주소 등 글자가 있는 곳)을 터치하면 위에 추가칸(마이크 포함)과 최근 6개월 상담기록이 펼쳐지고 한 번 더 터치하면 접힙니다.", "고객 정보가 있는 줄(버튼·링크가 아닌 곳)을 <b>한 번 터치</b>하면 아래로 상담기록 칸이 펼쳐집니다. <b>맨 위 줄은 상담기록 추가칸</b>([저장]을 누르면 일정 화면의 한 줄 메모처럼 상담기록에 저장되어 고객 정보 > 상담 탭에서도 보임)이고, 그 아래에 <b>최근 6개월 안의 상담기록이 날짜와 함께</b> 나옵니다(각 기록에 [수정]·[삭제], 6개월보다 오래된 것은 ‘6개월 이전 N건 더보기’로 팝업). <b>한 번 더 터치</b>하면 위로 올라가며 사라지고 최근 상담기록 한 줄만 남습니다. (예전 설정의 ‘영업 메모 칸’ 옵션은 없앴고 항상 사용합니다.)"]);
+    const s_smemo = sec("영업 상담기록 칸 (2026-11-18)", ["<b>전화·문자 시도 기록(2026-11-21)</b>: 고객에게 전화·문자를 누르면 상담기록에 ‘<b>○○에서 전화 시도</b>’ / ‘○○에서 문자 시도’가 저절로 남습니다(○○ = 누른 화면: 연체리스트·실효리스트·이달목표 이관/따행/DB·고객 목록·고객 정보·일정). 세일즈 화면과 연체/실효 리스트는 ‘정말로 거시겠습니까?’에 확인을 눌렀을 때만 남습니다. 전화·문자 앱이 열린 사이에는 이 폰에 적어 두었다가 앱으로 돌아오면 저장합니다.", "<b>[통화안됨] 버튼(v728)</b>: 상담기록 추가칸 왼쪽의 [통화안됨]을 누르면 상담기록에 ‘통화안됨’이 바로 남습니다. 상담기록 저장은 화면에 먼저 보이고, 드라이브 저장은 뒤에서 이어서 합니다(저장 중에 앱을 닫으면 다시 열 때 이어서 저장). 상담기록 [수정]·[삭제]도 화면에서 바로 바뀌고 저장은 뒤에서 합니다(v729). [통화안됨] 버튼은 지옥으로 버튼과 같은 빨간색이고, ‘통화안됨’으로 남은 기록도 빨간 글자로 보입니다(v730, 고객 정보 상담 탭도 v731). 이름 줄의 [통화]·[AP]·[PC]·[계약]을 켜고 끄면 바로 바뀌고 저장은 뒤에서 합니다(v732). <b>v733</b>: 세일즈의 보관·완료·지옥·한꺼번에 옮기기·따행 칩·상담기록은 받아 둔 자료로 바로 다시 그립니다(드라이브 다시 읽기 없음). 일정 화면의 영업/비영업·동명이인 선택·무시·다시 선택·주소/미팅장소 입력·일정 삭제/원위치·한 줄 메모, 고객 정보의 상담 탭 저장·삭제와 보험금청구 메모도 화면이 먼저 바뀌고 저장은 뒤에서 합니다. 저장에 실패하면 알림이 뜨고(일정은 원래대로 되돌림), 상담기록은 다음에 앱을 열 때 이어서 저장합니다.", "세일즈 화면(이달목표의 이관·따행·DB, 계약진행)의 고객 줄 맨 아래에 <b>가장 최근 상담기록 한 줄</b>이 나오고, 그 오른쪽에 <b>[수정]</b> · <b>[삭제]</b>가 있습니다. 수정하면 처음 날짜·시간은 그대로이고 내용만 바뀌며, 삭제는 확인을 거쳐 엑셀에서 지워집니다. 최근 1년 안의 상담기록이 2건 이상이면 오른쪽 끝에 <b>[더보기]</b>가 생겨 전체를 팝업으로 볼 수 있습니다(보기 전용).", "<b>일정 화면의 고객 카드</b>도 같은 상담기록 줄입니다: 카드 맨 아래 최근 상담기록 <b>최대 5줄(날짜와 함께)</b>과 [수정]·[삭제]·[더보기], 고객 정보 칸(주소 등 글자가 있는 곳)을 터치하면 위에 추가칸(마이크 포함)과 최근 6개월 상담기록이 펼쳐지고 한 번 더 터치하면 접힙니다.", "고객 정보가 있는 줄(버튼·링크가 아닌 곳)을 <b>한 번 터치</b>하면 아래로 상담기록 칸이 펼쳐집니다. <b>맨 위 줄은 상담기록 추가칸</b>([저장]을 누르면 일정 화면의 한 줄 메모처럼 상담기록에 저장되어 고객 정보 > 상담 탭에서도 보임)이고, 그 아래에 <b>최근 6개월 안의 상담기록이 날짜와 함께</b> 나옵니다(각 기록에 [수정]·[삭제], 6개월보다 오래된 것은 ‘6개월 이전 N건 더보기’로 팝업). <b>한 번 더 터치</b>하면 위로 올라가며 사라지고 최근 상담기록 한 줄만 남습니다. (예전 설정의 ‘영업 메모 칸’ 옵션은 없앴고 항상 사용합니다.)"]);
     const s_mat = sec("세일즈 > 자료 (v554, 2026-11-22)", ["<b>v583</b>: 관리자는 [업로드] 버튼이나 파일을 위 칸에 <b>끌어다 놓아</b> 올립니다. <b>서식</b> 분류의 파일은 [다운]으로 바로 받고, 밑의 <b>FC 정보 채우기</b>가 체크되어 있으면 내 정보(지점 등)를 서식의 자리에 넣어 받습니다. 처음 한 번 묻는 정보는 내 설정에 저장됩니다.", "세일즈 위 서브메뉴 맨 오른쪽 <b>자료</b>: 팀이 함께 보는 상품 안내장·설계안·교육자료·모의고사·서식 파일 목록입니다. 위쪽 칩(전체·분류별, 옆 숫자 = 파일 수)을 누르면 그 분류만, 검색 칸에 글자를 넣으면 이름으로 바로 걸러집니다.", "<b>줄을 누르면 바로 열립니다</b>(PDF는 새 창, 사진은 화면 안). <b>[공유]</b>를 누르면 파일을 받아 휴대폰 공유창(카톡·문자 등)이 바로 열립니다. 큰 파일이라 공유창이 바로 안 열리면 버튼이 <b>[보내기]</b>로 바뀌고, 한 번 더 누르면 열립니다.", "관리자는 <b>[올리기]</b>로 파일을 올립니다. 고른 분류 폴더에 저장되고, ‘전체’일 때는 ‘기타’로 들어갑니다. 파일은 드라이브 <b>app › 신한FC › 설정 › 자료</b>에 있고, 그 안에 폴더를 만들면 분류가 하나 생깁니다(폴더 이름 앞 숫자는 순서용으로 화면에선 빠짐)."]);
     const s_pg = sec("세일즈 > 계약진행 (2026-11-17)", ["<b>2026-11-18부터</b> 계약진행의 보기는 <b>진행 · 보관 · 완료</b> 세 가지입니다. 예전의 ‘삭제’는 ‘완료’로 합쳐, 전에 삭제로 둔 고객도 완료에 보입니다. 보관에서는 [진행으로]·[완료로], 완료에서는 [진행으로]·[보관으로]로 옮깁니다.", "세일즈 화면 위 서브메뉴가 <b>이달목표 · 계약진행 · 자료</b>입니다. <b>계약진행</b>은 설계를 시작한 고객 한 줄이 한 회차이고, 이름 옆에 유입경로(신규유입·이관유입·DB유입), 아래에 단계 5칸 <b>고객등록 · 전화 · AP · PC · 계약</b>(지금 단계만 색)과 시작일·단계일이 보입니다. 단계를 눌러 바꾸고(건너뛰어도 됩니다), <b>계약</b>을 누르면 상태가 <b>완료</b>가 됩니다.", "목록 위 칩 <b>진행 N · 보관 N · 삭제 N · 완료 N</b>(기본은 진행)으로 상태별 목록을 봅니다. <b>완료</b>는 단계가 ‘계약’이 되어 끝난 회차입니다(계약이 되면 진행 목록에서 완료로 옮겨지고, 다른 단계를 누르면 진행으로 되돌아옵니다). 줄 오른쪽 버튼은 진행·완료 줄은 <b>보관으로</b>, 보관 줄은 <b>진행으로 · 삭제로</b>, 삭제 줄은 <b>진행으로 · 보관으로</b>입니다. 삭제는 자료를 지우지 않고 삭제 칩으로 옮기는 것이며 확인창이 뜹니다. 바꿀 때마다 이력에 ‘계약진행’ 한 줄이 남고, 6초 안에 [되돌리기]가 나옵니다. 고객 화면의 <b>[진행] 칩은 없어졌고</b> 계약진행은 이곳 한 곳에서만 봅니다.", "<b>이달목표</b>의 이관·따행 목록은 이제 달 이동 없이 <b>목표</b> 상태 기준입니다. 이번 달 것이 위, 달이 지나도 보관·삭제하지 않은 것은 아래 ‘지난 목표’에 남습니다."]);
     const s_sup = sec("지원 기능 (관리자)", ["관리자 화면 ‘문자 문구 (팀 기본)’ 바로 위의 <b>지원 기능</b> 박스에 있는 <b>[고객 등록]</b>을 누르면 새 고객 등록 페이지가 새 탭으로 열립니다. 담당 FC·이름·연락처·유입경로(신규유입/DB유입)를 넣어 저장하며, 같은 연락처나 같은 신한라이프 고객번호가 이미 있으면 멈춥니다. 등록 직후에는 고객 목록이 새로 읽을 때까지 보이지 않을 수 있습니다."]);
@@ -8198,6 +8194,9 @@
     });
   }
 
+  // v733(2026-12-04 사용자 지시): 일정 카드 버튼으로 화면만 바꾼 뒤에는 받아 둔 일정으로 바로 다시 그림(구글 캘린더 다시 받기 없음)
+  let schedQuick = false, schedLast = null;
+  const renderScheduleQuick = () => { schedQuick = true; return renderSchedule(); };
   async function renderSchedule() {
     const req = ++schedReq;
     notifyWhereNow(); // 날짜를 넘기면 말만해요에 보고 있는 날짜를 알림
@@ -8224,13 +8223,16 @@
     $("schedLabel").textContent = label;
     if (!GCFG.clientId) { body.innerHTML = '<p class="hint pad">config.js에 구글 clientId가 없습니다.</p>'; return; }
     if (!storedGToken() && !gTokenMem) return needGoogle();
-    body.innerHTML = '<p class="hint pad">일정을 불러오는 중…</p>';
+    const sq = schedQuick; schedQuick = false;
+    if (!sq || !schedLast) body.innerHTML = '<p class="hint pad">일정을 불러오는 중…</p>';
     let events;
     try {
       // 월 보기: 앞뒤 주까지 포함해서 달력 칸을 채움
       const f = schedMode === "month" ? weekStart(from) : from;
       const t = schedMode === "month" ? addDays(weekStart(addDays(to, -1)), 7) : to;
-      events = await fetchEvents(f, t);
+      const sk = schedMode + "|" + f.getTime() + "|" + t.getTime();
+      events = sq && schedLast && schedLast.k === sk ? schedLast.events : await fetchEvents(f, t);
+      schedLast = { k: sk, events };
       if (schedMode === "month") { from = f; to = t; }
     } catch (e) {
       if (req !== schedReq) return;
@@ -8292,7 +8294,7 @@
     return schedSalesIds.has(e.cal.id) && e.cal.name === team && !!e.created && e.created < SALES_CUTOFF;
   }
   async function setSalesMark(e, v) { // v = "1" | "0"
-    const loc = readSalesLocal(); loc[e.id] = v;
+    const loc = readSalesLocal(); loc[e.id] = v; e.sales = v;
     try { localStorage.setItem(SALES_LOCAL_KEY, JSON.stringify(loc)); } catch (er) { /* 무시 */ }
     try {
       await ensureGWrite();
@@ -8841,19 +8843,13 @@
     const text = inp ? inp.value.trim() : "";
     if (!c || !text) return;
     const fc = memoFcOf(c);
-    btn.disabled = true; btn.textContent = "저장 중…"; inp.disabled = true;
-    try {
-      const list = await saveConsults(fc, c.name, [{ text, when: new Date() }], []);
-      c.extra = { ...(c.extra || {}), consults: list };
-      inp.value = "";
-      fillCust(it, c, i, j);
-      btn.textContent = "저장됨";
-      toast("상담기록에 저장했습니다.");
-      setTimeout(() => { if (btn.textContent === "저장됨") btn.textContent = "저장"; }, 1800);
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "저장";
-      saveError(e);
-    } finally { inp.disabled = false; }
+    if (isRO(fc)) return toast("보기 전용 권한이라 저장할 수 없습니다.");
+    const now = new Date(); // v733: 화면 먼저, 저장은 뒤에서
+    consultEnqueue(fc, c.name, { text, at: now.getTime() });
+    c.extra = { ...(c.extra || {}), consults: [consultRecNow(text, now)].concat((c.extra && c.extra.consults) || []).sort((a, b) => b.key - a.key) };
+    inp.value = "";
+    fillCust(it, c, i, j);
+    toast("상담기록에 저장했습니다.");
   }
   const putBtn = (i, j, kind) => `<button type="button" class="put-btn" data-put="${i}-${j}-${kind}" aria-label="일정 장소에 입력">입력</button>`;
   // multi: 동명이인 여러 명 → '선택' / pinned: 동명이인 중 한 명으로 묶인 상태 → '다시 선택'(되돌리기)
@@ -8927,9 +8923,9 @@
       if (m && ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); const b = card.querySelector(`[data-memo="${m.dataset.memoin}"]`); if (b && !b.disabled) b.click(); }
     });
     const cf = card.querySelector("[data-evconfirm]");
-    if (cf) cf.addEventListener("click", async () => { cf.disabled = true; cf.textContent = "저장 중"; await setSalesMark(it.e, "1"); renderSchedule(); }); // 영업일정으로 확정
+    if (cf) cf.addEventListener("click", () => { cf.disabled = true; setSalesMark(it.e, "1"); renderScheduleQuick(); }); // 영업일정으로 확정
     const us = card.querySelector("[data-evunsales]");
-    if (us) us.addEventListener("click", async () => { us.disabled = true; us.textContent = "저장 중"; await setSalesMark(it.e, "0"); renderSchedule(); }); // 다시 비영업일정으로
+    if (us) us.addEventListener("click", () => { us.disabled = true; setSalesMark(it.e, "0"); renderScheduleQuick(); }); // 다시 비영업일정으로
     card.querySelector("[data-evedit]").addEventListener("click", () => toggleEventForm(it, i));
     card.querySelector("[data-evdel]").addEventListener("click", (ev) => deleteEvent(it, ev.currentTarget));
     const tk = card.querySelector("[data-evtask]");
@@ -9034,95 +9030,72 @@
     if (done.length) calRecord(done);
   }
   // 동명이인 '선택': 이 일정을 그 고객으로 묶음 → 구글 일정의 비공개 속성에 저장(모든 기기·사용자 공유) + 이 기기에도 기록
-  async function pickCustomer(it, c, btn) {
+  function pickCustomer(it, c, btn) {
     if (!c) return;
     const key = custKey(c);
-    btn.disabled = true; btn.textContent = "저장 중";
-    savePick(it.e.id, key);
-    try {
+    if (btn) btn.disabled = true;
+    savePick(it.e.id, key); it.e.pick = key;
+    renderScheduleQuick();
+    (async () => {
       await ensureGWrite();
       if (custIdOf(c)) { if (!(await calLinkSave(it, { c, how: "선택" }))) throw new Error("캘린더에 쓰지 못함"); } // v559: 공통 모듈로 고객ID·FC·종류 함께
       else await gcalPatch(it.e.calId, it.e.eventId, { extendedProperties: { private: { shlifeCust: key } } }); // 고객ID 없는 옛 고객
-      it.e.pick = key;
-    } catch (e) {
-      console.warn("pick saved on this device only", e.message); // 수정 권한이 없는 캘린더 등: 이 기기에만
-    }
-    renderSchedule();
+    })().catch((e) => console.warn("pick saved on this device only", e.message)); // 수정 권한이 없는 캘린더 등: 이 기기에만
   }
 
   // '무시': 검색된 고객이 이 일정과 상관없을 때 모두 숨김 / '되돌리기': 다시 보여 줌 (구글 일정에 저장해 모든 기기 공유)
-  async function setIgnore(it, on, btn) {
-    btn.disabled = true; btn.textContent = on ? "숨기는 중" : "되돌리는 중";
-    savePick(it.e.id, on ? IGNORE_KEY : "");
-    try {
+  function setIgnore(it, on, btn) {
+    if (btn) btn.disabled = true;
+    savePick(it.e.id, on ? IGNORE_KEY : ""); it.e.pick = on ? IGNORE_KEY : "";
+    renderScheduleQuick();
+    (async () => {
       await ensureGWrite();
       if (!(await calLinkSave(it, on ? { ignore: true, how: "무시" } : { clear: true, how: "해제" }))) throw new Error("캘린더에 쓰지 못함");
-      it.e.pick = on ? IGNORE_KEY : "";
-    } catch (e) {
-      toast("구글 일정에 저장하지 못해 이 기기에만 적용했습니다.");
-      if (!on) it.e.pick = "";
-    }
-    renderSchedule();
+    })().catch(() => toast("구글 일정에 저장하지 못해 이 기기에만 적용했습니다."));
   }
 
   // '다시 선택': 이 일정의 고객 지정을 풀고 동명이인을 모두 다시 보여 줌 (일정 장소는 그대로)
-  async function unpickCustomer(it, btn) {
-    btn.disabled = true; btn.textContent = "푸는 중";
+  function unpickCustomer(it, btn) {
+    if (btn) btn.disabled = true;
     savePick(it.e.id, "");
-    if (it.e.pick) {
-      try {
-        await ensureGWrite();
-        if (!(await calLinkSave(it, { clear: true, how: "해제" }))) throw new Error("캘린더에 쓰지 못함");
-      } catch (e) { console.warn("unpick on this device only", e.message); }
-      it.e.pick = "";
-    }
-    renderSchedule();
+    const had = it.e.pick; it.e.pick = "";
+    renderScheduleQuick();
+    if (had) (async () => {
+      await ensureGWrite();
+      if (!(await calLinkSave(it, { clear: true, how: "해제" }))) throw new Error("캘린더에 쓰지 못함");
+    })().catch((e) => console.warn("unpick on this device only", e.message));
   }
 
   // 주소/미팅장소 '입력' → 그 일정의 장소(위치)에 저장 + 동명이인이면 이 고객으로 지정
-  async function putLocation(it, i, j, kind, btn) {
+  function putLocation(it, i, j, kind, btn) {
     const c = it.custs[j];
     const text = kind === "mp" ? meetingOf(c) : currentValue(c, ["주소"]);
     if (!text) return;
-    btn.disabled = true; btn.textContent = "저장 중";
-    try {
-      await ensureGWrite();
-      await gcalPatch(it.e.calId, it.e.eventId, { location: text });
-      it.e.location = text;
-      const loc = $("loc" + i);
-      loc.innerHTML = `<svg class="pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(text)} ${mapBtn(text)}`; loc.hidden = false;
-      toast("일정 장소에 입력했습니다.");
-      if (!it.pinned) { await pickCustomer(it, c, btn); return; }
-      btn.textContent = "입력됨";
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "입력";
-      toast(e.message === "GOOGLE_AUTH" ? "구글 연결이 끊겼습니다. 다시 눌러 주세요." : e.message);
-    }
+    const prev = it.e.location || "", locEl = $("loc" + i), prevHtml = locEl ? locEl.innerHTML : "";
+    it.e.location = text;
+      const loc = locEl; if (loc) {
+      loc.innerHTML = `<svg class="pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(text)} ${mapBtn(text)}`; loc.hidden = false; }
+    btn.disabled = true; btn.textContent = "입력됨";
+    (async () => { await ensureGWrite(); await gcalPatch(it.e.calId, it.e.eventId, { location: text }); })()
+      .catch((e) => { it.e.location = prev; if (locEl) locEl.innerHTML = prevHtml; btn.disabled = false; btn.textContent = "입력"; toast(e.message === "GOOGLE_AUTH" ? "구글 연결이 끊겼습니다. 다시 눌러 주세요." : "일정 장소 저장 실패: " + e.message); });
+    if (!it.pinned) pickCustomer(it, c, null);
   }
 
   async function deleteEvent(it, btn) {
     const e = it.e, card = btn.closest(".ev-card");
     const authMsg = (err) => (err.message === "GOOGLE_AUTH" ? "구글 연결이 끊겼습니다. 다시 눌러 주세요." : err.message);
     if (btn.dataset.restore) { // 삭제한 뒤의 '원위치' 버튼: 구글 캘린더에서 지운 일정을 되살림 (새로고침하기 전까지)
-      btn.disabled = true; btn.textContent = "되돌리는 중";
-      try {
-        await ensureGWrite();
-        await gcalPatch(e.calId, e.eventId, { status: "confirmed" });
-        delete btn.dataset.restore; card.classList.remove("deleted"); btn.textContent = "삭제";
-        toast("일정을 원위치했습니다.");
-      } catch (err) { btn.textContent = "원위치"; toast(authMsg(err)); }
-      btn.disabled = false;
+      delete btn.dataset.restore; card.classList.remove("deleted"); btn.textContent = "삭제"; // v733: 화면 먼저
+      toast("일정을 원위치했습니다.");
+      (async () => { await ensureGWrite(); await gcalPatch(e.calId, e.eventId, { status: "confirmed" }); })()
+        .catch((err) => { btn.dataset.restore = "1"; card.classList.add("deleted"); btn.textContent = "원위치"; toast("원위치 실패: " + authMsg(err)); });
       return;
     }
     if (!confirm(`'${e.title}' 일정을 구글 캘린더에서 정말 삭제할까요?` + String.fromCharCode(10) + "삭제 뒤에는 '원위치' 버튼으로 되돌릴 수 있지만, 화면을 새로 고치면 더는 되돌릴 수 없습니다.")) return;
-    btn.disabled = true; btn.textContent = "삭제 중";
-    try {
-      await ensureGWrite();
-      await gcalDelete(e.calId, e.eventId);
-      card.classList.add("deleted"); btn.dataset.restore = "1"; btn.textContent = "원위치"; // 삭제 버튼 → 원위치 버튼
-      toast("일정을 삭제했습니다. '원위치'를 누르면 되돌립니다.");
-    } catch (err) { btn.textContent = "삭제"; toast(authMsg(err)); }
-    btn.disabled = false;
+    card.classList.add("deleted"); btn.dataset.restore = "1"; btn.textContent = "원위치"; // 삭제 버튼 → 원위치 버튼 (v733: 화면 먼저)
+    toast("일정을 삭제했습니다. '원위치'를 누르면 되돌립니다.");
+    (async () => { await ensureGWrite(); await gcalDelete(e.calId, e.eventId); })()
+      .catch((err) => { delete btn.dataset.restore; card.classList.remove("deleted"); btn.textContent = "삭제"; toast("삭제 실패: " + authMsg(err)); });
   }
 
   // 일정 추가 (일정 화면 위 [추가]): 제목 · 날짜 · 시간(또는 종일) · 캘린더 · 장소를 넣어 구글 캘린더에 새 일정 만들기
@@ -10523,7 +10496,7 @@
     SMEMO.map.set(k, list); SMEMO.at = Date.now();
     const c = SMEMO_C.get(k); if (c) c.extra = { ...(c.extra || {}), consults: list };
     if (sm && sm.closest("#scheduleView")) { sm.outerHTML = smemoHtml(name, fc, isRO(fc), list, 5); return; }
-    renderSales(true);
+    renderSalesQuick();
   }
   // v541(2026-11-21 사용자 지시): 고객에게 전화·문자를 시도하면 상담기록에 "<페이지>에서 전화 시도" / "…문자 시도"를 남김
   //   눌러서 전화·문자 앱이 열리는 동안 저장이 끊기지 않게 기기 대기열에 먼저 넣고, 앱으로 돌아오면(또는 3초 뒤) 저장
@@ -10534,6 +10507,15 @@
     name = String(name || "").trim(); if (!name || !fc || isRO(fc)) return;
     const q = cqRead(); q.push({ uid: Date.now() + "-" + Math.random().toString(36).slice(2, 7), fc, name, text: `${page}에서 ${kind === "sms" ? "문자" : "전화"} 시도`, at: Date.now() }); cqWrite(q);
     setTimeout(flushConsultQ, 3000);
+  }
+  // v733: 화면 먼저 쓰는 상담기록 — 대기열에 넣고(뒤에서 Drive 저장) 화면에 넣을 기록을 돌려줌
+  function consultRecNow(text, when) {
+    const d = when || new Date(), y = d.getFullYear(), m = d.getMonth() + 1, dd = d.getDate(), hh = d.getHours(), mi = d.getMinutes();
+    return { row: -1, date: `${y}.${pad2(m)}.${pad2(dd)} ${pad2(hh)}:${pad2(mi)}`, key: (y * 10000 + m * 100 + dd) * 10000 + hh * 100 + mi, text, voice: "", pending: true };
+  }
+  function consultEnqueue(fc, name, item) {
+    const q = cqRead(); q.push({ uid: Date.now() + "-" + Math.random().toString(36).slice(2, 7), fc, name, at: Date.now(), ...item }); cqWrite(q);
+    setTimeout(flushConsultQ, 300);
   }
   let cqBusy = false;
   async function flushConsultQ() {
@@ -10564,12 +10546,9 @@
   function smemoQuickSave(box, fc, name, text) {
     if (!text || !name) return;
     if (isRO(fc)) return toast("보기 전용 권한이라 저장할 수 없습니다.");
-    const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), hh = now.getHours(), mi = now.getMinutes();
-    const rec = { row: -1, date: `${y}.${pad2(m)}.${pad2(d)} ${pad2(hh)}:${pad2(mi)}`, key: (y * 10000 + m * 100 + d) * 10000 + hh * 100 + mi, text, voice: "", pending: true };
-    const q = cqRead(); q.push({ uid: Date.now() + "-" + Math.random().toString(36).slice(2, 7), fc, name, text, at: now.getTime() }); cqWrite(q);
-    const list = [rec].concat(smemoList(fc, name)).sort((a, b) => b.key - a.key);
-    smemoAfter(box, fc, name, list);
-    setTimeout(flushConsultQ, 300);
+    const now = new Date();
+    consultEnqueue(fc, name, { text, at: now.getTime() });
+    smemoAfter(box, fc, name, [consultRecNow(text, now)].concat(smemoList(fc, name)).sort((a, b) => b.key - a.key));
   }
   function smemoSave(btn) {
     const box = btn.closest(".smemo"), inp = box && box.querySelector("[data-smin]");
@@ -10687,7 +10666,7 @@
   function pgApply(row, nx, result) {
     const p = row.p, prev = { 단계: p["단계"] || "", 단계일: p["단계일"] || "", 상태: p["상태"] || "", 종료일: p["종료일"] || "" };
     const set = (v) => { p["단계"] = v.단계; p["단계일"] = v.단계일; p["상태"] = v.상태; p["종료일"] = v.종료일; row.stage = v.단계 || "고객등록"; row.status = v.상태 || "진행"; row.stageDay = v.단계일; row.end = v.종료일; };
-    set(nx); renderSales(true);
+    set(nx); renderSalesQuick();
     progBusy(1);
     progQ = progQ.then(() => saveProgRow(row, nx, result)).then(() => true, (err) => { set(prev); renderSales(true); handleError(err); return false; }).finally(() => progBusy(-1));
     return prev;
@@ -11234,9 +11213,11 @@
     }
     const f0 = row.ent.fields.find(([k]) => k === "영업단계"), prev = f0 ? f0[1] : "";
     const put = (v) => { const f = row.ent.fields.find(([k]) => k === "영업단계"); if (f) f[1] = v; else row.ent.fields.push(["영업단계", v]); };
-    put(value); renderSales(true); // 화면 먼저
+    // v732(2026-12-04 사용자 지시): 누르면 그 줄의 칩만 바로 바꾸고(목록 전체 다시 그리기·저장은 뒤에서)
+    const paint = (v) => { row.stage = v; document.querySelectorAll("#salesView [data-stg]").forEach((b) => { if (b.dataset.key !== row.key) return; const on = b.dataset.stg === v; b.classList.toggle("on", on); b.classList.toggle("off", !on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); };
+    put(value); paint(value);
     try { await writeEntryCells([row.ent], { 영업단계: value }); }
-    catch (err) { put(prev); renderSales(true); handleError(err); }
+    catch (err) { put(prev); paint(prev); renderSales(true); handleError(err); }
   }
   // ---- 진행 고객에서 빼기 / 되돌리기: 고객 기록은 그대로 두고 고객 시트의 '진행제외' 칸에 날짜를 적어 진행 목록에서만 뺌. 이력에 한 줄 ----
   function progEnts(cust) {
@@ -11492,7 +11473,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const isDb = SALES.tab === "valueup", lb = to === "hell" ? "지옥" : to === "new" ? "신규" : to === "arch" ? "보관" : "완료";
     if (!confirm(`선택한 ${rows.length}명을 ${lb}(으)로 옮길까요?\n` + (to === "hell" ? "고객 성향이 Shit으로 바뀌어요. 지옥 칩에서 다시 볼 수 있어요." : "고객 정보는 그대로예요."))) return;
     if (to === "hell") hellGifUrl();
-    let tm = 0; const after = () => { clearTimeout(tm); tm = setTimeout(() => renderSales(true), 30); };
+    let tm = 0; const after = () => { clearTimeout(tm); tm = setTimeout(() => renderSalesQuick(), 30); };
     const undos = [];
     rows.forEach((row) => {
       let u = null;
@@ -11596,7 +11577,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   async function applyFollowField(row, field, value, prev) {
     const e = row.ent;
     setEntField(e, field, value); // 화면은 바로 바꾸고(낙관적), 저장이 실패하면 되돌림
-    renderSales(true);
+    renderSalesQuick();
     try { await writeFollowField(row, field, value, prev); return true; }
     catch (err) { setEntField(e, field, prev || ""); renderSales(true); handleError(err); return false; }
   }
@@ -11633,7 +11614,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const fo = row.follow, cells = followCells(f, value), before = {};
     Object.keys(cells).forEach((k) => { before[k] = fo[k] || ""; });
     Object.assign(fo, cells); // 화면 먼저
-    renderSales(true);
+    renderSalesQuick();
     try { await writeFollowRow(row, cells, [{ col: { done: "방문완료일", send: "설문발송일", resp: "설문응답일", coupon: "쿠폰발송일" }[f], value, prev }]); return true; }
     catch (err) { Object.assign(fo, before); renderSales(true); handleError(err); return false; }
   }
@@ -11949,6 +11930,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   });
   let salesReq = 0;
   // keep: true = 지금 위치 그대로(칩·초기화·자동 반영), 위치 객체 = 그 위치로(고객 카드에서 돌아올 때), 없으면 맨 위(월·필터·탭·FC 변경)
+  // v733(2026-12-04 사용자 지시): 버튼으로 화면만 바꾼 뒤 다시 그릴 때는 받아 둔 자료로 바로(드라이브 다시 읽기 없음)
+  const renderSalesQuick = () => { SALES.quick = true; return renderSales(true); };
   async function renderSales(keep) { // 다시 그리는 동안 화면 높이를 유지해, 세로 스크롤바가 사라졌다 생기며 화면이 출렁이지 않게 함
     const box0 = $("salesView");
     if (box0 && box0.offsetHeight > 0) box0.style.minHeight = box0.offsetHeight + "px";
@@ -11972,7 +11955,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         <div class="sline2 sl3${SALES.userHtml || fcHtml ? "" : " center"}"><div class="ymnav">${SALES.stateTab ? `<b>이달목표 · ${ymLabel(ym)}</b>` : `<button type="button" data-ym="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b>${ymLabel(ym)}</b><button type="button" data-ym="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`}${top.note || ""}</div><span class="sl-rt">${SALES.userHtml || ""}${fcHtml}<select id="salesTab" aria-label="따행·이관·DB">${[["dda", "따행"], ["transfer", "이관"], ["valueup", "DB"]].map(([k, l]) => `<option value="${k}" ${SALES.tab === k ? "selected" : ""}>${l}</option>`).join("")}</select></span></div></div>`; // v348: 넓은 화면 = 월 이동 가운데, 오른쪽 [사용자][FC][따행]. v345(2026-11-15 사용자 지시): 따행·이관·DB 탭 → 월 줄 오른쪽 드롭박스, 사용자·FC 선택도 같은 줄
     if (!keep || !box.querySelector("#salesBody .slist, #salesBody .sales-info")) box.innerHTML = top(SALES.fcHtml || "") + `<div id="salesBody"><p class="hint pad">불러오는 중…</p></div>`; // 불러오는 동안에도 지난번 FC 선택창을 그대로 두어 월 줄이 위아래로 흔들리지 않게 // keep이면 기존 목록을 그대로 두고 새 내용으로 바꿈
     try {
-      const [data] = await Promise.all([loadSalesData(), loadMyPrefs().catch(() => {}).then(() => smemoPrep()), refreshSalesExtra()]); // v597: 데이터·내 설정·권한 확인(1분 간격 그대로)·상담기록을 동시에. v411: 메모 칸을 켠 경우만 상담기록 파일을 읽음
+      const quick = SALES.quick && SALES.lastData; SALES.quick = false;
+      const [data] = quick ? [SALES.lastData] : await Promise.all([loadSalesData(), loadMyPrefs().catch(() => {}).then(() => smemoPrep()), refreshSalesExtra()]); SALES.lastData = data; // v597: 데이터·내 설정·권한 확인(1분 간격 그대로)·상담기록을 동시에. v411: 메모 칸을 켠 경우만 상담기록 파일을 읽음
       if (req !== salesReq) return;
       // v394(2026-11-17, 확정안 5-3·5-4): 이관상태·따행상태 칸이 있는 파일은 '목표' 상태 기준 목록(달 이동 없음, 이번 달 것이 위·지난 목표가 아래)
       { const hasTrState = data.contracts.some((c) => c.row && "이관상태" in c.row), hasFoState = (data.follow ? data.follow.rows : []).some((f) => "따행상태" in f);
@@ -13125,7 +13109,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   });
   $("salesView").addEventListener("click", (ev) => {
     const ptg = ev.target.closest("[data-picktog]"); // v725: 여러 고객 선택
-    if (ptg) { SALES.pick = SALES.pick ? null : new Set(); return renderSales(true); }
+    if (ptg) { SALES.pick = SALES.pick ? null : new Set(); return renderSalesQuick(); }
     const pk = ev.target.closest("[data-pick]");
     if (pk) { if (SALES.pick) { if (pk.checked) SALES.pick.add(pk.dataset.pick); else SALES.pick.delete(pk.dataset.pick); } salesPickSync(); return; }
     const pka = ev.target.closest("[data-pickall]");
@@ -13133,7 +13117,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const bk = ev.target.closest("[data-bulk]");
     if (bk) { salesBulk(bk.dataset.bulk); return; }
     const pgv = ev.target.closest("[data-pgv]");
-    if (pgv) { SALES.pgv = pgv.dataset.pgv; return renderSales(true); }
+    if (pgv) { SALES.pgv = pgv.dataset.pgv; return renderSalesQuick(); }
     const pgs = ev.target.closest("[data-pgs]"), pgt = ev.target.closest("[data-pgst]");
     if (pgs || pgt) { const pid = (pgs || pgt).dataset[pgs ? "pgs" : "pgst"], row = (($("salesView")._prog) || []).find((r) => r.pid === pid); if (row) progChange(row, pgs ? "stage" : "status", pgs ? pgs.dataset.v : pgt.dataset.to); return; }
     const arv = ev.target.closest("[data-arview]");
@@ -13145,7 +13129,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const row = (($("salesView")._rows) || []).find((r) => r.key === ardn.dataset.ardelnew);
       if (!row || SALES.tab !== "valueup") return;
       const el = ardn.closest(".srow"); let first = true;
-      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSales(true); };
+      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSalesQuick(); };
       const ents = dbEnts(((SALES.data && SALES.data.custById.get(row.custId)) || [row.ent]).filter(Boolean)); if (!ents) return;
       exclApply("dbdel", ents, false); exclApply("db", ents, false, after);
       undoToast(`${row.holder} 고객을 신규로 이동했습니다`, () => { exclApply("db", ents, true); exclApply("dbdel", ents, true, after); toast("다시 삭제했습니다."); });
@@ -13156,7 +13140,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const row = (($("salesView")._rows) || []).find((r) => r.key === ardx.dataset.ardelx);
       if (!row || SALES.tab !== "valueup") return;
       const el = ardx.closest(".srow"); let first = true;
-      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSales(true); };
+      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSalesQuick(); };
       const ents = dbEnts(((SALES.data && SALES.data.custById.get(row.custId)) || [row.ent]).filter(Boolean)); if (!ents) return;
       exclApply("dbdel", ents, false, after);
       undoToast(`${row.holder} 고객을 보관으로 이동했습니다`, () => { exclApply("dbdel", ents, true, after); toast("다시 삭제했습니다."); });
@@ -13168,7 +13152,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const row = (($("salesView")._rows) || []).find((r) => r.key === ard.dataset.ardel);
       if (!row || SALES.tab !== "valueup") return;
       const el = ard.closest(".srow"); let first = true;
-      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSales(true); };
+      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSalesQuick(); };
       dbDelete(row.holder, ((SALES.data && SALES.data.custById.get(row.custId)) || [row.ent]).filter(Boolean), after, ard.hasAttribute("data-fromnew"));
       return;
     }
@@ -13177,7 +13161,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       const row = (($("salesView")._rows) || []).find((r) => r.key === arx.dataset.arx);
       if (!row) return;
       const el = arx.closest(".srow"); let first = true;
-      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSales(true); }; // 누르는 즉시 줄을 숨기고, 목록(건수 칩 포함)은 이어서 다시 그림
+      const after = () => { if (first && el) el.style.display = "none"; first = false; renderSalesQuick(); }; // 누르는 즉시 줄을 숨기고, 목록(건수 칩 포함)은 이어서 다시 그림
       if (SALES.tab === "valueup") {
         const ents = ((SALES.data && SALES.data.custById.get(row.custId)) || [row.ent]).filter(Boolean);
         if (row.arch) dbRestore(row.holder, ents, after); else dbRemove(row.holder, ents, after);
