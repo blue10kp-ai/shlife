@@ -4271,6 +4271,44 @@
     return `<div class="card hub-org"><div class="hub-h"><h3 class="sec-title">조직도</h3><span class="hint">${live.length}명${out ? ` · 퇴직 ${out}` : ""}${HUB.org ? "" : ` · ${esc(sel.이름 || "")} 선택`}</span><span class="hub-hb"><button type="button" class="ev-edit" data-team-org>편집</button><button type="button" class="ev-edit" data-hub-org aria-expanded="${HUB.org}">${HUB.org ? "접기 ▴" : "펼치기 ▾"}</button></span></div>
       ${HUB.org ? `<div class="hub-py"><div class="hub-pyi" style="width:${wd}px;height:${ht}px"><svg width="${wd}" height="${ht}" viewBox="0 0 ${wd} ${ht}" fill="none" aria-hidden="true"><path d="${path}"/></svg>${nodes}</div></div><p class="hint hub-lg">선 = 도입한 사람 → 도입된 사람 · 이름을 누르면 아래 정보가 바뀝니다</p>` : ""}</div>`;
   }
+  // v741(2026-12-05 사용자 지시 "팀원 정보에서 사진이 안나오네? 사진을 넣을수도 없고"): 팀원 사진 = 후보자 때 넣은 사진(후보자 자료 폴더의 프로필사진.jpg)을 그대로 보여 주고,
+  //   눌러서 넣기·바꾸기(위치·크기 맞추기 창). 후보자 기록이 없는 팀원은 Claude/팀/후보자자료/'T사번 - 이름' 폴더를 만들고 팀원 기록의 '사진폴더'에 폴더 ID
+  const tmPhRec = (p) => ({ id: p.후보자id || "T" + p.사번, 이름: p.이름, 자료폴더: p.자료폴더 || p.사진폴더 || "" });
+  function tmPhotoShow(key) {
+    const el = $("tmPhoto"); if (!el || el.dataset.pid !== key) return;
+    const u = cdPhotoUrl.get(key) || "";
+    el.style.backgroundImage = u ? `url("${u}")` : ""; el.classList.toggle("has", !!u);
+  }
+  async function tmLoadPhoto(p) {
+    const key = "tm:" + p.사번;
+    if (cdPhotoUrl.has(key)) return tmPhotoShow(key);
+    try {
+      const dir = await cdDocsDir(tmPhRec(p), false); let url = "";
+      if (dir) { const f = (await gdQuery("'" + qv(dir.id) + "' in parents and name='" + qv(CD_PHOTO) + "' and trashed=false"))[0]; if (f) url = URL.createObjectURL(new Blob([await stGet0(f.id)], { type: "image/jpeg" })); }
+      cdPhotoUrl.set(key, url); tmPhotoShow(key);
+    } catch (e) { console.warn("팀원 사진", e); }
+  }
+  async function tmPhotoUpload(file) {
+    if (!file || !/^image\//.test(file.type || "") && !/\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name || "")) return toast("사진 파일을 골라 주세요.");
+    const p = tmPeople().find((x) => String(x.사번) === tmSel); if (!p) return;
+    let cropped;
+    try { cropped = await cropToCircle(file); } catch (e) { return toast("사진을 열 수 없습니다. JPG·PNG로 골라 주세요."); }
+    if (!cropped) return;
+    const el = $("tmPhoto"); if (el) el.classList.add("busy");
+    try {
+      const rec = tmPhRec(p), dir = await cdDocsDir(rec, true);
+      await stPutIn(dir, CD_PHOTO, cropped, "image/jpeg");
+      if (rec.자료폴더 !== dir.id) { // 처음 만든 폴더면 팀원 기록에 남김(후보자에서 온 팀원 = 자료폴더, 아니면 사진폴더)
+        const fresh = await stReadJsonIn(tmDir, TM_FILE), q = fresh && Array.isArray(fresh.사람) ? fresh.사람.find((x) => String(x.사번) === String(p.사번)) : null;
+        if (q) { if (q.후보자id) q.자료폴더 = dir.id; else q.사진폴더 = dir.id; await stWriteJsonIn(tmDir, TM_FILE, fresh); tmDoc = fresh; }
+      }
+      const key = "tm:" + p.사번, old = cdPhotoUrl.get(key); if (old) URL.revokeObjectURL(old);
+      cdPhotoUrl.set(key, URL.createObjectURL(cropped)); tmPhotoShow(key);
+      toast("사진을 저장했습니다");
+    } catch (e) { handleError(e); } finally { const e2 = $("tmPhoto"); if (e2) e2.classList.remove("busy"); }
+  }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("#teamView [data-tm-photo]"); if (!b) return; const i = b.parentElement.querySelector("[data-tm-photofile]"); if (i) i.click(); });
+  document.addEventListener("change", (ev) => { const i = ev.target.closest && ev.target.closest("[data-tm-photofile]"); if (!i) return; const f = i.files && i.files[0]; i.value = ""; if (f) tmPhotoUpload(f); });
   function hubEssayHtml(p) {
     const g = (k) => String(p[k] == null ? "" : p[k]).trim();
     const skip = ["이름", "사번", "입사일", "도입자", "소개자", "주민번호", "연락처", "이메일", "주소"];
@@ -4635,12 +4673,13 @@
       const BASIC = ["연락처", "이메일", "주소", "도입자"], more = HUB.more || tmEdit;
       const rowsB = TM_ROWS.filter(([l]) => BASIC.includes(l)), rowsM = TM_ROWS.filter(([l]) => !BASIC.includes(l) && l !== "오늘 키값");
       box.innerHTML = `<div class="hub-top"><button type="button" class="ev-edit" data-team-cand>후보자정보 ›</button></div>${hubOrgHtml(ppl, p)}<div class="card tm-wrap hub-info">
-        <div class="hub-who"><span class="hub-av">${esc(String(p.이름 || "?").slice(0, 1))}</span><div class="hub-wn"><b>${esc(p.이름 || "")}</b><small>${esc(p.직급 || "-")} · 사번 ${esc(String(p.사번 || ""))}${p.입사일 ? " · 입사 " + esc(String(p.입사일)) : ""}${String(p.퇴직일 || "").trim() ? " · 퇴직 " + esc(String(p.퇴직일)) : ""}</small></div></div>
+        <div class="hub-who"><button type="button" id="tmPhoto" class="cd-photo hub-ph" data-pid="${esc("tm:" + p.사번)}" data-tm-photo aria-label="${esc(p.이름 || "")} 사진 넣기·바꾸기"><span>${esc(String(p.이름 || "?").slice(0, 1))}</span></button><input type="file" accept="image/*" hidden data-tm-photofile><div class="hub-wn"><b>${esc(p.이름 || "")}</b><small>${esc(p.직급 || "-")} · 사번 ${esc(String(p.사번 || ""))}${p.입사일 ? " · 입사 " + esc(String(p.입사일)) : ""}${String(p.퇴직일 || "").trim() ? " · 퇴직 " + esc(String(p.퇴직일)) : ""}</small></div></div>
         <div class="hub-acts">${acts}</div>
         <dl class="tm-info${tmEdit ? " editing" : ""}">${rowsB.map(rowHtml).join("")}</dl>
         ${more ? `<hr class="tm-hr"><dl class="tm-info${tmEdit ? " editing" : ""}">${rowsM.map(rowHtml).join("")}</dl><hr class="tm-hr">${phHtml(p)}<hr class="tm-hr"><dl class="tm-info tm-acct${tmEdit ? " editing" : ""}">${TM_ACCTS.map(rowHtml).join("")}</dl>${tmEdit ? "" : hubEssayHtml(p)}${tmHasCd(p) && !tmEdit ? `<div class="cd-docs tm-docs"><div class="cd-docs-h"><h3 class="sec-title">후보자 자료</h3><span class="hint" id="tmDocsN"></span></div><div id="tmDocsList"><p class="hint">불러오는 중…</p></div></div>` : ""}` : ""}
         ${tmEdit ? "" : `<button type="button" class="hub-more" data-hub-more aria-expanded="${HUB.more}">${HUB.more ? "접기 ▴" : `더보기 ▾ <small>주민번호·승급 자격·승급 이력·계정·자소서</small>`}</button>`}</div>${tmEdit ? "" : hubPromoHtml(p)}`;
       if (more && tmHasCd(p) && !tmEdit) tmLoadDocs(p);
+      tmLoadPhoto(p); // v741
       return;
     }
     box.innerHTML = `<div class="card tm-wrap"><div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-tm-back>‹ 팀관리</button></span><h3 class="sec-title">팀원정보</h3><span class="org-top-sp r"></span></div>
@@ -7667,7 +7706,7 @@
     const iconBox = `<div class="help-icon"><img src="icon.svg?v=3" width="72" height="72" alt="신한FC 앱 아이콘"><div><b>앱 아이콘 안내</b><p>고객의 보장을 지키는 <b>방패</b> 안에, 계약과 실적이 꾸준히 <b>오르는 화살표</b>를 담았습니다. 보험 설계사의 일(고객을 지키고, 함께 성장하는 것)을 한 그림으로 줄였습니다.</p><p>연한 하늘색 바탕과 파란 선은 신뢰감 있고 차분한 업무용 앱의 느낌을 주고, 굵은 윤곽선 방패는 작은 홈 화면 아이콘에서도 또렷하게 보이도록 단순하게 만들었습니다. 모바일에서는 아래 메뉴 맨 왼쪽의 이 아이콘을 누르면 AI 도우미가 열리고, PC 화면 왼쪽 위에는 "신한FC"로 표시됩니다.</p></div></div>`;
     const sec = (t, items) => `<h4>${t}</h4><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
     const grp = (t) => `<h3 class="help-grp">${t}</h3>`; // 하단 메뉴 순서대로 묶음: AI · 일정 · (고객) · 세일즈 · 설정/관리자
-    const s_team = sec("팀관리 (관리자)", ["<b>한 페이지(v740)</b>: 팀관리를 누르면 맨 위 <b>조직도</b>(도입자 기준 피라미드, 선 = 도입한 사람 → 도입된 사람), 그 아래 고른 사람의 <b>팀원정보</b>, 맨 아래 <b>승급안내</b>가 한 화면에 나옵니다. 조직도의 이름을 누르면 아래 정보가 그 사람으로 바뀝니다. 팀원정보는 연락처·이메일·주소·도입자만 먼저 보이고 <b>[더보기]</b>를 누르면 주민번호·입사일·승급 자격·메모·승급 이력·사이트 계정이 펼쳐지며, 그 안의 <b>[자소서]</b>를 누르면 후보자 때 적은 학력·병역 등과 짧은 질문·자기소개서가 펼쳐집니다(다시 누르면 접힘). 승급안내는 고른 사람의 자격 유지·승급 도전 카드이고, <b>[팀 전체 승급관리]</b>를 펼치면 예전 승급관리 화면 전체(요약·도입현황 포함)가 나옵니다. 조직도의 <b>[편집]</b>은 예전 조직도 화면(끌어 옮기기·직책·권한 저장·Joint Work), 맨 위 <b>[후보자정보 ›]</b>는 후보자 목록입니다.", "<b>후보자정보(v740)</b>: 먼저 후보자 <b>목록</b>이 나옵니다(순번·이름·성별/나이·연락처, 소개자·생년월일·지역·현단계, 단계 칸, 메모). 생년월일·성별·나이는 주민번호에서, 지역은 주소에서 짧게 보여 줍니다. 위 <b>진행·보관·지옥</b> 칩으로 보기를 바꾸고, 검색창(이름·연락처·소개자·지역·메모)과 정렬(등록순·이름·소개자·생년월일·성별·지역·현단계, 옆 ↑↓로 방향)을 씁니다. 줄의 단계 칸(입력·OT·CIS1·CIS23·TS1·TS2·입과·시험합격·입사)을 누르면 그 단계로 바뀌고 이력에 남으며 6초 안에 되돌릴 수 있습니다. 이름을 누르면 상세 정보가 열리고(왼쪽 위 ‹ 목록), 아래 버튼으로 <b>보관</b>·<b>지옥으로</b>·<b>진행으로</b> 옮깁니다(데이터는 지우지 않음). 예전 ‘담아둔 후보자’는 보관에 보입니다.", "<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
+    const s_team = sec("팀관리 (관리자)", ["<b>팀원 사진(v741)</b>: 팀원정보 이름 왼쪽 동그라미를 누르면 사진을 넣거나 바꿉니다(위치·크기 맞추기 창 → [적용]). 후보자 때 넣은 사진이 있으면 그대로 보입니다.", "<b>한 페이지(v740)</b>: 팀관리를 누르면 맨 위 <b>조직도</b>(도입자 기준 피라미드, 선 = 도입한 사람 → 도입된 사람), 그 아래 고른 사람의 <b>팀원정보</b>, 맨 아래 <b>승급안내</b>가 한 화면에 나옵니다. 조직도의 이름을 누르면 아래 정보가 그 사람으로 바뀝니다. 팀원정보는 연락처·이메일·주소·도입자만 먼저 보이고 <b>[더보기]</b>를 누르면 주민번호·입사일·승급 자격·메모·승급 이력·사이트 계정이 펼쳐지며, 그 안의 <b>[자소서]</b>를 누르면 후보자 때 적은 학력·병역 등과 짧은 질문·자기소개서가 펼쳐집니다(다시 누르면 접힘). 승급안내는 고른 사람의 자격 유지·승급 도전 카드이고, <b>[팀 전체 승급관리]</b>를 펼치면 예전 승급관리 화면 전체(요약·도입현황 포함)가 나옵니다. 조직도의 <b>[편집]</b>은 예전 조직도 화면(끌어 옮기기·직책·권한 저장·Joint Work), 맨 위 <b>[후보자정보 ›]</b>는 후보자 목록입니다.", "<b>후보자정보(v740)</b>: 먼저 후보자 <b>목록</b>이 나옵니다(순번·이름·성별/나이·연락처, 소개자·생년월일·지역·현단계, 단계 칸, 메모). 생년월일·성별·나이는 주민번호에서, 지역은 주소에서 짧게 보여 줍니다. 위 <b>진행·보관·지옥</b> 칩으로 보기를 바꾸고, 검색창(이름·연락처·소개자·지역·메모)과 정렬(등록순·이름·소개자·생년월일·성별·지역·현단계, 옆 ↑↓로 방향)을 씁니다. 줄의 단계 칸(입력·OT·CIS1·CIS23·TS1·TS2·입과·시험합격·입사)을 누르면 그 단계로 바뀌고 이력에 남으며 6초 안에 되돌릴 수 있습니다. 이름을 누르면 상세 정보가 열리고(왼쪽 위 ‹ 목록), 아래 버튼으로 <b>보관</b>·<b>지옥으로</b>·<b>진행으로</b> 옮깁니다(데이터는 지우지 않음). 예전 ‘담아둔 후보자’는 보관에 보입니다.", "<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
     const s_start = sec("시작 화면", ["<b>2026-11-21부터 처음 화면은 대시보드로 고정</b>되어 시작 화면 고르기는 숨겼습니다(아래 설명은 다시 살릴 때를 위한 참고). 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능은 그대로입니다.", "<b>처음 보일 화면</b>: 설정 화면의 '화면' 카드 가운데 칸(시작 화면)에서 일정 · 고객(기본) · 세일즈 중 하나를 고르면 바로 저장되고, 다음에 앱을 열 때부터 적용됩니다. 같은 카드의 다른 칸은 ‘오른손 모드’입니다. 저장한 값은 내 FC 폴더 안 '_앱설정' 폴더에도 기록되어 관리자가 확인·수정할 수 있고, 다른 폰에도 따라갑니다. 관리자는 설정 화면 아래 ‘관리자’의 각 사용자 카드(눌러서 펼침) 안 ‘시작 화면’에서 그 사용자의 값을 보고 바꿀 수 있습니다.", "내 FC 폴더에 쓸 수 없는 계정은 이 폰에만 저장됩니다. 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능이 먼저 적용될 수 있습니다."]);
     const s_ai = sec("AI 도우미", ["<b>2026-11-19부터 AI 버튼(아래 메뉴 맨 왼쪽 아이콘·떠 있는 버튼)은 우선 숨겼습니다.</b> 다시 보이게 할 때까지 아래 설명은 참고용입니다.", "<b>열기·닫기</b>: 아래 메뉴 맨 왼쪽의 앱 아이콘을 누르면 AI 도우미가 아래에서 올라옵니다. 아래로 끌어내리거나, 아이콘을 한 번 더 누르거나, 바깥 어두운 곳을 누르거나, 폰의 뒤로가기를 누르면 내려갑니다.", "<b>말하기·입력</b>: 큰 마이크 버튼을 눌러 말하면 입력칸에 글자로 들어가고, 키보드로 직접 써도 됩니다. 아래 예시 문구를 누르면 입력칸에 들어갑니다.", "<b>지금 알아듣는 말</b>: ① “홍길동 검색” → 고객 검색 ② “내일 오후 3시 홍길동 상담 일정 추가” → 구글 캘린더(1팀)에 1시간짜리 일정 등록 (“내 일정에 …”이라고 하면 내 FC 이름과 같은 이름의 내 캘린더에 등록, 이때는 앞 글자를 붙이지 않음) (시간을 말하지 않으면 종일 일정, 날짜를 말하지 않으면 오늘) ③ “오늘 일정 보여줘” → 일정 화면. 말한 뒤에는 \"이렇게 이해했습니다\" 확인 카드가 뜨고, [실행]을 눌러야 실제로 처리됩니다. 못 알아들으면 말하는 방법을 안내합니다.", "<b>일정 구분(제목 앞 글자)</b>: 관리자가 사용자마다 정해 두면(설정 화면 아래 ‘관리자’의 각 사용자 카드 안 ‘일정 구분’) 등록할 때 제목 맨 앞에 붙습니다. 예: 최)홍길동 상담. 칸에는 글자만 적어도 뒤에 ‘)’가 자동으로 붙고, ‘)’까지 적어도 하나만 붙습니다", "<b>이름 보호</b>: 위 말처럼 규칙으로 알아듣는 말은 이 폰 안에서만 처리하고 밖으로 보내지 않습니다. 규칙으로 못 알아들은 말만 Claude(외부 AI)에 '무슨 뜻인지'를 묻는데, 그때 고객 이름은 [고객1] 같은 자리표시로, 주민번호·전화·계좌·이메일·주소 같은 숫자·주소는 [숫자]·[주소]로 가려서 보내고 답을 받은 뒤 앱 안에서 되돌립니다. 관리자 설정에 Claude 키가 없거나 연결이 안 되면 규칙만 쓰며, 확인 카드에 ‘AI가 해석’이라고 표시되고 [실행]을 눌러야 처리됩니다."]);
     const s_task = sec("구글 할 일 (일정 화면)", ["<b>[일정으로]</b>: 할 일 줄의 [일정으로]를 누르면 그 할 일을 캘린더 일정으로 옮기고 할 일은 지웁니다. 일정에서 [할 일로] 옮길 때 메모에 적힌 <b>예전 시간</b>(‘시간: 09:00~10:00’)이 있으면 그 시간으로, 없으면 <b>종일 일정</b>으로 만듭니다. 날짜는 마감일(없으면 보고 있는 날), 캘린더는 원래 있던 캘린더(없으면 기본 캘린더)이고, 장소·메모·작성자·고객 연결도 이어집니다.", "<b>할 일 제목에 등록된 고객 이름이 있으면</b> 그 할 일 줄 아래에 <b>일정과 똑같은 고객 카드</b>(이름·생년월일·연락처·주소·미팅장소·상담기록, 이름을 누르면 고객 정보)가 붙습니다. <b>종일 일정</b>도 캘린더와 상관없이 이름으로 고객을 찾습니다. 같은 이름이 여러 명이면 [선택]으로 한 명을 고르고(나중에 [다시 선택]), 관계없으면 [해당 없음]([되돌리기]로 다시 연결). 고른 값은 할 일 메모의 ‘고객연결: …’ 줄에 저장되어 모든 기기에서 같게 보입니다.", "<b>관리자</b>는 할 일을 추가·수정할 때 <b>사용자</b>를 고를 수 있습니다(기본 = 본인). 구글 할 일은 로그인한 계정의 것이라, 다른 사용자를 고르면 할 일 메모 맨 윗줄에 ‘작성: 이름’이 적히고 목록에는 ‘- 이름’으로 보입니다(본인으로 되돌리면 그 줄이 지워짐).", "<b>모든 일정</b> 카드(종일이 아니어도)에는 <b>[할 일로]</b> 버튼이 있습니다(시간이 있는 일정은 할 일 메모에 시간이 적힙니다). 누르면 그 날짜가 마감인 구글 할 일(기본 목록)을 만들고 캘린더 일정은 지웁니다. 장소·메모는 할 일의 메모로 옮겨집니다. 지운 일정은 화면을 새로 고치기 전까지 [원위치]로 되살릴 수 있습니다(만든 할 일은 그대로 남음).", "그날 마감인 구글 할 일이 일정 화면 맨 위에 나오고, 체크하면 완료로 바뀝니다.", "오늘(Today)을 볼 때는 아래에 작은 묶음 두 개가 더 나옵니다: '밀린 할 일'(마감이 지났는데 아직 안 한 일, 오래된 것부터, 앞에 마감일)과 '날짜 없음'(마감일이 없는 일). 체크하면 완료되어 묶음에서 빠지고, 6.5초 안에 [되돌리기]로 되살릴 수 있습니다. 제목 옆 숫자는 남은 할 일/전체입니다.", "할 일 줄 오른쪽 [수정]으로 제목·마감일을 고치고(마감일을 비우면 '날짜 없음'), [삭제]는 확인 뒤 지우며 6.5초 안에 [되돌리기]로 다시 만들 수 있습니다. 목록 이름은 할 일 목록이 둘 이상일 때만 보입니다.", "로그인할 때 할 일 권한도 함께 허용하면 따로 연결하지 않아도 됩니다. 연결이 풀리면(약 1시간 뒤) 앱이 먼저 조용히 다시 연결을 시도하고, 안 되면 나오는 [연결] 버튼을 한 번 누르세요."]);

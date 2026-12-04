@@ -2892,3 +2892,7 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .hub-fh span { font-size: 12px; color: var(--t3); font-weight: 500; }
 .hub-fb { padding: 0 10px 10px; }
 .hub-team { margin-top: 8px; }
+
+/* v741: 후보자정보 버튼 아래 띄움, 팀원 사진 */
+.hub-top { margin: 6px 8px 12px; }
+.hub-who .hub-ph { width: 56px; height: 56px; flex: 0 0 56px; font-size: 20px; }
