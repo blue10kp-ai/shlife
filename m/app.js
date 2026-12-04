@@ -4223,7 +4223,81 @@
   }
   // v442(2026-11-19 사용자 지시): 관리자에게만 보이는 '팀관리' 메뉴(세일즈 오른쪽). 내용은 아직 정해지지 않아 빈 화면으로 시작
   document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("[data-team-org]")) openOrgFromTeam(); });
-  function openTeam() {
+  function openTeam() { if (isAdmin()) openTeamHub(); } // v740(2026-12-05 사용자 지시): 팀관리 = 조직도(피라미드) + 팀원정보 + 승급안내 한 페이지
+  // ---------- v740(2026-12-05 사용자 지시 "조직도와 팀원관리, 승급관리는 한 페이지로, 조직도는 피라미드처럼 선으로 연결, 이름 누르면 아래 팀원 정보, 더보기·자소서 접고 펴기, 그 밑에 승급안내") ----------
+  const HUB = { org: true, more: false, essay: false, team: false };
+  async function openTeamHub() {
+    show("teamView");
+    const box = $("teamView");
+    if (!document.querySelector("#teamView .hub-org")) box.innerHTML = `<p class="hint pad">팀 정보를 불러오는 중…</p>`;
+    try {
+      tmEdit = false;
+      const [dir, perf] = await Promise.all([stFindPath(TM_DIR), readClaudeJsonCached("Claude/업적", "performance.json").catch(() => null)]); // 함께 요청
+      tmDir = dir; tmDoc = dir ? await stReadJsonIn(dir, TM_FILE) : null;
+      PR.ppl = (tmDoc && Array.isArray(tmDoc.사람) && tmDoc.사람) || []; PR.perf = perf; IB.ppl = PR.ppl; if (!PR.ev) PR.ev = prAdd(prYm(new Date()), 1);
+      if (!PR.ppl.length) { box.innerHTML = `<div class="hub-top"><button type="button" class="ev-edit" data-team-cand>후보자정보 ›</button></div><div class="card"><p class="hint">팀원 파일을 찾지 못했습니다(내 드라이브 > Claude > 팀 > ${esc(TM_FILE)}).</p></div>`; return; }
+      const ppl = tmPeople(), em = me(), nm = await myFcName();
+      const mine = ppl.find((x) => em && String(x.이메일 || "").toLowerCase() === em) || ppl.find((x) => nm && x.이름 === nm) || ppl[0];
+      if (!ppl.some((x) => String(x.사번) === tmSel)) tmSel = String(mine.사번);
+      renderTeamInfo();
+    } catch (e) { box.innerHTML = ""; handleError(e); }
+  }
+  function hubOrgHtml(ppl, sel) {
+    const live = ppl.filter((x) => !String(x.퇴직일 || "").trim()), byNo = new Map(live.map((x) => [String(x.사번), x]));
+    const root = live.find((x) => String(x.직급 || "").toUpperCase() === "ESL" && !byNo.has(String(x.도입자사번 || ""))) || live[0];
+    if (!root) return "";
+    const kids = new Map();
+    live.forEach((x) => {
+      if (x === root) return;
+      let par = byNo.get(String(x.도입자사번 || "")); const seen = new Set([x]); let c = par;
+      while (c && !seen.has(c) && c !== root) { seen.add(c); c = byNo.get(String(c.도입자사번 || "")); }
+      if (!par || par === x || (c && c !== root)) par = root; // 도입자가 팀에 없거나 서로 물리면 맨 위 밑
+      const k = String(par.사번); if (!kids.has(k)) kids.set(k, []); kids.get(k).push(x);
+    });
+    const W = 82, H = 70, NH = 38, pos = new Map(); let leaf = 0, dmax = 0;
+    const place = (x, d) => {
+      dmax = Math.max(dmax, d);
+      const ks = (kids.get(String(x.사번)) || []).sort((a, b) => tmRank(a) - tmRank(b) || String(a.사번 || "").localeCompare(String(b.사번 || "")));
+      let cx; if (!ks.length) { cx = leaf * W + W / 2; leaf++; } else { const xs = ks.map((k) => place(k, d + 1)); cx = (xs[0] + xs[xs.length - 1]) / 2; }
+      pos.set(x, { x: cx, y: d * H + 2, ks }); return cx;
+    };
+    place(root, 0);
+    const wd = Math.max(leaf * W, 120), ht = dmax * H + NH + 6;
+    let path = "";
+    pos.forEach((v) => { if (!v.ks.length) return; const my = v.y + NH + (H - NH) / 2, xs = v.ks.map((k) => pos.get(k).x); path += `M${v.x} ${v.y + NH}V${my}M${Math.min(...xs)} ${my}H${Math.max(...xs)}` + xs.map((cx) => `M${cx} ${my}V${my + (H - NH) / 2}`).join(""); });
+    const lv = (x) => { const t = String(x.직급 || "").toUpperCase(); return t === "ESL" ? "esl" : t === "SL" ? "sl" : "fc"; };
+    const nodes = [...pos].map(([x, v]) => `<button type="button" class="hub-nd ${lv(x)}${x === sel ? " on" : ""}" style="left:${v.x}px;top:${v.y}px" data-hub-p="${esc(String(x.사번))}" aria-pressed="${x === sel}">${esc(x.이름 || "")}<i>${esc(x.직급 || "")}</i></button>`).join("");
+    const out = ppl.length - live.length;
+    return `<div class="card hub-org"><div class="hub-h"><h3 class="sec-title">조직도</h3><span class="hint">${live.length}명${out ? ` · 퇴직 ${out}` : ""}${HUB.org ? "" : ` · ${esc(sel.이름 || "")} 선택`}</span><span class="hub-hb"><button type="button" class="ev-edit" data-team-org>편집</button><button type="button" class="ev-edit" data-hub-org aria-expanded="${HUB.org}">${HUB.org ? "접기 ▴" : "펼치기 ▾"}</button></span></div>
+      ${HUB.org ? `<div class="hub-py"><div class="hub-pyi" style="width:${wd}px;height:${ht}px"><svg width="${wd}" height="${ht}" viewBox="0 0 ${wd} ${ht}" fill="none" aria-hidden="true"><path d="${path}"/></svg>${nodes}</div></div><p class="hint hub-lg">선 = 도입한 사람 → 도입된 사람 · 이름을 누르면 아래 정보가 바뀝니다</p>` : ""}</div>`;
+  }
+  function hubEssayHtml(p) {
+    const g = (k) => String(p[k] == null ? "" : p[k]).trim();
+    const skip = ["이름", "사번", "입사일", "도입자", "소개자", "주민번호", "연락처", "이메일", "주소"];
+    const extra = CD_ROWS.filter(([l]) => !skip.includes(l)).map(([l, cells]) => { const v = cells.map(([k]) => g(k)).filter(Boolean).join(" · "); return v ? `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>` : ""; }).join("");
+    const qa = [...CD_QS, ...CD_ESSAYS].map(([k, q]) => (g(k) ? `<div class="cd-q">${esc(q)}</div><div class="cd-a">${esc(g(k))}</div>` : "")).join("");
+    return `<div class="hub-fold${HUB.essay ? " open" : ""}"><button type="button" class="hub-fh" data-hub-essay aria-expanded="${HUB.essay}">자소서 <span>후보자 때 적은 내용 · ${HUB.essay ? "접기 ▴" : "펼치기 ▾"}</span></button>${HUB.essay ? `<div class="hub-fb">${extra || qa ? `${extra ? `<dl class="tm-info">${extra}</dl>` : ""}${qa ? `<div class="cd-qa">${qa}</div>` : ""}` : '<p class="hint">후보자 때 적은 내용이 없습니다.</p>'}</div>` : ""}</div>`;
+  }
+  function hubPromoHtml(p) {
+    if (String(p.퇴직일 || "").trim()) return "";
+    const cur = prYm(new Date()), evs = [0, 1, 2].map((k) => prAdd(cur, k));
+    const head = `<div class="hub-h"><h3 class="sec-title">승급안내</h3><select data-pr-ev aria-label="평가월">${evs.map((m) => `<option value="${m}"${m === PR.ev ? " selected" : ""}>${esc(prEvL(m))} 평가</option>`).join("")}</select></div>`;
+    if (!PR.perf || !PR.perf.years) return `<div class="card hub-pr">${head}<p class="hint">업적 자료(내 드라이브 > Claude > 업적 > performance.json)를 읽지 못했습니다.</p></div>`;
+    let mine = "";
+    try { const k = prLv(p) !== "F" ? prKeep(p) : null, u = prPromo(p); mine = (k ? k.html : "") + (u ? u.html : ""); } catch (e) { console.warn("승급안내", e); }
+    return `<div class="card pr hub-pr">${head}${mine || '<p class="hint">이 팀원은 승급·유지 기준이 없습니다.</p>'}<button type="button" class="hub-more" data-hub-team aria-expanded="${HUB.team}">${HUB.team ? "팀 전체 접기 ▴" : "팀 전체 승급관리 ▾"}</button>${HUB.team ? `<div class="hub-team">${promoBody()}</div>` : ""}</div>`;
+  }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest && ev.target.closest("#teamView [data-hub-p],#teamView [data-hub-more],#teamView [data-hub-essay],#teamView [data-hub-team],#teamView [data-hub-org]"); if (!t) return;
+    const d = t.dataset;
+    if (d.hubP) { if (tmEdit) return toast("수정 중에는 다른 팀원을 고를 수 없습니다. 저장하거나 취소해 주세요."); if (tmSel !== d.hubP) { tmSel = d.hubP; HUB.essay = false; } renderTeamInfo(); return; }
+    if (d.hubMore != null) HUB.more = !HUB.more;
+    else if (d.hubEssay != null) HUB.essay = !HUB.essay;
+    else if (d.hubTeam != null) HUB.team = !HUB.team;
+    else if (d.hubOrg != null) HUB.org = !HUB.org;
+    renderTeamInfo();
+  });
+  function openTeamOld() {
     if (!isAdmin()) return;
     show("teamView");
     $("teamView").innerHTML = `<div class="card"><div class="team-head"><h3 class="sec-title">팀관리</h3><div class="team-btns"><button type="button" class="ev-edit" data-team-org>조직도</button><button type="button" class="ev-edit" data-team-info>팀원정보</button><button type="button" class="ev-edit" data-team-cand>후보자정보</button><button type="button" class="ev-edit" data-team-promo>승급관리</button></div></div></div>`;
@@ -4460,7 +4534,8 @@
     if (pass) h += `<div class="pr-rec"><span>${esc(prEvL(e))} 결재가 나면</span><button type="button" class="p" data-pr-rec="승급" data-no="${esc(String(p.사번))}" data-lv="${PR_NM[to]}">${PR_NM[to]} 승급 기록</button></div>`;
     return { pass, html: `<div class="card pr-card pr-fc"><div class="pr-ch"><b>${esc(p.이름 || "")}</b><span class="pr-tag">${PR_NM[lv]}</span><span class="pr-goal">→ ${PR_NM[to]} · 위촉 ${ch > 60 ? Math.floor((ch - 1) / 12) + 1 + "년차" : ch + "차월"}</span></div>${prHistTag(p)}${h}</div>` };
   }
-  async function openPromo() {
+  async function openPromo() { HUB.team = true; return openTeamHub(); } // v740: 승급관리는 팀관리 한 페이지의 '팀 전체 승급관리'
+  async function openPromoOld() {
     if (!isAdmin()) return;
     show("teamView");
     const box = $("teamView");
@@ -4474,22 +4549,26 @@
     } catch (e) { box.innerHTML = ""; handleError(e); openTeam(); }
   }
   function renderPromo() {
+    if (tmDoc) return renderTeamInfo(); // v740: 팀관리 한 페이지
     const box = $("teamView"), e = PR.ev, cur = prYm(new Date()), live = PR.ppl.filter((x) => !String(x.퇴직일 || "").trim());
     const evs = [0, 1, 2].map((k) => prAdd(cur, k));
     const head = `<div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-pr-back>‹ 팀관리</button></span><span class="cd-ttl"><h3 class="sec-title">승급관리</h3><select data-pr-ev aria-label="평가월" title="승급 도전 ${+prAdd(e, -3).slice(5)}~${+prAdd(e, -1).slice(5)}월 업적 · 자격 유지는 각자 심사월 기준">${evs.map((m) => `<option value="${m}"${m === e ? " selected" : ""}>${esc(prEvL(m))} 평가</option>`).join("")}</select></span><span class="org-top-sp r"></span></div>`; // v708(2026-12-02 사용자 지시): 평가월 고르기는 제목 옆, 설명 줄 삭제
     if (!PR.perf || !PR.perf.years) { box.innerHTML = `<div class="card pr">${head}<p class="hint">업적 자료(내 드라이브 > Claude > 업적 > performance.json)를 읽지 못했습니다.</p></div>`; return; }
+    box.innerHTML = `<div class="card pr">${head}${promoBody()}</div>`;
+  }
+  function promoBody() { // v740: 승급관리 본문(팀관리 한 페이지의 팀 전체 승급관리에서도 씀)
+    const e = PR.ev, live = PR.ppl.filter((x) => !String(x.퇴직일 || "").trim());
     const rk = { E: 0, S: 1, G: 2, F: 3 }, sorted = live.slice().sort((a, b) => rk[prLv(a)] - rk[prLv(b)] || prJoin(a).localeCompare(prJoin(b)));
     const keeps = sorted.filter((p) => prLv(p) !== "F").map(prKeep), promos = sorted.map(prPromo).filter(Boolean);
     const y = String(new Date().getFullYear()), recs = PR.ppl.filter((p) => (p.도입자사번 || p.도입자) && prJoin(p).slice(0, 4) === y).map((p) => ({ by: introName(p, PR.ppl) || "-", who: String(p.이름 || ""), ym: prJoin(p), out: !!String(p.퇴직일 || "").trim() })).sort((a, b) => b.ym.localeCompare(a.ym));
     const cnt = new Map(); recs.forEach((r) => cnt.set(r.by, (cnt.get(r.by) || 0) + 1)); const rank = [...cnt].sort((a, b) => b[1] - a[1]), mx = rank.length ? rank[0][1] : 1;
     const made = String(PR.perf.made || "").slice(5, 10).replace("-", ".");
-    box.innerHTML = `<div class="card pr">${head}
-      <div class="pr-sum"><div class="g"><span>승급 가능</span><b>${promos.filter((x) => x.pass).length}</b></div><div class="${keeps.some((x) => !x.ok) ? "w" : ""}"><span>유지 부족</span><b>${keeps.filter((x) => !x.ok).length}</b></div><div><span>올해 도입</span><b>${recs.length}</b></div></div>
+    return `      <div class="pr-sum"><div class="g"><span>승급 가능</span><b>${promos.filter((x) => x.pass).length}</b></div><div class="${keeps.some((x) => !x.ok) ? "w" : ""}"><span>유지 부족</span><b>${keeps.filter((x) => !x.ok).length}</b></div><div><span>올해 도입</span><b>${recs.length}</b></div></div>
       ${keeps.length ? `<h4 class="pr-sec">자격 유지 <small>각자 다음 심사월 기준 · E SL 1년, G·S SL 3개월</small></h4>${keeps.map((x) => x.html).join("")}` : ""}
       ${promos.length ? `<h4 class="pr-sec">승급 도전 <small>다음 단계 기준 · 직도 = 가동한 직접도입</small></h4>${promos.map((x) => x.html).join("")}` : ""}
       <h4 class="pr-sec">도입현황 <small>${y}년</small></h4>
       <div class="card pr-card">${rank.length ? `<div class="pr-ibl">${recs.slice(0, 5).map((r) => `<div>${esc(r.by)} → ${esc(r.who)}${r.out ? ' <span class="out">퇴직</span>' : ""}<small>${+r.ym.slice(5)}월</small></div>`).join("")}</div><div class="ib-rank pr-rank-low">${rank.map(([n, c]) => `<span>${esc(n)}</span><span class="bar"><i style="width:${Math.max(6, Math.round((c / mx) * 100))}%"></i></span><span class="n">${c}명</span>`).join("")}</div>` : `<p class="hint">올해 도입이 없습니다.</p>`}<button type="button" class="pr-more" data-team-intro data-ib-from="pr">도입현황 자세히 ›</button></div>
-      <p class="hint pr-note">기준: 2026 TFC 영업관리지침(승급 26년 4월, 유지 26년 7월 평가부터). 가동 = 월 정산 0.3건 이상(최대 1명), 정예화 = 월 4건 또는 CMIP 30만 또는 CANP 150만. 업적은 업적 자료${made ? "(" + esc(made) + " 기준)" : ""}로 계산해 회사 정산과 조금 다를 수 있습니다. 승급·유지·탈락은 카드의 버튼이나 팀원정보 > 승급 이력에 기록합니다. 개인 자격은 팀원정보에 넣습니다.</p></div>`;
+      <p class="hint pr-note">기준: 2026 TFC 영업관리지침(승급 26년 4월, 유지 26년 7월 평가부터). 가동 = 월 정산 0.3건 이상(최대 1명), 정예화 = 월 4건 또는 CMIP 30만 또는 CANP 150만. 업적은 업적 자료${made ? "(" + esc(made) + " 기준)" : ""}로 계산해 회사 정산과 조금 다를 수 있습니다. 승급·유지·탈락은 카드의 버튼이나 팀원정보 > 승급 이력에 기록합니다. 개인 자격은 팀원정보에 넣습니다.</p>`;
   }
   document.addEventListener("click", (ev) => {
     const t = ev.target && ev.target.closest && ev.target.closest("[data-team-promo],[data-pr-back],[data-pr-mode],[data-pr-rec]");
@@ -4504,7 +4583,8 @@
     PR.mode = t.dataset.prMode; renderPromo();
   });
   document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.matches && t.matches("[data-pr-ev]")) { PR.ev = t.value; renderPromo(); } });
-  async function openTeamInfo() {
+  async function openTeamInfo() { return openTeamHub(); } // v740: 팀원정보는 팀관리 한 페이지 안
+  async function openTeamInfoOld() {
     if (!isAdmin()) return;
     show("teamView");
     const box = $("teamView");
@@ -4550,6 +4630,19 @@
       return `<dt>${lab}</dt><dd class="${cells.length > 1 ? "tm-multi" : ""}${tmEdit && !ed ? " tm-lock" : ""}">${parts.length ? parts.join(ed ? "" : '<span class="tm-gap"></span>') : '<span class="tm-none">-</span>'}</dd>`;
     };
     const acts = tmEdit ? `<button type="button" class="ev-edit" data-tm-cancel>취소</button><button type="button" class="ev-edit ev-done" data-tm-save>저장</button>` : `<button type="button" class="ev-edit" data-tm-prof>사용자 정보</button><button type="button" class="ev-edit" data-tm-edit>수정</button>`; // v713: 수정 왼쪽에 사용자 정보
+    { // v740: 팀관리 한 페이지 = 조직도 + 팀원정보(기본 → 더보기 → 자소서) + 승급안내
+      PR.ppl = (tmDoc && tmDoc.사람) || PR.ppl; IB.ppl = PR.ppl;
+      const BASIC = ["연락처", "이메일", "주소", "도입자"], more = HUB.more || tmEdit;
+      const rowsB = TM_ROWS.filter(([l]) => BASIC.includes(l)), rowsM = TM_ROWS.filter(([l]) => !BASIC.includes(l) && l !== "오늘 키값");
+      box.innerHTML = `<div class="hub-top"><button type="button" class="ev-edit" data-team-cand>후보자정보 ›</button></div>${hubOrgHtml(ppl, p)}<div class="card tm-wrap hub-info">
+        <div class="hub-who"><span class="hub-av">${esc(String(p.이름 || "?").slice(0, 1))}</span><div class="hub-wn"><b>${esc(p.이름 || "")}</b><small>${esc(p.직급 || "-")} · 사번 ${esc(String(p.사번 || ""))}${p.입사일 ? " · 입사 " + esc(String(p.입사일)) : ""}${String(p.퇴직일 || "").trim() ? " · 퇴직 " + esc(String(p.퇴직일)) : ""}</small></div></div>
+        <div class="hub-acts">${acts}</div>
+        <dl class="tm-info${tmEdit ? " editing" : ""}">${rowsB.map(rowHtml).join("")}</dl>
+        ${more ? `<hr class="tm-hr"><dl class="tm-info${tmEdit ? " editing" : ""}">${rowsM.map(rowHtml).join("")}</dl><hr class="tm-hr">${phHtml(p)}<hr class="tm-hr"><dl class="tm-info tm-acct${tmEdit ? " editing" : ""}">${TM_ACCTS.map(rowHtml).join("")}</dl>${tmEdit ? "" : hubEssayHtml(p)}${tmHasCd(p) && !tmEdit ? `<div class="cd-docs tm-docs"><div class="cd-docs-h"><h3 class="sec-title">후보자 자료</h3><span class="hint" id="tmDocsN"></span></div><div id="tmDocsList"><p class="hint">불러오는 중…</p></div></div>` : ""}` : ""}
+        ${tmEdit ? "" : `<button type="button" class="hub-more" data-hub-more aria-expanded="${HUB.more}">${HUB.more ? "접기 ▴" : `더보기 ▾ <small>주민번호·승급 자격·승급 이력·계정·자소서</small>`}</button>`}</div>${tmEdit ? "" : hubPromoHtml(p)}`;
+      if (more && tmHasCd(p) && !tmEdit) tmLoadDocs(p);
+      return;
+    }
     box.innerHTML = `<div class="card tm-wrap"><div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-tm-back>‹ 팀관리</button></span><h3 class="sec-title">팀원정보</h3><span class="org-top-sp r"></span></div>
       <div class="tm-bar"><select data-tm-sel aria-label="팀원 고르기(직급순, 사번순)" ${tmEdit ? "disabled" : ""}>${opts}</select>${acts}</div>
       <dl class="tm-info${tmEdit ? " editing" : ""}">${TM_ROWS.filter(([l]) => l !== "오늘 키값").map(rowHtml).join("")}</dl>
@@ -4656,7 +4749,7 @@
   const cdKept = () => ((cdDoc && cdDoc.사람) || []).filter((x) => !x.전환일시 && x.담아둔일시).sort((a, b) => String(b.담아둔일시).localeCompare(String(a.담아둔일시))); // v563: 담아둔 후보자(고르기 목록에서 빠짐)
   let cdKeepView = false;
   const cdPeople = () => ((cdDoc && cdDoc.사람) || []).filter((x) => !x.전환일시 && !x.담아둔일시).sort((a, b) => String(a.이름 || "").localeCompare(String(b.이름 || ""), "ko"));
-  const cdHead = (mid, acts) => `<div class="org-top tm-top"><span class="org-top-sp l"><button type="button" class="ev-edit org-back-btn" data-cd-back>‹ 팀관리</button></span><span class="cd-ttl"><h3 class="sec-title">후보자정보</h3>${mid || ""}</span><span class="org-top-sp r">${cdEdit ? "" : `<span class="cd-tr">${cdKept().length ? `<button type="button" class="cd-keepn" data-cd-keeplist>담아둔 ${cdKept().length}</button>` : ""}<button type="button" class="cd-addt" data-cd-add>추가</button></span>`}</span></div>`; // v708(2026-12-02 사용자 지시 "후보자정보 옆으로 드롭박스를"): 고르기 칸은 제목 옆, 아래 줄 없앰 (acts는 안 씀)
+  const cdHead = (mid, acts) => `<div class="org-top tm-top"><span class="org-top-sp l">${CDL.on ? `<button type="button" class="ev-edit org-back-btn" data-cd-back>‹ 팀관리</button>` : `<button type="button" class="ev-edit org-back-btn" data-cd-tolist>‹ 목록</button>`}</span><span class="cd-ttl"><h3 class="sec-title">후보자정보</h3>${mid || ""}</span><span class="org-top-sp r">${cdEdit ? "" : `<span class="cd-tr"><button type="button" class="cd-addt" data-cd-add>추가</button></span>`}</span></div>`; // v740: 목록이 먼저, 정보 화면은 ‹ 목록 (담아둔 목록은 목록의 '보관'으로)
   async function openCandInfo() {
     if (!isAdmin()) return;
     show("teamView");
@@ -4667,10 +4760,8 @@
       tmDir = await stFindPath(TM_DIR);
       cdDoc = tmDir ? await stReadJsonIn(tmDir, CD_FILE) : null;
       { const tj = tmDir ? await stReadJsonIn(tmDir, TM_FILE).catch(() => null) : null; cdTeam = (tj && Array.isArray(tj.사람) && tj.사람) || []; }
-      if (!cdDoc || !Array.isArray(cdDoc.사람) || !cdPeople().length) { box.innerHTML = `<div class="card">${cdHead("")}<p class="hint">팀원으로 전환하지 않은 후보자가 없습니다(내 드라이브 > Claude > 팀 > ${esc(CD_FILE)}).</p></div>`; return; }
-      const ppl = cdPeople();
-      if (!ppl.some((x) => String(x.id) === cdSel) && !cdKept().some((x) => String(x.id) === cdSel)) cdSel = String(ppl[0].id);
-      renderCandInfo(); window.scrollTo(0, 0);
+      if (!cdDoc || !Array.isArray(cdDoc.사람)) cdDoc = { 사람: [] };
+      CDL.on = true; renderCdList(); window.scrollTo(0, 0); // v740: 목록 먼저
     } catch (e) { box.innerHTML = ""; handleError(e); openTeam(); }
   }
   // v560(2026-11-24 사용자 지시): 고등학교 = 학교명 + 졸업 연도, 최종학력 = 고등학교/대학교/대학원, 병역 = 면제/육군/공군/해군 + 시작·끝 년월, 결혼여부 = 체크 + 기념일(월·일)
@@ -5006,25 +5097,19 @@
     cdDoc = fresh;
     return q;
   }
-  document.addEventListener("click", async (ev) => {
-    const t = ev.target.closest && ev.target.closest("[data-cd-keep],[data-cd-keepout],[data-cd-keeplist],[data-cd-keepback],[data-cd-keepopen]");
+  document.addEventListener("click", async (ev) => { // v740: 보관·지옥·진행으로 (정보 화면 아래 버튼) → 목록으로 돌아가고 6초 되돌리기
+    const t = ev.target.closest && ev.target.closest("[data-cd-keep],[data-cd-keepout],[data-cd-keeplist],[data-cd-keepback],[data-cd-keepopen],[data-cd-hell],[data-cd-hellout]");
     if (!t) return;
     const d = t.dataset;
-    if (d.cdKeeplist != null) { cdKeepView = true; renderCdKeep(); window.scrollTo(0, 0); return; }
-    if (d.cdKeepback != null) { cdKeepView = false; if (!cdPeople().some((x) => String(x.id) === cdSel)) cdSel = String((cdPeople()[0] || {}).id || ""); if (cdPeople().length) renderCandInfo(); else openCandInfo(); window.scrollTo(0, 0); return; }
-    if (d.cdKeepopen) { cdKeepView = false; cdSel = d.cdKeepopen; renderCandInfo(); window.scrollTo(0, 0); return; }
+    if (d.cdKeeplist != null || d.cdKeepback != null) { cdKeepView = false; CDL.on = true; renderCdList(); window.scrollTo(0, 0); return; }
+    if (d.cdKeepopen) { cdSel = d.cdKeepopen; renderCandInfo(); window.scrollTo(0, 0); return; }
+    const id = d.cdKeep || d.cdKeepout || d.cdHell || d.cdHellout, to = d.cdKeep ? "보관" : d.cdHell ? "지옥" : "진행";
+    const b0 = cdAll().find((x) => String(x.id) === String(id)), was = b0 ? cdViewOf(b0) : "진행";
     t.disabled = true;
     try {
-      if (d.cdKeep) {
-        const q = await cdKeepSet(d.cdKeep, true), ppl = cdPeople();
-        cdSel = String((ppl[0] || {}).id || "");
-        if (ppl.length) renderCandInfo(); else openCandInfo();
-        undoToast(`${q.이름 || "후보자"} 님을 담아 두었습니다(목록에서 빠짐)`, async () => { try { await cdKeepSet(q.id, false); cdSel = String(q.id); cdKeepView = false; renderCandInfo(); toast("되돌렸습니다."); } catch (e) { handleError(e); } });
-      } else if (d.cdKeepout) {
-        const q = await cdKeepSet(d.cdKeepout, false);
-        toast(`${q.이름 || "후보자"} 님을 꺼냈습니다(목록에 다시 나옴)`);
-        if (cdKeepView) renderCdKeep(); else { cdSel = String(q.id); renderCandInfo(); }
-      }
+      const q = await cdMove(id, to);
+      CDL.on = true; CDL.view = was; renderCdList(); window.scrollTo(0, 0);
+      undoToast(`${q.이름 || "후보자"} 님을 ${to === "진행" ? "진행으로 되돌렸습니다" : to + "(으)로 옮겼습니다"}`, async () => { try { await cdMove(id, was); if (CDL.on) renderCdList(); else renderCandInfo(); toast("되돌렸습니다."); } catch (e) { handleError(e); } });
     } catch (e) { t.disabled = false; handleError(e); }
   });
   document.addEventListener("change", (ev) => { // v601: 최종학력 = 대학교·대학원이면 학교명·입학·졸업 칸이 보임
@@ -5051,8 +5136,8 @@
       return `<input data-cdf="${k}" type="${t === "secret" || t === "date" ? "text" : t}"${t === "date" ? ' data-dp="date"' : ""} value="${esc(k === "주민번호" ? fmtRrn(v) : t === "tel" ? fmtPhoneText(v) : v)}" placeholder="${esc(ph || "")}" aria-label="${esc(k)}"${t === "tel" ? ' inputmode="tel"' : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
     }
   function renderCandInfo() {
-    if (cdKeepView) return renderCdKeep();
-    const box = $("teamView"), ppl = cdPeople(), kp = cdKept().find((x) => String(x.id) === cdSel), p = kp || ppl.find((x) => String(x.id) === cdSel) || ppl[0];
+    CDL.on = false; cdKeepView = false;
+    const box = $("teamView"), ppl = cdPeople(), p = cdAll().find((x) => String(x.id) === cdSel) || ppl[0], kp = p && cdViewOf(p) !== "진행" ? p : null;
     if (!box || !p) return;
     const pre = cdEdit ? cdPrefill(p) : {};
     const val = (k) => (k in pre ? pre[k] : String(p[k] == null ? "" : p[k]));
@@ -5080,10 +5165,12 @@
     const cvMiss = ["이름", "사번", "입사일"].filter((k) => !val(k).trim()); // v490(2026-11-19 사용자 지시): 필수 항목(이름·사번·입사일)이 다 들어가야 [팀원 전환]이 눌림
     const qa = ([k, q]) => `<div class="cd-q">${esc(q)}</div>${cdEdit ? `<textarea class="cd-a" data-cdf="${k}" rows="1" aria-label="${esc(q)}">${esc(val(k))}</textarea>` : `<div class="cd-a">${val(k) ? esc(val(k)) : '<span class="tm-none">-</span>'}</div>`}`;
     const opts = (kp ? `<option value="${esc(String(kp.id))}" selected>(담아둠) ${esc(kp.이름 || "")}</option>` : "") + ppl.map((x) => `<option value="${esc(String(x.id))}" ${String(x.id) === String(p.id) ? "selected" : ""}>${esc(x.이름 || "(이름 없음)")}</option>`).join("");
-    const acts = cdEdit ? `<button type="button" class="ev-edit" data-cd-cancel>취소</button><button type="button" class="ev-edit ev-done" data-cd-save>저장</button>` : `<button type="button" class="ev-edit" data-cd-edit>수정</button>${kp ? `<button type="button" class="ev-edit" data-cd-keepout="${esc(String(p.id))}">꺼내기</button>` : `<button type="button" class="ev-edit" data-cd-keep="${esc(String(p.id))}">저장</button>`}`; // v563: [추가]는 제목 줄로, [수정] 오른쪽 [담아두기]/[꺼내기]
+    const pv = cdViewOf(p), pid = esc(String(p.id));
+    const acts = cdEdit ? `<button type="button" class="ev-edit" data-cd-cancel>취소</button><button type="button" class="ev-edit ev-done" data-cd-save>저장</button>` : `<button type="button" class="ev-edit" data-cd-edit>수정</button>${pv === "진행" ? `<button type="button" class="ev-edit" data-cd-keep="${pid}">보관</button><button type="button" class="ev-edit cd-hellb" data-cd-hell="${pid}">지옥으로</button>` : pv === "보관" ? `<button type="button" class="ev-edit" data-cd-keepout="${pid}">진행으로</button><button type="button" class="ev-edit cd-hellb" data-cd-hell="${pid}">지옥으로</button>` : `<button type="button" class="ev-edit" data-cd-hellout="${pid}">진행으로</button>`}`; // v740: 보관·지옥 // v563: [추가]는 제목 줄로, [수정] 오른쪽 [담아두기]/[꺼내기]
     // v603(2026-11-26 사용자 지시): [수정]·[담아두기]/[꺼내기], 수정 중 [취소]·[저장]은 위 줄 대신 오른쪽 아래(하단 메뉴 바로 위) 떠 있는 상자에 늘 보이게
-    box.innerHTML = `<div class="cd-fab" role="toolbar" aria-label="후보자 ${cdEdit ? "수정" : "정보"} 버튼">${acts}</div><div class="card tm-wrap">${cdHead(`<select data-cd-sel aria-label="후보자 고르기" ${cdEdit ? "disabled" : ""}>${opts}</select>`, '<span class="tm-sp" aria-hidden="true"></span>')}
+    box.innerHTML = `<div class="cd-fab" role="toolbar" aria-label="후보자 ${cdEdit ? "수정" : "정보"} 버튼">${acts}</div><div class="card tm-wrap">${cdHead(pv !== "진행" ? `<span class="cd-vb cd-vb-${pv === "보관" ? "keep" : "hell"}">${pv}</span>` : "", "")}
       <div class="cd-photo-row"><button type="button" id="cdPhoto" class="cd-photo" data-pid="${esc(String(p.id))}" data-cd-photo aria-label="후보자 사진 넣기·바꾸기"><span>${esc(String(p.이름 || "?").slice(0, 1))}</span></button><input type="file" accept="image/*" hidden data-cd-photofile><span class="cd-photo-h">사진을 눌러(또는 끌어다 놓아) 넣기·바꾸기</span></div>
+      ${cdEdit ? "" : `<div class="cdl-st cd-stg" role="group" aria-label="후보자 단계">${cdStageBtns(p)}</div>`}
       ${cdEdit ? `<div class="cd-fill"><div class="cd-fill-h"><b>자료로 채우기</b><span class="hint"> · 메모나 이미지를 넣고 [분석]</span></div>${cdSrcHtml("edit")}<div class="cd-seg" role="radiogroup" aria-label="채우는 방법"><button type="button" role="radio" data-cdmode="empty" class="${cdFillMode === "empty" ? "on" : ""}" aria-checked="${cdFillMode === "empty"}">빈 칸만 채우기<small>있는 정보는 그대로</small></button><button type="button" role="radio" data-cdmode="replace" class="${cdFillMode === "replace" ? "on" : ""}" aria-checked="${cdFillMode === "replace"}">기존 정보도 바꾸기<small>읽은 값으로 덮어씀</small></button></div><button type="button" class="cd-fill-go" data-cdfill>분석해서 채우기</button></div><div class="cd-sum" id="cdSum" hidden></div>` : ""}
       <dl class="tm-info cd-info${cdEdit ? " editing" : ""}">${CD_ROWS.map(rowHtml).join("")}</dl>
       <hr class="tm-hr"><h4 class="cd-h">짧은 질문</h4><div class="cd-qa${cdEdit ? " editing" : ""}">${CD_QS.map(qa).join("")}</div>
@@ -5092,6 +5179,89 @@
     if (!cdEdit) cdLoadDocs(p); // v562: 맨 아래 '자료' 박스
     cdLoadPhoto(p); // v605: 후보자 사진
   }
+  // ---------- v740(2026-12-05 사용자 지시 "후보자 관리에서 먼저 후보자 리스트를 보여주고 클릭하면 정보, 단계 입력-OT-CIS1-CIS23-TS1-TS2-입과-시험합격-입사, 보관·지옥, 검색, 필드별 정렬") ----------
+  //   후보자 파일의 각 사람에 단계·단계일·단계이력[{단계, 일, by}] 칸을 더함(없으면 '입력'). 보관 = 담아둔일시, 지옥 = 지옥일시(데이터는 지우지 않음)
+  const CD_STAGES = ["입력", "OT", "CIS1", "CIS23", "TS1", "TS2", "입과", "시험합격", "입사"];
+  const CDL = { on: false, view: "진행", q: "", k: "", d: "desc" };
+  const CDL_K = [["", "등록순"], ["name", "이름"], ["intro", "소개자"], ["birth", "생년월일"], ["sex", "성별"], ["region", "지역"], ["stage", "현단계"]];
+  const CDL_ASC = { name: true, intro: true, birth: true, sex: true, region: true };
+  const cdAll = () => ((cdDoc && cdDoc.사람) || []).filter((x) => !x.전환일시);
+  const cdViewOf = (x) => (x.지옥일시 ? "지옥" : x.담아둔일시 ? "보관" : "진행");
+  const cdStage = (p) => (CD_STAGES.includes(p.단계) ? p.단계 : "입력");
+  const cdNow = () => { const d = new Date(), z = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  function cdRrn(p) { // 주민번호 앞 7자리 → 생년월일·성별·만 나이
+    const d = String(p.주민번호 || "").replace(/\D/g, ""); if (d.length < 7) return null;
+    const g = +d[6], c = [1, 2, 5, 6].includes(g) ? 1900 : [3, 4, 7, 8].includes(g) ? 2000 : 1800, y = c + +d.slice(0, 2), m = +d.slice(2, 4), dd = +d.slice(4, 6);
+    if (!m || m > 12 || !dd || dd > 31) return null;
+    const now = new Date(); let age = now.getFullYear() - y; if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < dd)) age--;
+    return { birth: `${y}-${pad2(m)}-${pad2(dd)}`, sex: g % 2 ? "남" : "여", age };
+  }
+  const cdRegion = (p) => { const a = String(p.주소 || "").replace(/^\[[^\]]*\]\s*/, "").replace(/^\(?\d{5}\)?\s*/, "").trim(); return a ? oldRegion(a).split(/\s+/).slice(0, 2).join(" ") : ""; };
+  const cdIntro = (p) => introName(p, cdTeam) || String(p.소개자 || "");
+  const cdMemo = (p) => String(p.메모 || "").trim() || String(p.추가메모 || "").trim().split(/\n/).pop().trim();
+  const cdStageBtns = (p) => { const si = CD_STAGES.indexOf(cdStage(p)), pid = esc(String(p.id)); return CD_STAGES.map((st, k) => `<button type="button" class="${k === si ? "on" : k < si ? "p" : ""}" data-cdl-stg="${pid}" data-v="${st}" aria-pressed="${k === si}">${st}</button>`).join(""); };
+  function cdSortList(list) {
+    const k = CDL.k, m = CDL.d === "asc" ? 1 : -1;
+    const val = (p) => k === "name" ? String(p.이름 || "") : k === "intro" ? cdIntro(p) : k === "birth" ? (cdRrn(p) || {}).birth || "" : k === "sex" ? (cdRrn(p) || {}).sex || "" : k === "region" ? cdRegion(p) : k === "stage" ? CD_STAGES.indexOf(cdStage(p)) : String(p.등록일시 || "");
+    return list.map((p, i) => [p, val(p), i]).sort((a, b) => { const ea = a[1] === "", eb = b[1] === ""; if (ea || eb) return ea - eb || a[2] - b[2]; const x = typeof a[1] === "number" ? a[1] - b[1] : String(a[1]).localeCompare(String(b[1]), "ko"); return x * m || a[2] - b[2]; }).map((x) => x[0]);
+  }
+  function renderCdList() {
+    const box = $("teamView"); if (!box) return;
+    CDL.on = true;
+    const all = cdAll(), cnt = { 진행: 0, 보관: 0, 지옥: 0 }; all.forEach((x) => cnt[cdViewOf(x)]++);
+    const rows = cdSortList(all.filter((x) => cdViewOf(x) === CDL.view));
+    const bar = `<span class="prog-bar cdl-bar" role="group" aria-label="후보자 보기">${["진행", "보관", "지옥"].map((v) => `<button type="button" data-cdl-view="${v}" class="cdl-v${v === "보관" ? " keep" : v === "지옥" ? " hell" : ""}${v === CDL.view ? " on" : ""}">${v} ${cnt[v]}</button>`).join("")}</span>`;
+    const row = (p, i) => {
+      const r = cdRrn(p), st = cdStage(p), si = CD_STAGES.indexOf(st), rg = cdRegion(p), it = cdIntro(p), mm = cdMemo(p), ph = fmtPhoneText(p.연락처 || "");
+      const q = [p.이름, it, rg, mm, ph, String(p.연락처 || "").replace(/\D/g, "")].filter(Boolean).join(" ").toLowerCase();
+      return `<div class="cdl-row lv${Math.min(3, Math.floor(si / 2))}" data-q="${esc(q)}"><div class="cdl-l1"><span class="no">${i + 1}</span><button type="button" class="cdl-nm" data-cd-open="${esc(String(p.id))}">${esc(p.이름 || "(이름 없음)")}</button>${r ? `<span class="cdl-sa">${r.sex} · ${r.age}세</span>` : ""}<span class="cdl-tel">${esc(ph)}</span></div>
+        <div class="cdl-l2">${it ? `<span><i>소개</i>${esc(it)}</span>` : ""}${r ? `<span><i>생년</i>${r.birth}</span>` : ""}${rg ? `<span>${esc(rg)}</span>` : ""}<b class="cdl-cur">${esc(st)}</b></div>
+        <div class="cdl-st" role="group" aria-label="${esc(p.이름 || "")} 단계">${cdStageBtns(p)}</div>${mm ? `<div class="cdl-memo"><i>메모</i>${esc(mm)}</div>` : ""}</div>`;
+    };
+    box.innerHTML = `<div class="card tm-wrap cdl">${cdHead("")}
+      <div class="cdl-info"><span>${CDL.view} ${rows.length}명<span class="cdl-hit" hidden></span></span>${bar}</div>
+      <div class="cdl-qs"><label class="cdl-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cdlQ" value="${esc(CDL.q)}" placeholder="이름·연락처·소개자·지역·메모" aria-label="후보자 찾기" autocomplete="off" enterkeyhint="search"></label><select id="cdlSort" aria-label="정렬">${CDL_K.map(([k, l]) => `<option value="${k}"${k === CDL.k ? " selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="cdl-dir" data-cdl-dir aria-label="정렬 방향 바꾸기 (지금 ${CDL.d === "asc" ? "오름차순" : "내림차순"})">${CDL.d === "asc" ? "↑" : "↓"}</button></div>
+      <div class="cdl-list">${rows.map(row).join("") || `<p class="hint pad">${CDL.view} 후보자가 없습니다.</p>`}</div></div>`;
+    cdlApplyQ();
+  }
+  function cdlApplyQ() {
+    const toks = String(CDL.q || "").trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+    document.querySelectorAll("#teamView .cdl-row").forEach((r) => { const t = r.dataset.q || "", hit = !toks.length || toks.every((k) => t.includes(k) || (/^[\d-]+$/.test(k) && t.includes(k.replace(/\D/g, "")))); r.hidden = !hit; if (hit) { n++; const no = r.querySelector(".no"); if (no) no.textContent = n; } });
+    const h = document.querySelector("#teamView .cdl-hit"); if (h) { h.hidden = !toks.length; h.textContent = ` · 검색 ${n}`; }
+  }
+  let cdQ = Promise.resolve();
+  function cdWrite(id, fn) { // 저장 직전 최신 파일을 다시 읽어 그 사람만 고침(차례로)
+    const run = async () => {
+      const fresh = await stReadJsonIn(tmDir, CD_FILE);
+      const q = fresh && Array.isArray(fresh.사람) ? fresh.사람.find((x) => String(x.id) === String(id)) : null;
+      if (!q) throw new Error("후보자 파일에서 이 사람을 찾지 못했습니다");
+      fn(q); q.수정일시 = cdNow();
+      await stWriteJsonIn(tmDir, CD_FILE, fresh); cdDoc = fresh; return q;
+    };
+    const p = cdQ.then(run, run); cdQ = p.catch(() => {}); return p;
+  }
+  const cdMove = (id, to) => cdWrite(id, (q) => { if (to === "진행") { delete q.담아둔일시; delete q.지옥일시; } else if (to === "보관") { delete q.지옥일시; q.담아둔일시 = cdNow(); } else q.지옥일시 = cdNow(); });
+  const cdRe = () => (CDL.on ? renderCdList() : renderCandInfo());
+  function cdSetStage(id, v) {
+    const p = cdAll().find((x) => String(x.id) === String(id)); if (!p || cdStage(p) === v || cdEdit) return;
+    const prev = { 단계: p.단계 || "", 단계일: p.단계일 || "" }, day = todayStr();
+    p.단계 = v; p.단계일 = day; cdRe(); // 화면 먼저
+    cdWrite(id, (q) => { q.단계 = v; q.단계일 = day; q.단계이력 = [...(Array.isArray(q.단계이력) ? q.단계이력 : []), { 단계: v, 일: cdNow(), by: me() }]; }).then(() => {
+      cdRe();
+      undoToast(`${p.이름 || "후보자"} 님을 ‘${v}’ 단계로 바꿨습니다`, () => cdWrite(id, (q) => { q.단계 = prev.단계; q.단계일 = prev.단계일; q.단계이력 = [...(Array.isArray(q.단계이력) ? q.단계이력 : []), { 단계: prev.단계 || "입력", 일: cdNow(), by: me(), 메모: "되돌림" }]; }).then(() => { cdRe(); toast("되돌렸습니다."); }, handleError));
+    }, (e) => { Object.assign(p, prev); cdRe(); handleError(e); });
+  }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest && ev.target.closest("#teamView [data-cdl-view],#teamView [data-cd-open],#teamView [data-cdl-stg],#teamView [data-cdl-dir],#teamView [data-cd-tolist]"); if (!t) return;
+    const d = t.dataset;
+    if (d.cdlView) { CDL.view = d.cdlView; renderCdList(); return; }
+    if (d.cdOpen) { cdSel = d.cdOpen; cdEdit = false; renderCandInfo(); window.scrollTo(0, 0); return; }
+    if (d.cdlStg) { cdSetStage(d.cdlStg, d.v); return; }
+    if (d.cdlDir != null) { CDL.d = CDL.d === "asc" ? "desc" : "asc"; renderCdList(); return; }
+    if (d.cdTolist != null) { if (cdEdit && !confirm("저장하지 않은 수정을 버릴까요?")) return; cdEdit = false; renderCdList(); window.scrollTo(0, 0); }
+  });
+  document.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "cdlQ") { CDL.q = ev.target.value; cdlApplyQ(); } });
+  document.addEventListener("change", (ev) => { if (ev.target && ev.target.id === "cdlSort") { CDL.k = ev.target.value; CDL.d = CDL_ASC[CDL.k] ? "asc" : "desc"; renderCdList(); } });
   // v484(2026-11-19 사용자 지시): [팀원 전환] — 사번이 있어야 하고, 확인 화면(입사일·직급·도입자) 뒤 팀원 파일에 등록. 단계는 후보자 → 팀원 둘뿐(교육생 단계 없음).
   //   후보자 기록(자기소개 등)은 모두 팀원 파일로 옮기고, 후보자 파일에는 지우지 않고 '전환일시'만 적어 목록에서 빠지게 함
   function candConvertAsk(p) {
@@ -7497,7 +7667,7 @@
     const iconBox = `<div class="help-icon"><img src="icon.svg?v=3" width="72" height="72" alt="신한FC 앱 아이콘"><div><b>앱 아이콘 안내</b><p>고객의 보장을 지키는 <b>방패</b> 안에, 계약과 실적이 꾸준히 <b>오르는 화살표</b>를 담았습니다. 보험 설계사의 일(고객을 지키고, 함께 성장하는 것)을 한 그림으로 줄였습니다.</p><p>연한 하늘색 바탕과 파란 선은 신뢰감 있고 차분한 업무용 앱의 느낌을 주고, 굵은 윤곽선 방패는 작은 홈 화면 아이콘에서도 또렷하게 보이도록 단순하게 만들었습니다. 모바일에서는 아래 메뉴 맨 왼쪽의 이 아이콘을 누르면 AI 도우미가 열리고, PC 화면 왼쪽 위에는 "신한FC"로 표시됩니다.</p></div></div>`;
     const sec = (t, items) => `<h4>${t}</h4><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
     const grp = (t) => `<h3 class="help-grp">${t}</h3>`; // 하단 메뉴 순서대로 묶음: AI · 일정 · (고객) · 세일즈 · 설정/관리자
-    const s_team = sec("팀관리 (관리자)", ["<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
+    const s_team = sec("팀관리 (관리자)", ["<b>한 페이지(v740)</b>: 팀관리를 누르면 맨 위 <b>조직도</b>(도입자 기준 피라미드, 선 = 도입한 사람 → 도입된 사람), 그 아래 고른 사람의 <b>팀원정보</b>, 맨 아래 <b>승급안내</b>가 한 화면에 나옵니다. 조직도의 이름을 누르면 아래 정보가 그 사람으로 바뀝니다. 팀원정보는 연락처·이메일·주소·도입자만 먼저 보이고 <b>[더보기]</b>를 누르면 주민번호·입사일·승급 자격·메모·승급 이력·사이트 계정이 펼쳐지며, 그 안의 <b>[자소서]</b>를 누르면 후보자 때 적은 학력·병역 등과 짧은 질문·자기소개서가 펼쳐집니다(다시 누르면 접힘). 승급안내는 고른 사람의 자격 유지·승급 도전 카드이고, <b>[팀 전체 승급관리]</b>를 펼치면 예전 승급관리 화면 전체(요약·도입현황 포함)가 나옵니다. 조직도의 <b>[편집]</b>은 예전 조직도 화면(끌어 옮기기·직책·권한 저장·Joint Work), 맨 위 <b>[후보자정보 ›]</b>는 후보자 목록입니다.", "<b>후보자정보(v740)</b>: 먼저 후보자 <b>목록</b>이 나옵니다(순번·이름·성별/나이·연락처, 소개자·생년월일·지역·현단계, 단계 칸, 메모). 생년월일·성별·나이는 주민번호에서, 지역은 주소에서 짧게 보여 줍니다. 위 <b>진행·보관·지옥</b> 칩으로 보기를 바꾸고, 검색창(이름·연락처·소개자·지역·메모)과 정렬(등록순·이름·소개자·생년월일·성별·지역·현단계, 옆 ↑↓로 방향)을 씁니다. 줄의 단계 칸(입력·OT·CIS1·CIS23·TS1·TS2·입과·시험합격·입사)을 누르면 그 단계로 바뀌고 이력에 남으며 6초 안에 되돌릴 수 있습니다. 이름을 누르면 상세 정보가 열리고(왼쪽 위 ‹ 목록), 아래 버튼으로 <b>보관</b>·<b>지옥으로</b>·<b>진행으로</b> 옮깁니다(데이터는 지우지 않음). 예전 ‘담아둔 후보자’는 보관에 보입니다.", "<b>관리자</b>로 로그인하면 아래 메뉴 <b>세일즈 오른쪽</b>에 <b>팀관리</b>가 생깁니다. <b>[조직도]</b> · <b>[팀원정보]</b> · <b>[후보자정보]</b> · <b>[승급관리]</b> 버튼이 있고(설정에 있던 조직도를 옮겼습니다), 내용은 정해지는 대로 채웁니다."]);
     const s_start = sec("시작 화면", ["<b>2026-11-21부터 처음 화면은 대시보드로 고정</b>되어 시작 화면 고르기는 숨겼습니다(아래 설명은 다시 살릴 때를 위한 참고). 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능은 그대로입니다.", "<b>처음 보일 화면</b>: 설정 화면의 '화면' 카드 가운데 칸(시작 화면)에서 일정 · 고객(기본) · 세일즈 중 하나를 고르면 바로 저장되고, 다음에 앱을 열 때부터 적용됩니다. 같은 카드의 다른 칸은 ‘오른손 모드’입니다. 저장한 값은 내 FC 폴더 안 '_앱설정' 폴더에도 기록되어 관리자가 확인·수정할 수 있고, 다른 폰에도 따라갑니다. 관리자는 설정 화면 아래 ‘관리자’의 각 사용자 카드(눌러서 펼침) 안 ‘시작 화면’에서 그 사용자의 값을 보고 바꿀 수 있습니다.", "내 FC 폴더에 쓸 수 없는 계정은 이 폰에만 저장됩니다. 앱을 쓰다 잠깐 나갔다 30분 안에 돌아오면 보던 화면(일정·영업)을 이어서 보여 주는 기능이 먼저 적용될 수 있습니다."]);
     const s_ai = sec("AI 도우미", ["<b>2026-11-19부터 AI 버튼(아래 메뉴 맨 왼쪽 아이콘·떠 있는 버튼)은 우선 숨겼습니다.</b> 다시 보이게 할 때까지 아래 설명은 참고용입니다.", "<b>열기·닫기</b>: 아래 메뉴 맨 왼쪽의 앱 아이콘을 누르면 AI 도우미가 아래에서 올라옵니다. 아래로 끌어내리거나, 아이콘을 한 번 더 누르거나, 바깥 어두운 곳을 누르거나, 폰의 뒤로가기를 누르면 내려갑니다.", "<b>말하기·입력</b>: 큰 마이크 버튼을 눌러 말하면 입력칸에 글자로 들어가고, 키보드로 직접 써도 됩니다. 아래 예시 문구를 누르면 입력칸에 들어갑니다.", "<b>지금 알아듣는 말</b>: ① “홍길동 검색” → 고객 검색 ② “내일 오후 3시 홍길동 상담 일정 추가” → 구글 캘린더(1팀)에 1시간짜리 일정 등록 (“내 일정에 …”이라고 하면 내 FC 이름과 같은 이름의 내 캘린더에 등록, 이때는 앞 글자를 붙이지 않음) (시간을 말하지 않으면 종일 일정, 날짜를 말하지 않으면 오늘) ③ “오늘 일정 보여줘” → 일정 화면. 말한 뒤에는 \"이렇게 이해했습니다\" 확인 카드가 뜨고, [실행]을 눌러야 실제로 처리됩니다. 못 알아들으면 말하는 방법을 안내합니다.", "<b>일정 구분(제목 앞 글자)</b>: 관리자가 사용자마다 정해 두면(설정 화면 아래 ‘관리자’의 각 사용자 카드 안 ‘일정 구분’) 등록할 때 제목 맨 앞에 붙습니다. 예: 최)홍길동 상담. 칸에는 글자만 적어도 뒤에 ‘)’가 자동으로 붙고, ‘)’까지 적어도 하나만 붙습니다", "<b>이름 보호</b>: 위 말처럼 규칙으로 알아듣는 말은 이 폰 안에서만 처리하고 밖으로 보내지 않습니다. 규칙으로 못 알아들은 말만 Claude(외부 AI)에 '무슨 뜻인지'를 묻는데, 그때 고객 이름은 [고객1] 같은 자리표시로, 주민번호·전화·계좌·이메일·주소 같은 숫자·주소는 [숫자]·[주소]로 가려서 보내고 답을 받은 뒤 앱 안에서 되돌립니다. 관리자 설정에 Claude 키가 없거나 연결이 안 되면 규칙만 쓰며, 확인 카드에 ‘AI가 해석’이라고 표시되고 [실행]을 눌러야 처리됩니다."]);
     const s_task = sec("구글 할 일 (일정 화면)", ["<b>[일정으로]</b>: 할 일 줄의 [일정으로]를 누르면 그 할 일을 캘린더 일정으로 옮기고 할 일은 지웁니다. 일정에서 [할 일로] 옮길 때 메모에 적힌 <b>예전 시간</b>(‘시간: 09:00~10:00’)이 있으면 그 시간으로, 없으면 <b>종일 일정</b>으로 만듭니다. 날짜는 마감일(없으면 보고 있는 날), 캘린더는 원래 있던 캘린더(없으면 기본 캘린더)이고, 장소·메모·작성자·고객 연결도 이어집니다.", "<b>할 일 제목에 등록된 고객 이름이 있으면</b> 그 할 일 줄 아래에 <b>일정과 똑같은 고객 카드</b>(이름·생년월일·연락처·주소·미팅장소·상담기록, 이름을 누르면 고객 정보)가 붙습니다. <b>종일 일정</b>도 캘린더와 상관없이 이름으로 고객을 찾습니다. 같은 이름이 여러 명이면 [선택]으로 한 명을 고르고(나중에 [다시 선택]), 관계없으면 [해당 없음]([되돌리기]로 다시 연결). 고른 값은 할 일 메모의 ‘고객연결: …’ 줄에 저장되어 모든 기기에서 같게 보입니다.", "<b>관리자</b>는 할 일을 추가·수정할 때 <b>사용자</b>를 고를 수 있습니다(기본 = 본인). 구글 할 일은 로그인한 계정의 것이라, 다른 사용자를 고르면 할 일 메모 맨 윗줄에 ‘작성: 이름’이 적히고 목록에는 ‘- 이름’으로 보입니다(본인으로 되돌리면 그 줄이 지워짐).", "<b>모든 일정</b> 카드(종일이 아니어도)에는 <b>[할 일로]</b> 버튼이 있습니다(시간이 있는 일정은 할 일 메모에 시간이 적힙니다). 누르면 그 날짜가 마감인 구글 할 일(기본 목록)을 만들고 캘린더 일정은 지웁니다. 장소·메모는 할 일의 메모로 옮겨집니다. 지운 일정은 화면을 새로 고치기 전까지 [원위치]로 되살릴 수 있습니다(만든 할 일은 그대로 남음).", "그날 마감인 구글 할 일이 일정 화면 맨 위에 나오고, 체크하면 완료로 바뀝니다.", "오늘(Today)을 볼 때는 아래에 작은 묶음 두 개가 더 나옵니다: '밀린 할 일'(마감이 지났는데 아직 안 한 일, 오래된 것부터, 앞에 마감일)과 '날짜 없음'(마감일이 없는 일). 체크하면 완료되어 묶음에서 빠지고, 6.5초 안에 [되돌리기]로 되살릴 수 있습니다. 제목 옆 숫자는 남은 할 일/전체입니다.", "할 일 줄 오른쪽 [수정]으로 제목·마감일을 고치고(마감일을 비우면 '날짜 없음'), [삭제]는 확인 뒤 지우며 6.5초 안에 [되돌리기]로 다시 만들 수 있습니다. 목록 이름은 할 일 목록이 둘 이상일 때만 보입니다.", "로그인할 때 할 일 권한도 함께 허용하면 따로 연결하지 않아도 됩니다. 연결이 풀리면(약 1시간 뒤) 앱이 먼저 조용히 다시 연결을 시도하고, 안 되면 나오는 [연결] 버튼을 한 번 누르세요."]);
@@ -12043,7 +12213,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     let ym = SALES.ym;
     const top = (fcHtml) => `<div class="sales-top">
         <div class="seg"><button type="button" data-stab="dda" class="${SALES.tab === "dda" ? "on" : ""}">따행</button><button type="button" data-stab="transfer" class="${SALES.tab === "transfer" ? "on" : ""}">이관</button><button type="button" data-stab="valueup" class="${SALES.tab === "valueup" ? "on" : ""}">DB</button></div>
-        <div class="sline2 sl3${SALES.userHtml || fcHtml ? "" : " center"}"><div class="ymnav">${SALES.stateTab ? `<b>이달목표 · ${ymLabel(ym)}</b>` : `<button type="button" data-ym="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b>${ymLabel(ym)}</b><button type="button" data-ym="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`}${top.note || ""}</div><span class="sl-rt">${SALES.userHtml || ""}${fcHtml}<select id="salesTab" aria-label="따행·이관·DB">${[["dda", "따행"], ["transfer", "이관"], ["valueup", "DB"]].map(([k, l]) => `<option value="${k}" ${SALES.tab === k ? "selected" : ""}>${l}</option>`).join("")}</select></span></div></div>`; // v348: 넓은 화면 = 월 이동 가운데, 오른쪽 [사용자][FC][따행]. v345(2026-11-15 사용자 지시): 따행·이관·DB 탭 → 월 줄 오른쪽 드롭박스, 사용자·FC 선택도 같은 줄
+        <div class="sline2 sl3${SALES.userHtml || fcHtml ? "" : " center"}"><div class="ymnav">${SALES.stateTab ? `<b>${+ym.slice(4)}월 목표</b>` : `<button type="button" data-ym="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b>${ymLabel(ym)}</b><button type="button" data-ym="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`}${top.note || ""}</div><span class="sl-rt">${SALES.userHtml || ""}${fcHtml}<select id="salesTab" aria-label="따행·이관·DB">${[["dda", "따행"], ["transfer", "이관"], ["valueup", "DB"]].map(([k, l]) => `<option value="${k}" ${SALES.tab === k ? "selected" : ""}>${l}</option>`).join("")}</select></span></div></div>`; // v348: 넓은 화면 = 월 이동 가운데, 오른쪽 [사용자][FC][따행]. v345(2026-11-15 사용자 지시): 따행·이관·DB 탭 → 월 줄 오른쪽 드롭박스, 사용자·FC 선택도 같은 줄
     if (!keep || !box.querySelector("#salesBody .slist, #salesBody .sales-info, #salesBody .shd")) box.innerHTML = top(SALES.fcHtml || "") + `<div id="salesBody"><p class="hint pad">불러오는 중…</p></div>`; // 불러오는 동안에도 지난번 FC 선택창을 그대로 두어 월 줄이 위아래로 흔들리지 않게 // keep이면 기존 목록을 그대로 두고 새 내용으로 바꿈
     try {
       const quick = SALES.quick && SALES.lastData; SALES.quick = false;
@@ -12137,7 +12307,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
       top.note = ymNote;
       // v739(2026-12-05 사용자 지시 "이달 목표에 있는 세 페이지 리스트 위쪽 디자인 통일"): 따행·이관·DB 모두 ① 건수 + 보기 칩 ② 필터(전화·문자 먼저, 탭별 필터 뒤) + [선택] ③ 검색 + 정렬
       const dfBox = (k, l) => `<label><input type="checkbox" data-df="${k}" ${df[k] ? "checked" : ""}> ${l}</label>`;
-      const tabF = SALES.tab === "dda" ? `<i class="dsep" aria-hidden="true"></i>${dfBox("send", "설문발송")}${dfBox("resp", "설문응답")}${dfBox("coupon", "쿠폰")}` : SALES.tab === "transfer" && refN ? `<i class="dsep" aria-hidden="true"></i><label><input type="checkbox" id="salesRef" ${SALES.showRef ? "checked" : ""}> 참고 포함 ${refN}</label>` : "";
+      const tabF = SALES.tab === "dda" ? `<i class="dsep" aria-hidden="true"></i><span class="sh-k">설문</span>${dfBox("send", "발송")}${dfBox("resp", "응답")}<i class="dsep" aria-hidden="true"></i>${dfBox("coupon", "쿠폰")}` : SALES.tab === "transfer" && refN ? `<i class="dsep" aria-hidden="true"></i><label><input type="checkbox" id="salesRef" ${SALES.showRef ? "checked" : ""}> 참고 포함 ${refN}</label>` : "";
       const headHtml = salesHead((SALES.tab === "transfer" ? `${rows.length}건 · ${holders}명` : `${rows.length}명`) + (marked ? ` · 시도 ✓ ${marked}` : ""), arBar, nfBox("call", "전화") + nfBox("sms", "문자") + tabF, selBtn, SALES.tab);
       SALES.userHtml = userHtml; SALES.fcHtml = (selFcs.length > 1 ? `<select id="salesFc" aria-label="FC 선택">${selFcs.map((f) => `<option value="${esc(f)}"${f === fcSel ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>` : "");
       box.innerHTML = top(SALES.fcHtml) +
