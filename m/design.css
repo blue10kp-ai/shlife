@@ -2896,3 +2896,12 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v741: 후보자정보 버튼 아래 띄움, 팀원 사진 */
 .hub-top { margin: 6px 8px 12px; }
 .hub-who .hub-ph { width: 56px; height: 56px; flex: 0 0 56px; font-size: 20px; }
+
+/* v742: 이달 실적 아래 AiTOM Score·유지율 */
+.dsh-p2 { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dsh-p2 > div { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 2px; min-width: 0; padding: 0 8px; }
+.dsh-p2 > div:first-child { padding-left: 0; }
+.dsh-p2 > div:last-child { padding-right: 0; border-left: 1px solid var(--line); }
+.dsh-p2 span { font-size: 11.5px; color: var(--t2); }
+.dsh-p2 b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dsh-p2 small { font-size: 10.5px; color: var(--t3); white-space: nowrap; }
