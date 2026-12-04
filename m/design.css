@@ -2798,3 +2798,11 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 
 /* v730: [통화안됨] 상담기록 빨간 글자 */
 .smemo .sm-noans, .sm-pop .sm-noans, .consult-list .sm-noans { color: var(--bad, #c0392b); }
+
+/* v734: 분석 탭 첨부자료 다운로드 버튼 */
+.an-tab .an-f + .an-f { border-top: 1px solid var(--line); }
+.an-tab .an-line { display: flex; align-items: center; }
+.an-tab .an-line .nbs-row { flex: 1; min-width: 0; border-top: 0; }
+.an-tab .an-dl { flex: none; width: 36px; height: 36px; margin-right: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t2); padding: 0; }
+.an-tab .an-dl:active { background: var(--raised); }
+.an-tab .an-dl.busy { opacity: .5; }
