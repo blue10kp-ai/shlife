@@ -5215,7 +5215,7 @@
       const team = DSH.fc === TEAM, fc = DSH.fc, ym = ymNow(), inF = (f) => (team ? fcs.includes(f) : f === fc);
       const tr = transferRows(data, ym, false).filter((r) => inF(r.srcFc) && !r.archDay);
       const dd = ddaRows(data, ym).filter((r) => inF(r.srcFc) && !r.archDay && r.dda && r.dda.target !== false);
-      const dbr = valueupRows(data).filter((r) => inF(r.srcFc) && !r.dbOff);
+      const dbr = valueupRows(data).filter((r) => !r.mirLoaded && inF(r.srcFc) && !r.dbOff); // v726: 거울 줄 중복 빼기
       const pg = (team ? fcs.flatMap((f) => progRows(data, f)) : progRows(data, fc)).filter((r) => r.status === "진행");
       const stg = (rows) => { const c = { 통화: 0, AP: 0, PC: 0, 계약: 0, 없음: 0 }; rows.forEach((r) => { c[c[r.stage] !== undefined && r.stage ? r.stage : "없음"]++; }); return c; };
       const ts = stg(tr), bs = stg(dbr);
@@ -7476,7 +7476,7 @@
     const s_nm = sec("일정 제목 → 고객 찾기 (2026-11-17)", ["<b>낱말로 찾기(v579)</b>: 일정 제목에 고객의 전체 이름이 없어도, 제목의 낱말이 이름 안에 들어 있으면 고객을 추천합니다(예: 'Keiko 상담' → Okamoto Keiko). 미팅·상담 같은 흔한 말은 빼고 찾습니다. 영어 이름은 낱말마다 첫 글자만 대문자로 보입니다.", "<b>고객 연결 기록(v559)</b>: 일정에서 고객이 한 명으로 찾아지거나 [선택]·[무시]·[다시 선택]을 누르면, 그 연결(고객ID·담당 FC·고객의 FC·종류)을 구글 일정의 숨은 칸과 고객 폴더의 <b>일정매칭</b> 기록에 남깁니다. 그래서 다른 앱·관리 세션도 \"이 일정 = 어느 고객\"을 바로 알 수 있습니다. 화면 모양은 그대로이고, 설명란에는 적지 않습니다. 캘린더 수정 권한이 없으면 기록 파일에만 남깁니다.", "일정 화면을 <b>좌우로 밀면</b> Today는 전날·다음날, Week는 전주·다음주, Month는 전월·다음월로 넘어갑니다.", "Today 화면 맨 밑의 <b>오늘 동선</b> 카드: 회사 출발 → <b>영업</b>으로 표시한 시간 있는 일정만(시간 순, v714 — 비영업 일정은 지도에서 빠짐) → 회사 도착을 지도에 길로 그리고 총 거리·이동 시간을 보여 줍니다(세일즈 › 동선관리와 같은 지도). 위치를 못 찾은 일정은 지도에서 뺍니다.","일정 제목에 <b>등록된 고객 이름</b>이 있으면(‘고객’ 글자가 없어도, 날짜와 상관없이) 그 고객 카드가 일정에 붙고, 카드에서 장소 ‘입력’을 할 수 있습니다. 같은 이름의 고객이 여럿이면 [선택]으로 고르고, 상관없는 고객이면 [무시]로 숨깁니다. 등록된 고객에 없는 이름이면 아무것도 붙이지 않습니다. (2026-11-18: 하루 동안 쓰던 ‘이름 + 고객’ 규칙은 풀었습니다.)"]);
     const s_cal = sec("구글 캘린더 (표)", ["<b>Show</b>: 일정 화면에 보일 캘린더를 고릅니다. 꺼 두면 일정·정보를 켤 수 없습니다.", "<b>일정</b>: 영업 일정으로 쓸 캘린더입니다. 고객 매칭을 하고, 이동 거리·예상 시간·회사 출발·도착은 그 일정 카드의 <b>비영업</b> 버튼을 눌러 영업일정으로 바꾼 일정에만 계산됩니다(예전에 1팀 캘린더에 만든 일정은 그대로 영업일정). 켜면 정보도 함께 켜집니다.", "<b>정보</b>: 이 캘린더의 일정에서 고객 정보를 찾아 붙입니다. 끄면 일정도 꺼집니다."]);
     const s_addev = sec("일정 추가 (일정 화면)", ["<b>날짜 고르기(v561)</b>: 앱의 모든 날짜 칸(일정·할 일·청구·알림 기간·입사일·병역·졸업 연도·결혼기념일·자동차보험 갱신일)은 칸을 누르면 바로 아래에 달력이 떠서 고릅니다(직접 입력 없음). 기간은 시작과 끝을 차례로 누르고, [지우기]로 비울 수 있습니다. PC에서는 Enter로 열고 화살표·Enter로 고릅니다.", "[선택]으로 고객과 묶은 일정·할 일에는 <b>[해당 없음]</b> 버튼이 보이지 않습니다. [다시 선택]으로 풀면 다시 보입니다.", "<b>일정과 고객이 묶여 있으면</b>(이름이 맞는 고객이 있어 [선택]을 눌러 한 명과 연결한 일정만, [다시 선택]이 보이는 상태) 카드 왼쪽에 <b>파란색 굵은 선</b>이 보입니다.", "<b>일정 카드의 [수정]·[삭제] 버튼은 평소에 접혀 있습니다.</b> ([할 일로]는 [영업/비영업] 왼쪽에 항상 보입니다.) 일정 칸(시간 줄이든 제목 줄이든)을 터치하면 제목 줄 아래 오른쪽 끝으로 펼쳐지고, 한 번 더 터치하면 접힙니다. [영업/비영업]은 예전처럼 윗줄 오른쪽에 항상 보입니다. <b>[수정]</b>에는 <b>종일</b> 체크가 있어, 종일 일정은 체크를 풀고 시작·종료 시간을 넣으면 시간 일정으로, 시간 일정은 체크하면 종일 일정으로 저장됩니다.", "<b>관리자</b>는 이미 있는 일정을 <b>[수정]</b>할 때도 맨 아래 <b>작성자</b>를 바꿀 수 있습니다(고르는 사람은 내가 쓸 수 있는(공유받은) 캘린더를 가진 사람만, 본인으로 되돌리면 작성자 표시가 지워짐). 할 일 [수정]의 <b>사용자</b>도 같은 사람들 중에서 고릅니다.", "<b>2026-11-18부터</b> 추가 칸 맨 위에서 <b>[일정]</b>과 <b>[할 일]</b>을 먼저 고릅니다. <b>일정</b>은 제목·캘린더·날짜·종일/시간·장소(관리자는 작성자), <b>할 일</b>은 제목·<b>마감일</b>·메모(관리자는 <b>사용자</b>도 고름)만 입력하고 [할 일 등록]을 누르면 구글 할 일(기본 목록)에 그 날짜가 마감인 할 일이 만들어집니다(처음 한 번은 할 일 연결 창이 뜰 수 있음).", "<b>마이크 버튼(v724)</b>: [추가] 오른쪽 마이크를 누르면 AI 창이 열리고 바로 듣습니다. 말하면 Claude가 날짜·시간·제목으로 풀어 확인 카드를 보여 주고, [실행]을 누르면 일정에 들어갑니다(Claude 키가 없으면 규칙으로 해석). Today/Week/Month와 날짜 줄은 스크롤해도 위에 고정됩니다.", "일정 화면 오른쪽 위의 <b>추가</b> 버튼을 누르면 제목·캘린더·날짜·시간(또는 종일)·장소를 넣어 새 일정을 구글 캘린더에 등록할 수 있습니다. 처음 열 때 캘린더는 1팀이 선택되어 있습니다.", "일정은 처음에 모두 <b>비영업일정</b>입니다. 카드의 <b>비영업</b> 버튼(수정 왼쪽)을 누르면 <b>영업일정</b>이 되어 이동 거리·시간이 나옵니다(영업일정 카드에는 ‘영업’ 버튼이 나오고, 누르면 다시 비영업일정으로 돌아갑니다. 버튼 글자는 지금 상태입니다). (일정 위쪽의 [초기화] 버튼은 2026-11-19에 없앴습니다.) 새로 만든 일정과 1팀 외 캘린더의 일정은 비영업일정으로 시작합니다."]);
-    const s_sub = sec("세일즈 서브메뉴", ["<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
+    const s_sub = sec("세일즈 서브메뉴", ["<b>FC별 DB 따로(v726)</b>: 이달목표 DB는 고른 FC의 DB만 보입니다(최수진을 고르면 최수진 DB만, 김현성 DB는 FC 선택에서 김현성을 골라야 보임). 최수진 계정도 김현성을 골라 보고 고칠 수 있고, 고친 것은 두 파일에 같이 저장됩니다. 같은 DB가 파일에 두 줄(SOL 번호 줄과 옛 줄)로 있으면 SOL 번호 줄만 보여, 순서가 인트라넷 밸류업DB 화면과 같습니다.", "<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
     const s_inflow = sec("DB 받은 FC와 진행하는 FC (유입FC, v514)", ["고객마다 <b>유입FC</b>(DB를 배분받은 FC) 칸이 있으면, 그 고객은 <b>유입FC의 이달목표 DB 목록</b>에 나옵니다. 담당FC(메인FC)가 다른 FC여도 DB 목록은 받은 FC 쪽입니다.", "DB 목록의 <b>보관 · 지옥 · 원복</b>(DB상태)은 유입FC 파일의 그 고객 줄에 저장됩니다. 영업단계 칩·전화·문자·상담기록은 담당FC 쪽에 남습니다(진행은 다른 FC가 할 수 있음).", "유입FC가 비어 있으면 예전처럼 담당FC 기준입니다.", "<b>배정FC</b>(v657): 다른 FC에게 배정된 DB를 내 파일에도 둔 줄은 내 DB 목록에 <b>배정: FC이름</b>으로 함께 보입니다. 배정받은 FC의 목록에는 그 FC 줄만 보입니다.", "그런 DB는 어느 쪽에서 보관 · 지옥 · 원복해도 두 파일에 같이 저장됩니다. 두 파일이 다르면 나중에 고친 쪽을 따릅니다."]);
     const s_od = OD_ON && sec("연체/실효 리스트 (2026-11-21)", ["세일즈 > 보고서의 <b>조건 보고서</b> 아래에 있습니다. 각 FC는 <b>본인 것만</b>, ESL(관리자·직급 ESL)은 <b>팀 전체</b>(FC를 고르거나 ‘전체’)를 봅니다. 자료는 각 FC 폴더 안에만 있어 드라이브에서 열어도 남의 것은 보이지 않습니다.", "<b>연체</b>: 가장 최근 확인일의 리스트를 ‘○월 ○일자 연체리스트’로 알려 주고 아래에 연체 계약 중 <b>최종납입 2~24회</b>만 보여 줍니다(회차를 모르면 넣고 ‘회차 모름’ 표시)(바로 전 확인일에 없던 계약은 <b>신규</b>, 실효리스트는 회차와 상관없이 모두). 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 연락처 번호를 누르면 한 번 더 물은 뒤 전화가 걸리고, 세일즈 화면 전화 버튼처럼 그 FC 이력에 통화 시도가 남습니다.", "<b>실효</b>: 그 아래 ‘○○○○년 ○월 실효리스트’와 실효 표(실효일이 그 달인 계약, 메인FC 기준, 지금 상태 = 실효 그대로·부활·해약), 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 위 요약 줄의 실효 숫자는 이 표의 건수입니다.", "‘전체’ PDF는 앞부분에 모든 FC를 이어 붙인 묶음(ESL이 볼 것), 뒷부분에 FC마다 새 쪽에서 시작하는 페이지(인쇄 뒤 FC별로 나눠 줄 것)가 들어 있습니다. FC 한 명을 고르면 데이터수집이 만든 PDF를 그대로 받습니다. 정식 확인일 기록이 생기기 전에는 시험 기록을 ‘시험 기록’으로 표시합니다."]);
     const s_stage = sec("영업단계 칩 (이관 · DB)", ["<b>다른 FC에서 진행 중이면(v515)</b>: 그 고객의 칩 값이 이 FC 데이터에 없으면, 같은 고객ID의 다른 FC 계약진행 중 가장 최근 단계가 칩에 보입니다(보이기만 하고 저장은 그대로). 이관받은 고객이 이관일 뒤 어느 FC에서든 새로 계약하면 PC 반영 때 그 이관은 자동으로 완료됩니다.", "이관·DB 목록의 고객 줄 오른쪽에 <b>통화 · AP · PC · 계약</b> 칩이 있고, 그 고객의 지금 영업단계인 칩만 색이 들어옵니다. 칩을 누르면 고객 시트의 ‘영업단계’ 칸에 누른 칩의 글자가 저장됩니다(칸이 없으면 새로 만듭니다). 이미 색이 켜진 칩을 다시 누르면 ‘고객의 영업상태를 제거하시겠습니까?’ 확인 뒤 빈칸이 됩니다."]);
@@ -10400,9 +10400,12 @@
   // v657(2026-11-29 사용자 지시, 리더 전달 "최수진 DB 수정"): 김현성에게 배정된 DB를 최수진 파일에도 둠(같은 고객ID, '배정FC'=김현성).
   //   어느 쪽에서 고쳐도(보관·지옥·원복) 두 파일에 같이 저장, 다르면 나중에 고친 것(이력 'DB:<DB ID>' 최신)을 따름
   const dbAsgOf = (r) => { const a = String(r["배정FC"] || r["유입FC"] || "").trim(); return a && a !== r._fc ? a : ""; }; // 11-29 결정 ⑥: 유입FC 칸 하나로 합침(화면 이름만 배정FC) — 두 칸 모두 읽음
+  // v726(2026-12-04 사용자 지시 "밸류업DB에서 보여지는 순서랑 같게"): 같은 파일에 같은 배분 건(고객ID·FC 배분일·유입DB명)이 'DB:'(SOL 번호) 줄과 'DBL:'(옛 칸에서 옮긴) 줄로 두 번 있으면 DBL 줄은 없는 것으로 봄(화면·저장 모두 DB: 줄). 자료는 지우지 않음
+  const dbDay10 = (r) => String(r["FC 배분일"] || "").slice(0, 10);
+  const dbShadow = (r) => /^DBL:/.test(String(r["DB ID"] || "")) && (DBS_BY_ID.get(r["고객ID"]) || []).some((x) => x !== r && x._fc === r._fc && /^DB:/.test(String(x["DB ID"] || "")) && dbDay10(x) === dbDay10(r) && String(x["유입DB명"] || "") === String(r["유입DB명"] || ""));
   function dbMirrors(d) { // d와 같은 배분 건인 다른 FC 파일의 DB 줄들(d가 맨 앞)
     const same = (a, b) => String(a["FC 배분일"] || "") === String(b["FC 배분일"] || "") && String(a["유입DB명"] || "") === String(b["유입DB명"] || "");
-    return [d, ...(DBS_BY_ID.get(d["고객ID"]) || []).filter((r) => r !== d && r._fc !== d._fc && (r["DB ID"] === d["DB ID"] || ((dbAsgOf(r) === d._fc || dbAsgOf(d) === r._fc) && same(r, d))))];
+    return [d, ...(DBS_BY_ID.get(d["고객ID"]) || []).filter((r) => r !== d && r._fc !== d._fc && !dbShadow(r) && (r["DB ID"] === d["DB ID"] || ((dbAsgOf(r) === d._fc || dbAsgOf(d) === r._fc) && same(r, d))))];
   }
   function loadDbs() {
     if (dbsCache) return dbsCache;
@@ -11030,7 +11033,7 @@
   const dbAreaOf = (r) => oldRegion(String((r.ent && (fieldOf(r.ent, "지역") || fieldOf(r.ent, "주소"))) || r.addr || "").replace(/^\[[^\]]*\]\s*/, "").trim()).split(/\s+/).slice(0, 2).join(" ").trim();
   function valueupRows(data) {
     const out = [], seen = new Set();
-    const dbRows = (data.dbs && data.dbs.rows) || [], dbFcs = new Set(dbRows.map((r) => r._fc)); // DB 시트 줄이 있는 FC 파일 = 새 방식
+    const dbRows = ((data.dbs && data.dbs.rows) || []).filter((r) => !dbShadow(r)), dbFcs = new Set(dbRows.map((r) => r._fc)); // DB 시트 줄이 있는 FC 파일 = 새 방식
     const perId = new Map(); dbRows.forEach((r) => { const k = r["고객ID"] + "|" + r._fc; perId.set(k, (perId.get(k) || 0) + 1); }); // v657: 거울 줄(다른 FC 파일)은 따로 셈 → 예전 키 그대로
     const lastBy = new Map(); // v657: DB ID → 가장 최근 이력의 FC(그 FC 파일 상태를 따름)
     (data.hist || []).forEach((h) => { const m = /DB:(\S+)/.exec(String(h["내용"] || "")); if (!m) return; const t = String(h["일시"] || "").replace(/\D/g, "").padEnd(14, "0"); const o = lastBy.get(m[1]); if (!o || t >= o.t) lastBy.set(m[1], { t, fc: h.fc || h["담당FC"] || "" }); });
@@ -11042,7 +11045,7 @@
       const st = String(d["DB상태"] || "").trim() || "신규", asg = dbAsgOf(d0);
       const cts = data.contracts.filter((c) => String(c.row["계약자ID"] || "").trim() === id && !DEAD_STATUS.includes(c.row["계약상태"] || c.row["상태"] || ""));
       out.push({
-        key: perId.get(id + "|" + d0._fc) > 1 ? "d:" + d0["DB ID"] : "u:" + id, cid: "", custId: id, fc: d0._fc, srcFc: asg ? d0._fc : (d0["유입FC"] || d0._fc), asgFc: asg, mirLoaded: !!asg && loadedFc.has(asg), ref: false, fileId: own.src && own.src.fileId, holder: own.name, ins: "", ent: own, stage: stageOfPerson(data, id, fieldOf(own, "영업단계")),
+        key: perId.get(id + "|" + d0._fc) > 1 ? "d:" + d0["DB ID"] : "u:" + id, cid: "", custId: id, fc: d0._fc, srcFc: asg || d0["유입FC"] || d0._fc /* v726(2026-12-04 사용자 지시 "서로 디비가 안섞이게"): 거울 줄은 배정FC(김현성) 목록에만 — 최수진 목록에 안 섞임 */, asgFc: asg, mirLoaded: !!asg && loadedFc.has(asg), ref: false, fileId: own.src && own.src.fileId, holder: own.name, ins: "", ent: own, stage: stageOfPerson(data, id, fieldOf(own, "영업단계")),
         product: String(d["유입DB명"] || "").replace(/^[\s■□▪▫◼◾]+/, "") || "DB 고객", fee: "", cdLabel: "배분일", cdate: d["FC 배분일"] || fieldOf(e, "유입일"),
         comp: d["유입회사"] || "", chk: d["FC 확인일"] || "", inAtReal: d["유입일시"] || "", inAt: d["유입일시"] || d["FC 배분일"] || "", sexAge: dbSexAge(fieldOf(own, "주민번호")), dbMemo: d["유입메모"] || "",
         db: true, dbRow: d0, dbAuto: cts.length > 0 || st === "계약" || d["계약체결"] === "Y", dbOffM: st === "보관", stCtr: st === "계약", del: st === "삭제", delDay: st === "삭제" ? d["완료일"] : "", dbDay: st === "보관" ? d["완료일"] : "",
@@ -11351,7 +11354,7 @@
     dbdel: { field: "DB상태", val: "삭제", offVal: "보관", on: "삭제", off: "삭제취소", onText: "DB 보관 → 삭제 표시 (앱에서 삭제, 자료는 그대로 두고 목록에서만 숨김)", offText: "DB 삭제 표시 취소 (앱에서 되돌림, 보관 목록으로)", type: false } // v364: 'DB상태' 칸에 '삭제' (v363의 DB삭제 칸은 더 쓰지 않음)
   };
   function dbSheetTarget(ents) { // 이 고객의 DB 시트 줄(여럿이면 계약 아닌 것 중 배분일 최신)
-    const id = idOf(ents[0]), rs = (DBS_BY_ID.get(id) || []).filter((r) => r["DB상태"] !== "계약");
+    const id = idOf(ents[0]), rs = (DBS_BY_ID.get(id) || []).filter((r) => r["DB상태"] !== "계약" && !dbShadow(r));
     return rs.sort((a, b) => String(b["FC 배분일"] || "").localeCompare(String(a["FC 배분일"] || "")))[0] || (DBS_BY_ID.get(id) || [])[0] || null;
   }
   async function saveDbSheet(mode, ents, exclude, d) {
@@ -12007,7 +12010,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         if (anchor) salesRestore(anchor); else if (!keep) window.scrollTo(0, 0);
         return;
       }
-      let baseRows = (SALES.tab === "transfer" ? transferRows(data, ym, SALES.showRef) : SALES.tab === "valueup" ? valueupRows(data) : ddaRows(data, ym)).filter((r) => (!fcSel ? !r.mirLoaded : r.srcFc === fcSel));
+      let baseRows = (SALES.tab === "transfer" ? transferRows(data, ym, SALES.showRef) : SALES.tab === "valueup" ? valueupRows(data) : ddaRows(data, ym)).filter((r) => (!r.mirLoaded && (!fcSel || r.srcFc === fcSel))); // v726: 배정FC 파일이 열려 있으면 거울 줄은 빼고 원래 줄만(중복 없음)
       baseRows.forEach((r) => { r.arch = SALES.tab === "valueup" ? !!r.dbOff : !!r.archDay || !!r.del; });
       const isDbTab = SALES.tab === "valueup";
       const dbv = isDbTab ? (SALES.dbv || (SALES.arch.valueup ? "arch" : "new")) : ""; // DB 탭: new(신규) / ctr(계약) / arch(보관) / del(삭제)
@@ -12099,7 +12102,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     dda.forEach((r) => { r.arch = !!r.archDay || !!r.del; });
     const tr = uniq(ms.flatMap((ym) => transferRows(data, ym, false))).filter((r) => inF(r) && mset.has(monthOf(r.idate)));
     tr.forEach((r) => { r.arch = !!r.archDay || !!r.del; });
-    const db = valueupRows(data).filter(inF); db.forEach((r) => { r.arch = !!r.dbOff; });
+    const db = valueupRows(data).filter((r) => !r.mirLoaded && inF(r)); db.forEach((r) => { r.arch = !!r.dbOff; });
     const rows = { dda: ddaFilter(dda, dda.some((r) => r.follow), { dct: "", dcls: "", dact: true }).rows, transfer: tr, valueup: db };
     RPT.cache = { key, rows };
     return rows;
@@ -13604,7 +13607,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     let data; try { data = await loadSalesData(); } catch (e) { return []; }
     const keys = {
       newTransfer: () => transferRows(data, ymNow(), false).filter((r) => r.srcFc === fc && !r.archDay && !r.del && r.key).map((r) => r.key),
-      newDb: () => valueupRows(data).filter((r) => r.srcFc === fc && !r.dbOff).map((r) => r.key)
+      newDb: () => valueupRows(data).filter((r) => !r.mirLoaded && r.srcFc === fc && !r.dbOff).map((r) => r.key)
     };
     let seen = {}; try { seen = JSON.parse(localStorage.getItem(NTF_SEEN()) || "{}") || {}; } catch (e) { seen = {}; }
     const out = []; let first = false;
