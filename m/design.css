@@ -2927,3 +2927,7 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 
 /* v751: AiTOM 등급 뒤 '등급' 글자를 알파벳의 절반 크기로 */
 .dsh-p2 b .dsh-gr { font-style: normal; font-size: 0.5em; font-weight: 500; margin-left: 2px; color: var(--t2); }
+
+/* v753: 얼굴 맞추기 안내, 팀원 사진 끌어놓기 */
+.crop-face { margin: 4px 0 0; font-size: 12px; text-align: center; min-height: 16px; }
+#teamView .hub-who.drag .hub-ph { outline: 2px dashed var(--accent); outline-offset: 3px; }
