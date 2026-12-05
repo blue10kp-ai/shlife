@@ -7738,7 +7738,7 @@
     const s_nm = sec("일정 제목 → 고객 찾기 (2026-11-17)", ["<b>낱말로 찾기(v579)</b>: 일정 제목에 고객의 전체 이름이 없어도, 제목의 낱말이 이름 안에 들어 있으면 고객을 추천합니다(예: 'Keiko 상담' → Okamoto Keiko). 미팅·상담 같은 흔한 말은 빼고 찾습니다. 영어 이름은 낱말마다 첫 글자만 대문자로 보입니다.", "<b>고객 연결 기록(v559)</b>: 일정에서 고객이 한 명으로 찾아지거나 [선택]·[무시]·[다시 선택]을 누르면, 그 연결(고객ID·담당 FC·고객의 FC·종류)을 구글 일정의 숨은 칸과 고객 폴더의 <b>일정매칭</b> 기록에 남깁니다. 그래서 다른 앱·관리 세션도 \"이 일정 = 어느 고객\"을 바로 알 수 있습니다. 화면 모양은 그대로이고, 설명란에는 적지 않습니다. 캘린더 수정 권한이 없으면 기록 파일에만 남깁니다.", "일정 화면을 <b>좌우로 밀면</b> Today는 전날·다음날, Week는 전주·다음주, Month는 전월·다음월로 넘어갑니다.", "Today 화면 맨 밑의 <b>오늘 동선</b> 카드: 회사 출발 → <b>영업</b>으로 표시한 시간 있는 일정만(시간 순, v714 — 비영업 일정은 지도에서 빠짐) → 회사 도착을 지도에 길로 그리고 총 거리·이동 시간을 보여 줍니다(세일즈 › 동선관리와 같은 지도). 위치를 못 찾은 일정은 지도에서 뺍니다.","일정 제목에 <b>등록된 고객 이름</b>이 있으면(‘고객’ 글자가 없어도, 날짜와 상관없이) 그 고객 카드가 일정에 붙고, 카드에서 장소 ‘입력’을 할 수 있습니다. 같은 이름의 고객이 여럿이면 [선택]으로 고르고, 상관없는 고객이면 [무시]로 숨깁니다. 등록된 고객에 없는 이름이면 아무것도 붙이지 않습니다. (2026-11-18: 하루 동안 쓰던 ‘이름 + 고객’ 규칙은 풀었습니다.)"]);
     const s_cal = sec("구글 캘린더 (표)", ["<b>Show</b>: 일정 화면에 보일 캘린더를 고릅니다. 꺼 두면 일정·정보를 켤 수 없습니다.", "<b>일정</b>: 영업 일정으로 쓸 캘린더입니다. 고객 매칭을 하고, 이동 거리·예상 시간·회사 출발·도착은 그 일정 카드의 <b>비영업</b> 버튼을 눌러 영업일정으로 바꾼 일정에만 계산됩니다(예전에 1팀 캘린더에 만든 일정은 그대로 영업일정). 켜면 정보도 함께 켜집니다.", "<b>정보</b>: 이 캘린더의 일정에서 고객 정보를 찾아 붙입니다. 끄면 일정도 꺼집니다."]);
     const s_addev = sec("일정 추가 (일정 화면)", ["<b>날짜 고르기(v561)</b>: 앱의 모든 날짜 칸(일정·할 일·청구·알림 기간·입사일·병역·졸업 연도·결혼기념일·자동차보험 갱신일)은 칸을 누르면 바로 아래에 달력이 떠서 고릅니다(직접 입력 없음). 기간은 시작과 끝을 차례로 누르고, [지우기]로 비울 수 있습니다. PC에서는 Enter로 열고 화살표·Enter로 고릅니다.", "[선택]으로 고객과 묶은 일정·할 일에는 <b>[해당 없음]</b> 버튼이 보이지 않습니다. [다시 선택]으로 풀면 다시 보입니다.", "<b>일정과 고객이 묶여 있으면</b>(이름이 맞는 고객이 있어 [선택]을 눌러 한 명과 연결한 일정만, [다시 선택]이 보이는 상태) 카드 왼쪽에 <b>파란색 굵은 선</b>이 보입니다.", "<b>일정 카드의 [수정]·[삭제] 버튼은 평소에 접혀 있습니다.</b> ([할 일로]는 [영업/비영업] 왼쪽에 항상 보입니다.) 일정 칸(시간 줄이든 제목 줄이든)을 터치하면 제목 줄 아래 오른쪽 끝으로 펼쳐지고, 한 번 더 터치하면 접힙니다. [영업/비영업]은 예전처럼 윗줄 오른쪽에 항상 보입니다. <b>[수정]</b>에는 <b>종일</b> 체크가 있어, 종일 일정은 체크를 풀고 시작·종료 시간을 넣으면 시간 일정으로, 시간 일정은 체크하면 종일 일정으로 저장됩니다.", "<b>관리자</b>는 이미 있는 일정을 <b>[수정]</b>할 때도 맨 아래 <b>작성자</b>를 바꿀 수 있습니다(고르는 사람은 내가 쓸 수 있는(공유받은) 캘린더를 가진 사람만, 본인으로 되돌리면 작성자 표시가 지워짐). 할 일 [수정]의 <b>사용자</b>도 같은 사람들 중에서 고릅니다.", "<b>2026-11-18부터</b> 추가 칸 맨 위에서 <b>[일정]</b>과 <b>[할 일]</b>을 먼저 고릅니다. <b>일정</b>은 제목·캘린더·날짜·종일/시간·장소(관리자는 작성자), <b>할 일</b>은 제목·<b>마감일</b>·메모(관리자는 <b>사용자</b>도 고름)만 입력하고 [할 일 등록]을 누르면 구글 할 일(기본 목록)에 그 날짜가 마감인 할 일이 만들어집니다(처음 한 번은 할 일 연결 창이 뜰 수 있음).", "<b>마이크 버튼(v724)</b>: [추가] 오른쪽 마이크를 누르면 AI 창이 열리고 바로 듣습니다. 말하면 Claude가 날짜·시간·제목으로 풀어 확인 카드를 보여 주고, [실행]을 누르면 일정에 들어갑니다(Claude 키가 없으면 규칙으로 해석). Today/Week/Month와 날짜 줄은 스크롤해도 위에 고정됩니다.", "일정 화면 오른쪽 위의 <b>추가</b> 버튼을 누르면 제목·캘린더·날짜·시간(또는 종일)·장소를 넣어 새 일정을 구글 캘린더에 등록할 수 있습니다. 처음 열 때 캘린더는 1팀이 선택되어 있습니다.", "일정은 처음에 모두 <b>비영업일정</b>입니다. 카드의 <b>비영업</b> 버튼(수정 왼쪽)을 누르면 <b>영업일정</b>이 되어 이동 거리·시간이 나옵니다(영업일정 카드에는 ‘영업’ 버튼이 나오고, 누르면 다시 비영업일정으로 돌아갑니다. 버튼 글자는 지금 상태입니다). (일정 위쪽의 [초기화] 버튼은 2026-11-19에 없앴습니다.) 새로 만든 일정과 1팀 외 캘린더의 일정은 비영업일정으로 시작합니다."]);
-    const s_sub = sec("세일즈 서브메뉴", ["<b>위쪽 줄 · 검색 · 정렬(v739)</b>: 따행·이관·DB·계약진행 목록 위는 모두 같은 모양입니다. 첫 줄 = 건수와 보기 칩(신규·완료·지옥 등), 둘째 줄 = 전화·문자 필터(따행은 설문발송·설문응답·쿠폰, 이관은 참고 포함이 뒤에)와 [선택], 셋째 줄 = 검색창과 정렬. 검색창에 이름·연락처(숫자 일부도)·지역을 넣으면 쓰는 대로 바로 걸러집니다. 정렬은 이름·유입일·지역·단계(기본 = 원래 순서)이며, 옆 ↑↓ 버튼으로 방향을 바꿉니다. 값이 없는 고객은 맨 아래에 둡니다. DB 탭도 이관·따행처럼 월 화살표 없이 ‘이달목표 · 월’만 보입니다(DB 목록은 달과 상관없음).", "<b>FC별 DB 따로(v726)</b>: 이달목표 DB는 고른 FC의 DB만 보입니다(최수진을 고르면 최수진 DB만, 김현성 DB는 FC 선택에서 김현성을 골라야 보임). 최수진 계정도 김현성을 골라 보고 고칠 수 있고, 고친 것은 두 파일에 같이 저장됩니다. 같은 DB가 파일에 두 줄(SOL 번호 줄과 옛 줄)로 있으면 SOL 번호 줄만 보여, 순서가 인트라넷 밸류업DB 화면과 같습니다.", "<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
+    const s_sub = sec("세일즈 서브메뉴", ["<b>위쪽 줄 · 검색 · 정렬(v739)</b>: 따행·이관·DB·계약진행 목록 위는 모두 같은 모양입니다. 첫 줄 = 건수와 보기 칩(신규·완료·지옥 등), 둘째 줄 = 전화·문자 필터(따행은 설문발송·설문응답·쿠폰, 이관은 참고 포함이 뒤에)와 [선택], 셋째 줄 = 검색창과 정렬. 검색창에 이름·연락처(숫자 일부도)·지역을 넣으면 쓰는 대로 바로 걸러집니다. 정렬은 이름·유입일·지역·단계(기본 = 원래 순서)이며, 옆 ↑↓ 버튼으로 방향을 바꿉니다. 정렬을 바꾸거나 [선택]을 누르면 화면이 맨 위로 가서 1번부터 보입니다(v745). [선택]은 체크 칸 줄 맨 왼쪽에 있고, 화면이 넓으면 체크 칸과 검색창이 한 줄에 놓입니다. 값이 없는 고객은 맨 아래에 둡니다. DB 탭도 이관·따행처럼 월 화살표 없이 ‘이달목표 · 월’만 보입니다(DB 목록은 달과 상관없음).", "<b>FC별 DB 따로(v726)</b>: 이달목표 DB는 고른 FC의 DB만 보입니다(최수진을 고르면 최수진 DB만, 김현성 DB는 FC 선택에서 김현성을 골라야 보임). 최수진 계정도 김현성을 골라 보고 고칠 수 있고, 고친 것은 두 파일에 같이 저장됩니다. 같은 DB가 파일에 두 줄(SOL 번호 줄과 옛 줄)로 있으면 SOL 번호 줄만 보여, 순서가 인트라넷 밸류업DB 화면과 같습니다.", "<b>여러 고객 한꺼번에(v725)</b>: 이달목표 건수 왼쪽 <b>[선택]</b>을 누르면 줄 번호 왼쪽에 체크박스가 생깁니다. 고객을 고르고(전체 체크 가능) 목록 위 줄의 <b>[완료]·[보관]·[지옥으로]·[신규로]</b>를 누르면 한 번에 옮겨지고, 바로 뒤 되돌리기로 모두 되돌릴 수 있습니다. [선택 끝]이나 탭·보기·FC·달을 바꾸면 선택이 풀립니다. <b>이관</b>은 인트라넷과 같이 최초계약일 최신순(같은 날은 증권번호 큰 것), <b>DB</b> 신규는 FC 배분일 최신순(같은 날은 FC 확인일 이른 것)으로 보입니다.", "세일즈 화면 맨 위의 <b>이달목표</b>(이관·따행·DB 목록)와 <b>보고서</b>를 눌러 바꿉니다. <b>보고서</b>에는 <b>조건 보고서</b>가 있습니다: 사용자(내 권한 범위) · 유형(따행/이관/DB, 여러 개) · <b>단계</b>(신규·계약·완료·지옥, 여러 개 — 계약은 DB의 계약 고객) · <b>기간</b>(년월 하나)을 고르면 건수가 바로 나오고, <b>진행</b>을 누르면 보고서가 화면에 나타납니다. 기간의 <b>[3개월]</b>·<b>[1년]</b>은 이번 달까지의 그 기간으로 <b>누르는 즉시 보고서</b>를 보여 줍니다(진행을 누르지 않아도 됨). 이관은 이관일, 따행은 대상년월이 기간 안인 고객입니다. 그 아래 <b>엑셀 다운</b> · <b>PDF 다운</b> · <b>PDF 열람</b> · <b>이메일(나에게)</b>(본문에 명단만, 파일 첨부는 안 됨) 버튼이 있습니다. DB는 월과 상관없이 지금 DB 고객 전체입니다. 이달목표 안에는 월 줄 오른쪽 드롭박스로 고르는 <b>따행</b> · <b>이관</b>(이달 이관) · <b>DB</b>(고객 시트의 유입경로가 ‘DB’인 고객, 유입일 최신순·같은 날은 이름순, 전화·문자 버튼 포함, 줄 오른쪽에 이관과 같은 영업단계 칩)가 있습니다. 이관·따행·DB 모두 줄의 작은 <b>이동</b>으로 보관에 넣고, ‘N명’ 줄 오른쪽 <b>보관 M</b> 칩에서 보관된 고객을 보며 <b>원복</b>으로 되돌립니다(자세한 것은 ‘보관 (이동 · 원복)’). 계약 고객이 된 DB 고객은 저절로 보관에 ‘계약’으로 보입니다. 이관·따행·DB 줄 왼쪽의 굵은 색 선은 지금 단계(이관·DB = 통화·AP·PC·계약, 따행 = 마지막으로 한 단계)의 색이고, 따행 칩은 방문완료 > 설문발송 > 설문응답 > 쿠폰발송 중 마지막으로 한 칩만 색이 들어옵니다(설문·쿠폰 필터는 그대로 값이 있는 고객을 모두 보여 줌). 월 옆 FC 선택창에는 본인 FC와, 관리자 화면 계정 카드의 ‘세일즈 페이지 접근 허용’에 체크한 FC만 나옵니다(하나뿐이면 선택창 없음). 관리자는 월 왼쪽 <b>사용자 선택</b>에서 아무 사용자나 고를 수 있고, 그러면 오른쪽 FC 선택창에 그 사용자의 본인 FC와 ‘세일즈 페이지 접근 허용’ FC만 나옵니다(그 사용자 화면과 같은 기준). 보고서는 세일즈에 쓰는 자료를 모아 둘 자리이며, 담을 내용은 정해지는 대로 채웁니다."]);
     const s_inflow = sec("DB 받은 FC와 진행하는 FC (유입FC, v514)", ["고객마다 <b>유입FC</b>(DB를 배분받은 FC) 칸이 있으면, 그 고객은 <b>유입FC의 이달목표 DB 목록</b>에 나옵니다. 담당FC(메인FC)가 다른 FC여도 DB 목록은 받은 FC 쪽입니다.", "DB 목록의 <b>보관 · 지옥 · 원복</b>(DB상태)은 유입FC 파일의 그 고객 줄에 저장됩니다. 영업단계 칩·전화·문자·상담기록은 담당FC 쪽에 남습니다(진행은 다른 FC가 할 수 있음).", "유입FC가 비어 있으면 예전처럼 담당FC 기준입니다.", "<b>배정FC</b>(v657): 다른 FC에게 배정된 DB를 내 파일에도 둔 줄은 내 DB 목록에 <b>배정: FC이름</b>으로 함께 보입니다. 배정받은 FC의 목록에는 그 FC 줄만 보입니다.", "그런 DB는 어느 쪽에서 보관 · 지옥 · 원복해도 두 파일에 같이 저장됩니다. 두 파일이 다르면 나중에 고친 쪽을 따릅니다."]);
     const s_od = OD_ON && sec("연체/실효 리스트 (2026-11-21)", ["세일즈 > 보고서의 <b>조건 보고서</b> 아래에 있습니다. 각 FC는 <b>본인 것만</b>, ESL(관리자·직급 ESL)은 <b>팀 전체</b>(FC를 고르거나 ‘전체’)를 봅니다. 자료는 각 FC 폴더 안에만 있어 드라이브에서 열어도 남의 것은 보이지 않습니다.", "<b>연체</b>: 가장 최근 확인일의 리스트를 ‘○월 ○일자 연체리스트’로 알려 주고 아래에 연체 계약 중 <b>최종납입 2~24회</b>만 보여 줍니다(회차를 모르면 넣고 ‘회차 모름’ 표시)(바로 전 확인일에 없던 계약은 <b>신규</b>, 실효리스트는 회차와 상관없이 모두). 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 연락처 번호를 누르면 한 번 더 물은 뒤 전화가 걸리고, 세일즈 화면 전화 버튼처럼 그 FC 이력에 통화 시도가 남습니다.", "<b>실효</b>: 그 아래 ‘○○○○년 ○월 실효리스트’와 실효 표(실효일이 그 달인 계약, 메인FC 기준, 지금 상태 = 실효 그대로·부활·해약), 제목 줄 오른쪽 끝에 <b>[PDF 다운]</b>. 위 요약 줄의 실효 숫자는 이 표의 건수입니다.", "‘전체’ PDF는 앞부분에 모든 FC를 이어 붙인 묶음(ESL이 볼 것), 뒷부분에 FC마다 새 쪽에서 시작하는 페이지(인쇄 뒤 FC별로 나눠 줄 것)가 들어 있습니다. FC 한 명을 고르면 데이터수집이 만든 PDF를 그대로 받습니다. 정식 확인일 기록이 생기기 전에는 시험 기록을 ‘시험 기록’으로 표시합니다."]);
     const s_stage = sec("영업단계 칩 (이관 · DB)", ["<b>다른 FC에서 진행 중이면(v515)</b>: 그 고객의 칩 값이 이 FC 데이터에 없으면, 같은 고객ID의 다른 FC 계약진행 중 가장 최근 단계가 칩에 보입니다(보이기만 하고 저장은 그대로). 이관받은 고객이 이관일 뒤 어느 FC에서든 새로 계약하면 PC 반영 때 그 이관은 자동으로 완료됩니다.", "이관·DB 목록의 고객 줄 오른쪽에 <b>통화 · AP · PC · 계약</b> 칩이 있고, 그 고객의 지금 영업단계인 칩만 색이 들어옵니다. 칩을 누르면 고객 시트의 ‘영업단계’ 칸에 누른 칩의 글자가 저장됩니다(칸이 없으면 새로 만듭니다). 이미 색이 켜진 칩을 다시 누르면 ‘고객의 영업상태를 제거하시겠습니까?’ 확인 뒤 빈칸이 됩니다."]);
@@ -12212,6 +12212,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   // keep: true = 지금 위치 그대로(칩·초기화·자동 반영), 위치 객체 = 그 위치로(고객 카드에서 돌아올 때), 없으면 맨 위(월·필터·탭·FC 변경)
   // v733(2026-12-04 사용자 지시): 버튼으로 화면만 바꾼 뒤 다시 그릴 때는 받아 둔 자료로 바로(드라이브 다시 읽기 없음)
   const renderSalesQuick = () => { SALES.quick = true; return renderSales(true); };
+  const renderSalesTop = () => { SALES.quick = true; SALES.toTop = true; return renderSales(true); }; // v745(2026-12-05 사용자 지시 "필드 정렬을 하면 화면 제일 위로 1번부터 보이게, 선택을 누르면 올라가지 않게"): 다시 그린 뒤 맨 위
   // ---------- v739(2026-12-05 사용자 지시 "세일즈 각 페이지 고객 검색 기능과 필드별 정렬기능"): 따행·이관·DB·계약진행 목록 위 검색 + 정렬 ----------
   //   검색은 화면에 그린 줄을 바로 거르고(다시 그리지 않음, 한글 입력이 끊기지 않게), 정렬은 고르면 다시 그림. 둘 다 세일즈를 쓰는 동안 기억
   const SS_K = [["", "기본"], ["name", "이름"], ["inflow", "유입일"], ["region", "지역"], ["stage", "단계"]]; // v739(2026-12-05 사용자 지시 "검색은 이름 연락처 지역, 정렬은 이름 유입일 지역 단계만")
@@ -12239,9 +12240,9 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   function salesHead(cnt, bar, filt, sel, tk) {
     const c = ssCur(tk), ks = SS_KEYS[tk] || SS_KEYS.transfer;
     return `<div class="shd"><div class="sh1"><span class="sh-cnt">${cnt}<span class="sh-hit" hidden></span></span>${bar}</div>` +
-      (filt || sel ? `<div class="sh2"><span class="sh-f">${filt}</span>${sel}</div>` : "") +
+      `<div class="sh23">` + (filt || sel ? `<div class="sh2${sel ? " has-sel" : ""}">${sel}<span class="sh-f">${filt}</span></div>` : "") + // v745(2026-12-05 사용자 지시 "숫자가 있는 제일 왼쪽으로"): [선택]은 줄 맨 왼쪽
       `<div class="sh3"><label class="sh-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="salesQ" value="${esc(SALES.q || "")}" placeholder="이름·연락처·지역" aria-label="고객 검색" autocomplete="off" enterkeyhint="search"></label>` +
-      `<select id="salesSort" aria-label="정렬">${ks.map(([k, l]) => `<option value="${k}"${k === c.k ? " selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="sh-dir" data-sdir aria-label="정렬 방향 바꾸기 (지금 ${c.d === "asc" ? "오름차순" : "내림차순"})"${c.k ? "" : " disabled"}>${c.d === "asc" ? "↑" : "↓"}</button></div></div>`;
+      `<select id="salesSort" aria-label="정렬">${ks.map(([k, l]) => `<option value="${k}"${k === c.k ? " selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="sh-dir" data-sdir aria-label="정렬 방향 바꾸기 (지금 ${c.d === "asc" ? "오름차순" : "내림차순"})"${c.k ? "" : " disabled"}>${c.d === "asc" ? "↑" : "↓"}</button></div></div></div>`; // v745(2026-12-05 사용자 지시 "검색과 체크박스를 한줄로"): 넓으면 한 줄, 좁으면 아래로
   }
   function salesApplyQ() {
     const box = $("salesView"); if (!box) return;
@@ -12255,8 +12256,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const h = box.querySelector(".sh-hit"); if (h) { h.hidden = !toks.length; h.textContent = ` · 검색 ${n}`; }
   }
   document.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "salesQ") { SALES.q = ev.target.value; salesApplyQ(); } });
-  document.addEventListener("change", (ev) => { const t = ev.target; if (!t || t.id !== "salesSort") return; SALES.sort[ssTab()] = { k: t.value, d: SS_ASC[t.value] || !t.value ? "asc" : "desc" }; renderSalesQuick(); });
-  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("#salesView [data-sdir]"); if (!b) return; const tk = ssTab(), c = ssCur(tk); if (!c.k) return; SALES.sort[tk] = { k: c.k, d: c.d === "asc" ? "desc" : "asc" }; renderSalesQuick(); });
+  document.addEventListener("change", (ev) => { const t = ev.target; if (!t || t.id !== "salesSort") return; SALES.sort[ssTab()] = { k: t.value, d: SS_ASC[t.value] || !t.value ? "asc" : "desc" }; renderSalesTop(); });
+  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("#salesView [data-sdir]"); if (!b) return; const tk = ssTab(), c = ssCur(tk); if (!c.k) return; SALES.sort[tk] = { k: c.k, d: c.d === "asc" ? "desc" : "asc" }; renderSalesTop(); });
   async function renderSales(keep) { // 다시 그리는 동안 화면 높이를 유지해, 세로 스크롤바가 사라졌다 생기며 화면이 출렁이지 않게 함
     const box0 = $("salesView");
     if (box0 && box0.offsetHeight > 0) box0.style.minHeight = box0.offsetHeight + "px";
@@ -12265,7 +12266,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   async function renderSalesInner(keep) {
     if (VIEW_MODE === "newbie") return renderNbSales(); // v687: 신입 세일즈 = 가입설계동의 고객(예전 v642 계약진행만)
     const req = ++salesReq;
-    let anchor = keep && keep !== true ? keep : keep ? salesAnchor() : null;
+    const toTop = !!SALES.toTop; SALES.toTop = false; // v745: 목록은 그대로 바꾸고 맨 위로
+    let anchor = toTop ? null : keep && keep !== true ? keep : keep ? salesAnchor() : null;
     if (!anchor && SALES.resume) anchor = SALES.resume;
     SALES.resume = null;
     show("salesView", !!keep);
@@ -12281,7 +12283,11 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     if (!keep || !box.querySelector("#salesBody .slist, #salesBody .sales-info, #salesBody .shd")) box.innerHTML = top(SALES.fcHtml || "") + `<div id="salesBody"><p class="hint pad">불러오는 중…</p></div>`; // 불러오는 동안에도 지난번 FC 선택창을 그대로 두어 월 줄이 위아래로 흔들리지 않게 // keep이면 기존 목록을 그대로 두고 새 내용으로 바꿈
     try {
       const quick = SALES.quick && SALES.lastData; SALES.quick = false;
-      const [data] = quick ? [SALES.lastData] : await Promise.all([loadSalesData(), loadMyPrefs().catch(() => {}).then(() => smemoPrep()), refreshSalesExtra()]); SALES.lastData = data; // v597: 데이터·내 설정·권한 확인(1분 간격 그대로)·상담기록을 동시에. v411: 메모 칸을 켠 경우만 상담기록 파일을 읽음
+      // v746(2026-12-05 사용자 "계약진행도 열리는데 느린데"): 한 번 받은 뒤에는 세일즈 자료(앱 안 캐시)로 바로 그리고, 내 설정·상담기록·권한 확인(1~2분마다 Drive에서 다시 읽음)은 뒤에서 받아 바뀌었으면 다시 그림
+      const warm = !quick && !!SALES.lastData;
+      const extraP = () => Promise.all([loadMyPrefs().catch(() => {}).then(() => smemoPrep()), refreshSalesExtra()]);
+      const [data] = quick ? [SALES.lastData] : warm ? [await loadSalesData()] : await Promise.all([loadSalesData(), extraP()]); SALES.lastData = data;
+      if (warm) { const x0 = SMEMO.x, pj = () => JSON.stringify([salesPermsAll, salesExtra]), p0 = pj(); extraP().then(() => { if (req !== salesReq || (SMEMO.x === x0 && pj() === p0)) return; const a = document.activeElement; if (a && $("salesView").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; renderSalesQuick(); }).catch(() => {}); } // v597: 데이터·내 설정·권한 확인(1분 간격 그대로)·상담기록을 동시에. v411: 메모 칸을 켠 경우만 상담기록 파일을 읽음
       if (req !== salesReq) return;
       // v394(2026-11-17, 확정안 5-3·5-4): 이관상태·따행상태 칸이 있는 파일은 '목표' 상태 기준 목록(달 이동 없음, 이번 달 것이 위·지난 목표가 아래)
       { const hasTrState = data.contracts.some((c) => c.row && "이관상태" in c.row), hasFoState = (data.follow ? data.follow.rows : []).some((f) => "따행상태" in f);
@@ -12325,7 +12331,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         const fcHtmlP = selFcs.length > 1 ? `<select id="salesFc" aria-label="FC 선택">${selFcs.map((f) => `<option value="${esc(f)}"${f === fcSel ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>` : "";
         SALES.data = data; SALES.userHtml = userHtml; SALES.fcHtml = fcHtmlP;
         renderProgPage(box, data, fcSel, userHtml, fcHtmlP); salesApplyQ();
-        if (anchor) salesRestore(anchor); else if (!keep) window.scrollTo(0, 0);
+        if (anchor) salesRestore(anchor); else if (!keep || toTop) window.scrollTo(0, 0);
         return;
       }
       let baseRows = (SALES.tab === "transfer" ? transferRows(data, ym, SALES.showRef) : SALES.tab === "valueup" ? valueupRows(data) : ddaRows(data, ym)).filter((r) => (!r.mirLoaded && (!fcSel || r.srcFc === fcSel))); // v726: 배정FC 파일이 열려 있으면 거울 줄은 빼고 원래 줄만(중복 없음)
@@ -12381,7 +12387,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
         (SALES.tab === "valueup" || !readQueue().length ? "" : `<p class="hint pad">아직 저장 안 된 기록 ${readQueue().length}건은 앱이 다시 열리면 반영합니다.</p>`) /* v422: '시도' 안내문구는 없앰 */ + `</div>`;
       box._rows = rows; box._mark = mark;
       salesApplyQ();
-      if (anchor) salesRestore(anchor); else if (!keep) window.scrollTo(0, 0);
+      if (anchor) salesRestore(anchor); else if (!keep || toTop) window.scrollTo(0, 0);
     } catch (e) { if (req === salesReq) { $("salesBody").innerHTML = ""; handleError(e); } }
   }
   // ---------- 세일즈 > 보고서: 조건 보고서 (v360, 2026-11-16 사용자 지시) ----------
@@ -13439,7 +13445,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   });
   $("salesView").addEventListener("click", (ev) => {
     const ptg = ev.target.closest("[data-picktog]"); // v725: 여러 고객 선택
-    if (ptg) { SALES.pick = SALES.pick ? null : new Set(); return renderSalesQuick(); }
+    if (ptg) { SALES.pick = SALES.pick ? null : new Set(); return renderSalesTop(); } // v745: 선택 줄이 생겨도 위 머리가 가려지지 않게 맨 위
     const pk = ev.target.closest("[data-pick]");
     if (pk) { if (SALES.pick) { if (pk.checked) SALES.pick.add(pk.dataset.pick); else SALES.pick.delete(pk.dataset.pick); } salesPickSync(); return; }
     const pka = ev.target.closest("[data-pickall]");

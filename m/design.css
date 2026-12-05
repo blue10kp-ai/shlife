@@ -2914,3 +2914,10 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
   .dsh-prow > .dsh-p2 > div:first-child { padding-left: 8px; border-left: 1px solid var(--line); }
   .dsh-prow > .dsh-p3 > div:last-child { padding-right: 8px; }
 }
+
+/* v745: [선택] 버튼을 필터 줄 맨 왼쪽(번호 칸 자리)에 */
+#salesView .shd .sh2.has-sel { justify-content: flex-start; gap: 10px; }
+#salesView .shd .sh2.has-sel .sel-btn { order: -1; }
+#salesView .shd .sh23 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#salesView .shd .sh23 > .sh2 { flex: 0 1 auto; min-width: 0; }
+#salesView .shd .sh23 > .sh3 { flex: 1 1 300px; min-width: 0; }
