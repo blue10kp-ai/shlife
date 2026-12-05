@@ -237,6 +237,7 @@ details.fold { border-radius: var(--r-ctl); }
 .travel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .travel[hidden] { display: none; }
 .travel .tr { margin-left: auto; text-align: right; }
+.travel .tr-tot { flex-basis: 100%; text-align: right; color: var(--t1); font-size: 13px; padding-top: 4px; margin-top: 2px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } /* v762 그날 총 이동 거리 */
 /* 맨 위 검색칸을 조금 넓게 */
 .top-search { flex: 0 1 38%; min-width: 120px; }
 /* 영업 화면의 전화·문자 버튼: 일정의 수정·삭제 버튼과 같은 모양 */
