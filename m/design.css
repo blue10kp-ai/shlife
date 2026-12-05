@@ -2924,3 +2924,6 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 
 /* v749: 승급 도전 도입인원 안내 */
 .pr-note { font-size: 11.5px; color: var(--t3); line-height: 1.45; margin: 2px 0 6px 26px; }
+
+/* v751: AiTOM 등급 뒤 '등급' 글자를 알파벳의 절반 크기로 */
+.dsh-p2 b .dsh-gr { font-style: normal; font-size: 0.5em; font-weight: 500; margin-left: 2px; color: var(--t2); }

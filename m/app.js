@@ -4220,10 +4220,10 @@
     if (!mx) return "";
     const [ak, a] = mxLast(mx.aitom), [rk, r] = mxLast(mx.유지율);
     if (!a && !r) return "";
-    let aTxt = "–", aSub = "", rTxt = "–", rSub = "";
+    let aGr = false, aTxt = "–", aSub = "", rTxt = "–", rSub = "";
     if (a) {
       const v = team ? a.팀 && { 점수: a.팀.총점수, 등급: a.팀.등급 } : a.FC && a.FC[fc];
-      if (v && +v.점수) { const sc = (Math.round(+v.점수 * 10) / 10).toLocaleString("ko-KR") + "점"; aTxt = v.등급 ? v.등급 + "등급" : sc; aSub = (team ? "ESL · " : "") + (v.등급 ? sc : ""); aSub = aSub.replace(/ · $/, ""); } // v743(2026-12-05 사용자 지시 "등급을 크게 점수는 밑으로 작게")
+      if (v && +v.점수) { const sc = (Math.round(+v.점수 * 10) / 10).toLocaleString("ko-KR") + "점"; aTxt = v.등급 ? v.등급 : sc; aGr = !!v.등급; aSub = (team ? "ESL · " : "") + (v.등급 ? sc : ""); aSub = aSub.replace(/ · $/, ""); } // v743(2026-12-05 사용자 지시 "등급을 크게 점수는 밑으로 작게")
     }
     if (r && r.FC) {
       let p = null;
@@ -4234,7 +4234,7 @@
       if (r.마감년월) rSub = +String(r.마감년월).slice(5, 7) + "월 마감" + (team ? (r.팀 && r.팀.유지율 != null && r.팀.유지율 !== "" ? " · 팀" : " · 팀원 합계") : "");
     }
     const mo = (k) => (k ? +k.slice(5, 7) + "월 " : "");
-    return `<div class="dsh-p2"><div><span>${esc(mo(ak))}AiTOM Score</span><b>${esc(aTxt)}</b>${aSub ? `<small>${esc(aSub)}</small>` : ""}</div><div><span>${esc(mo(rk))}유지율</span><b>${esc(rTxt)}</b>${rSub ? `<small>${esc(rSub)}</small>` : ""}</div></div>`;
+    return `<div class="dsh-p2"><div><span>${esc(mo(ak))}AiTOM Score</span><b>${esc(aTxt)}${aGr ? '<i class="dsh-gr">등급</i>' : ""}</b>${aSub ? `<small>${esc(aSub)}</small>` : ""}</div><div><span>${esc(mo(rk))}유지율</span><b>${esc(rTxt)}</b>${rSub ? `<small>${esc(rSub)}</small>` : ""}</div></div>`;
   }
   const DASH_JSON = [["Claude/업적", "performance.json"], ["Claude/수수료", "수수료명세서.json"], ["Claude/계약", "contracts.json"]];
   const dashJson = () => scanFiles().then(() => (canSens() ? Promise.all(DASH_JSON.map(([d, n]) => readClaudeJsonCached(d, n))) : [null, null, null]), () => [null, null, null]); // 리스트 파일을 다 받기 전에(폴더 확인만 끝나면) 시작
@@ -5549,6 +5549,7 @@
         if (team) {
           const rowsF = fcs.filter((f) => joinYm(f) <= ymP).map((f) => ({ f, t: tot(prev.filter((r) => r.fc === f)) })); // v520: 그달에 아직 입사 전인 FC는 빼고 보여 줌(v679: 업적 자료에 없는 새 FC도, v681: 주석에 묻힌 .map 고침)
           const all = tot(prev);
+          // v751(같은 날 "글씨 색깔 같게"): 건수 0인 FC도 흐리게 하지 않음
           // v750(2026-12-05 사용자 지시 "여기에 아이탐등급, 수수료금액, 유지율도 각각 넣어줘"): AiTOM 등급(지난달 키) · 수수료(지난달 실지급금) · 유지율(지난달 키, 없으면 가장 최근)
           const aM = mx && mx.aitom ? mx.aitom[ymP] || mxLast(mx.aitom)[1] : null, rM = mx && mx.유지율 ? mx.유지율[ymP] || mxLast(mx.유지율)[1] : null;
           const feeP = (f) => (Array.isArray(fee) ? fee.filter((r) => r.fc === f && String(r.ym) === ymP && r.tot).reduce((a, r) => a + (+r.tot["실지급금"] || 0), 0) : 0);
@@ -5557,7 +5558,7 @@
           const rtTeam = () => { if (!rM) return "–"; if (rM.팀 && rM.팀.유지율 != null && rM.팀.유지율 !== "") return (Math.round(+rM.팀.유지율 * 10) / 10) + "%"; let n = 0, k = 0; rowsF.forEach(({ f }) => { const x = rM.FC && rM.FC[f]; if (x) { n += +x.신계약 || 0; k += +x.유지 || 0; } }); return n ? Math.round((k / n) * 1000) / 10 + "%" : "–"; };
           const feeAll = rowsF.reduce((a, { f }) => a + feeP(f), 0);
           const rSub = rM && rM.마감년월 ? ` · 유지율 ${+String(rM.마감년월).slice(5, 7)}월 마감` : "";
-          fcTblHtml = `<div class="dsh-perf dsh-last"><div class="dsh-ph"><b>지난달 FC별 실적</b><small>${esc(ymLabel(ymP.replace("-", "")))} · 철회·거절 제외 · 기여율 반영 · 수수료 실지급${esc(rSub)}</small></div><div class="dsh-tw"><table class="dsh-tb dsh-fc"><thead><tr><th>FC명</th><th class="n">건수</th><th class="n">CMIP</th><th class="n">CANP</th><th>AiTOM</th><th class="n">수수료</th><th class="n">유지율</th></tr></thead><tbody>${rowsF.map(({ f, t }) => `<tr${t.n ? "" : ' class="off"'}><td>${esc(f)}</td><td class="n">${nTxt(t.n)}</td><td class="n">${won(t.cmip)}</td><td class="n">${won(t.canp)}</td><td>${gr(f)}</td><td class="n">${won(feeP(f))}</td><td class="n">${rt(f)}</td></tr>`).join("")}<tr class="sum"><td>합계</td><td class="n">${nTxt(all.n)}</td><td class="n">${won(all.cmip)}</td><td class="n">${won(all.canp)}</td><td>${aM && aM.팀 && aM.팀.등급 ? esc(aM.팀.등급) : "–"}</td><td class="n">${won(feeAll)}</td><td class="n">${rtTeam()}</td></tr></tbody></table></div></div>`;
+          fcTblHtml = `<div class="dsh-perf dsh-last"><div class="dsh-ph"><b>지난달 FC별 실적</b><small>${esc(ymLabel(ymP.replace("-", "")))} · 철회·거절 제외 · 기여율 반영 · 수수료 실지급${esc(rSub)}</small></div><div class="dsh-tw"><table class="dsh-tb dsh-fc"><thead><tr><th>FC명</th><th class="n">건수</th><th class="n">CMIP</th><th class="n">CANP</th><th>AiTOM</th><th class="n">수수료</th><th class="n">유지율</th></tr></thead><tbody>${rowsF.map(({ f, t }) => `<tr><td>${esc(f)}</td><td class="n">${nTxt(t.n)}</td><td class="n">${won(t.cmip)}</td><td class="n">${won(t.canp)}</td><td>${gr(f)}</td><td class="n">${won(feeP(f))}</td><td class="n">${rt(f)}</td></tr>`).join("")}<tr class="sum"><td>합계</td><td class="n">${nTxt(all.n)}</td><td class="n">${won(all.cmip)}</td><td class="n">${won(all.canp)}</td><td>${aM && aM.팀 && aM.팀.등급 ? esc(aM.팀.등급) : "–"}</td><td class="n">${won(feeAll)}</td><td class="n">${rtTeam()}</td></tr></tbody></table></div></div>`;
         }
         // 최근 6개월 실적: 이번 달 전 6개월(다 끝난 달). FC는 입사한 달부터만 세어 그 달 수로 나눔, 팀은 팀 합계를 (팀원이 한 명이라도 있던 달 수)로 나눔. 수수료 = 실지급금
         const win = [-6, -5, -4, -3, -2, -1].map(ymAdd);
