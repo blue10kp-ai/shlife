@@ -2905,3 +2905,12 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .dsh-p2 span { font-size: 11.5px; color: var(--t2); }
 .dsh-p2 b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dsh-p2 small { font-size: 10.5px; color: var(--t3); white-space: nowrap; }
+
+/* v744: 넓은 화면 = 건수·CMIP·CANP | AiTOM·유지율 한 줄 */
+@media (min-width: 600px) {
+  .dsh-prow { display: flex; align-items: stretch; }
+  .dsh-prow > .dsh-p3 { flex: 3 1 0; min-width: 0; }
+  .dsh-prow > .dsh-p2 { flex: 2 1 0; min-width: 0; margin-top: 0; padding-top: 0; border-top: 0; }
+  .dsh-prow > .dsh-p2 > div:first-child { padding-left: 8px; border-left: 1px solid var(--line); }
+  .dsh-prow > .dsh-p3 > div:last-child { padding-right: 8px; }
+}
