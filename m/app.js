@@ -1994,7 +1994,7 @@
   function prefetchCust() {
     if (!GD || !appStarted) return;
     loadContracts().catch(() => {}); loadFollow().catch(() => {}); readExtraCached().catch(() => {});
-    loadLists().catch(() => {}); loadHistory().catch(() => {}); loadProg().catch(() => {}); loadDbs().catch(() => {}); dashJson().catch(() => {}); // v597: 세일즈·대시보드에 쓰는 리스트도(이미 받는 중이면 같은 요청)
+    loadLists().catch(() => {}); loadHistory().catch(() => {}); loadProg().catch(() => {}); loadDbs().catch(() => {}); dashJson().catch(() => {}); setTimeout(() => odPrefetch(), 1500); // v752: 연체·실효 리스트도 미리 · v597: 세일즈·대시보드에 쓰는 리스트도(이미 받는 중이면 같은 요청)
   }
   async function loadExtraFor(fc, name, cust) {
     const x = await readExtraCached();
@@ -4586,7 +4586,7 @@
       const nm = o.nm ? `<small>${o.nm}</small> ` : "";
       // v749(2026-12-05 사용자 지시 "도입인원은 착각할 수 있으니 피도입자의 가동에 상관없이 도입 카운트는 하고, 참고표시하고 가동했을때만 도입인원으로 인정"): 도입 전체 수 + 가동 인정 수
       const nAll = act.length + miss.length;
-      h += prLi(act.length >= o.dir ? "y" : "n", `${nm}직접도입 ${o.dir}명 <small>· 도입 ${nAll}명 중 가동 인정 ${act.length}명${miss.length && !o.nm ? ` (참고: ${miss.map((x) => esc(x.이름 || "")).join("·")} ${+base.slice(5)}월 가동 없음 → 아직 인정 안 됨)` : ""}</small>`, `인정 ${act.length} / ${o.dir}`);
+      h += prLi(act.length >= o.dir ? "y" : "n", `${nm}직접도입 ${o.dir}명 <small>· 도입 ${nAll}명 중 가동 인정 ${act.length}명${miss.length && !o.nm ? ` (참고: ${miss.map((x) => esc(x.이름 || "")).join("·")} ${+base.slice(5)}월 가동 없음 → 아직 인정 안 됨)` : ""}</small>`, `도입 ${nAll}/${o.dir} 인정 ${act.length}/${o.dir}`); // v752(같은 날 "도입 1/2 인정 0/2 이런식으로")
       if (o.team) { const okT = Math.floor(t.g) >= o.team.g && Math.floor(t.e) >= o.team.e && (t.cmip >= o.team.cmip || t.canp >= o.team.canp); h += `<div class="pr-mini2">${prLi(okT ? "y" : "n", `${nm}직할 가동 ${o.team.g}·정예 ${o.team.e}·CMIP ${prMan(o.team.cmip)} <small>또는 CANP ${prMan(o.team.canp)}</small>`, `${prNum(t.g)}·${prNum(t.e)}·${prMan(t.cmip)}`)}</div>`; }
     });
     h += `<div class="pr-note">도입인원은 가동과 상관없이 모두 세어 보여 주지만, 승급 도입인원으로는 ${isE ? "승급월 전전월" : "승급월 전월"}(${+base.slice(5)}월)에 신계약 1건 이상 가동한 팀원만 인정됩니다.</div>`; // v749
@@ -12606,6 +12606,16 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     })().catch((e) => { console.warn("연체 폴더 못 읽음", fc, e); return null; });
     OD.dirs.set(fc, p); return p;
   }
+  // v752(2026-12-05 사용자 "보고서에 연체실효리스트는 여전히 느리네"): 앱을 연 뒤 뒤에서 내가 볼 수 있는 FC의 연체·실효 파일을 미리 받아 둠(보고서를 열면 받아 둔 것으로 바로)
+  async function odPrefetch() {
+    try {
+      if (!OD_ON || !GD || !appStarted) return;
+      const data = await loadSalesData(); if (!OD.data) OD.data = data; if (!OD.at) OD.at = Date.now();
+      const myFc = await myFcName(), pm = salesPermsAll || (await readPerms().catch(() => null)), esl = isAdmin() || (!!pm && titleOf(pm, viewEm()) === "ESL");
+      const fcs = esl ? [...new Set([...data.lists.map((e) => e.fc), ...knownFcs].filter(Boolean))] : myFc ? [myFc] : [];
+      await Promise.all(fcs.map(async (fc) => { const fo = await odFolder(fc); if (!fo) return; const pk = odPick(fo.list); [pk.cur, pk.prev, pk.lapse].forEach((it) => { if (it && fo.files[it.파일]) odJson(fo.files[it.파일]).catch(() => {}); }); }));
+    } catch (e) { /* 보고서를 열 때 다시 받음 */ }
+  }
   async function odJson(id) {
     if (!OD.cache.has(id)) OD.cache.set(id, stGet0(id).then((b) => parseDoc(b)).catch((e) => { OD.cache.delete(id); throw e; }));
     return OD.cache.get(id);
@@ -12715,7 +12725,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   }
   async function odInit(data) {
     OD.data = data;
-    if (!OD.at || Date.now() - OD.at > 300000) { OD.dirs = new Map(); OD.cache = new Map(); OD.at = Date.now(); } // v747(2026-12-05 사용자 "보고서 연체실효리스트도 늦고"): 들어갈 때마다 지우지 않고 5분 동안 다시 씀(데이터수집이 하루 한 번 씀)
+    if (!OD.at || Date.now() - OD.at > 1800000) { OD.dirs = new Map(); OD.cache = new Map(); OD.at = Date.now(); } // v752: 30분(앱을 열 때 미리 받아 둠, 데이터정리가 아침에 한 번 씀) · v747(2026-12-05 사용자 "보고서 연체실효리스트도 늦고"): 들어갈 때마다 지우지 않고 5분 동안 다시 씀(데이터수집이 하루 한 번 씀)
     const myFc = await myFcName(), ord = CFG.fcOrder || [];
     const pm = salesPermsAll || (await readPerms().catch(() => null)), esl = isAdmin() || (!!pm && titleOf(pm, viewEm()) === "ESL"); // v632
     const fcs = [...new Set([...data.lists.map((e) => e.fc), ...knownFcs].filter(Boolean))].sort(byNoName);
