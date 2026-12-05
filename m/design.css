@@ -2921,3 +2921,6 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 #salesView .shd .sh23 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 #salesView .shd .sh23 > .sh2 { flex: 0 1 auto; min-width: 0; }
 #salesView .shd .sh23 > .sh3 { flex: 1 1 300px; min-width: 0; }
+
+/* v749: 승급 도전 도입인원 안내 */
+.pr-note { font-size: 11.5px; color: var(--t3); line-height: 1.45; margin: 2px 0 6px 26px; }
