@@ -2918,9 +2918,10 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v745: [선택] 버튼을 필터 줄 맨 왼쪽(번호 칸 자리)에 */
 #salesView .shd .sh2.has-sel { justify-content: flex-start; gap: 10px; }
 #salesView .shd .sh2.has-sel .sel-btn { order: -1; }
-#salesView .shd .sh23 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#salesView .shd .sh23 { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 12px; }
 #salesView .shd .sh23 > .sh2 { flex: 0 1 auto; min-width: 0; }
-#salesView .shd .sh23 > .sh3 { flex: 1 1 300px; min-width: 0; }
+#salesView .shd .sh23 > .sh2 { flex: none; }
+#salesView .shd .sh23 > .sh3 { flex: 1 1 0; min-width: 0; } /* v755·v756: 최대한 줄어듦: 폭이 좁아도 한 줄, 검색 칸이 줄어듦 */
 
 /* v749: 승급 도전 도입인원 안내 */
 .pr-note { font-size: 11.5px; color: var(--t3); line-height: 1.45; margin: 2px 0 6px 26px; }
@@ -2931,3 +2932,11 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v753: 얼굴 맞추기 안내, 팀원 사진 끌어놓기 */
 .crop-face { margin: 4px 0 0; font-size: 12px; text-align: center; min-height: 16px; }
 #teamView .hub-who.drag .hub-ph { outline: 2px dashed var(--accent); outline-offset: 3px; }
+
+/* v754: 이달 실적 단위(건·원·%) 절반 크기 */
+.dsh-p3 b .dsh-gr { font-style: normal; font-size: 0.5em; font-weight: 500; margin-left: 2px; color: var(--t2); }
+.dsh-p2 b .dsh-gr { margin-left: 2px; }
+
+/* v756: 탭 필터를 위 줄 단계 칩 왼쪽에 */
+#salesView .shd .sh1 .sh-top { margin-left: auto; margin-right: 4px; }
+#salesView .shd .sh1:has(.sh-top) { flex-wrap: wrap; row-gap: 4px; }
