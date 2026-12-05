@@ -2940,3 +2940,8 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v756: 탭 필터를 위 줄 단계 칩 왼쪽에 */
 #salesView .shd .sh1 .sh-top { margin-left: auto; margin-right: 4px; }
 #salesView .shd .sh1:has(.sh-top) { flex-wrap: wrap; row-gap: 4px; }
+
+/* v757: 당겨서 새로고침 표시 */
+.ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 60px); left: 50%; z-index: 50; width: 36px; height: 36px; margin-top: -36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--t3); box-shadow: 0 2px 8px rgba(0,0,0,.15); opacity: 0; transform: translate(-50%, 0); pointer-events: none; transition: opacity .15s; }
+.ptr.ready { color: var(--accent); }
+.ptr.spin svg { animation: tabrf 1s linear infinite; }
