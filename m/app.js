@@ -4525,13 +4525,13 @@
     //   심사월 업적 기간이 아직 안 왔으면 다 끝난 최근 달까지로 '지금 속도'를 보여 줌. E SL 평균 = 승급월부터 지금까지(유지기간 11개월 중 지난 달들)
     const lv = prLv(p), nx = prNext(p, lv), e = nx || PR.ev, now = new Date(), lastFull = prAdd(prYm(now), -1);
     const win3 = (endOff) => { const end = prAdd(e, endOff); return end <= lastFull ? { ms: prWin(e, endOff - 2, endOff), live: false } : { ms: prWin(lastFull, -2, 0), live: true }; };
-    const chartE = e > prYm(now) ? prAdd(lastFull, 1) : e, W0live = win3(lv === "E" ? -2 : -1).live;
+    const chartE = e > prYm(now) ? prAdd(lastFull, 1) : e, W0live = win3(-1).live; // v748(지침 47쪽): 자격 유지는 모든 단계 심사월 전월까지
     const dd = nx ? (nx === prYm(now) ? "이번 달" : "D-" + Math.ceil((new Date(+nx.slice(0, 4), +nx.slice(5, 7) - 1, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5)) : "";
-    const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], win3(lv === "E" ? -2 : -1).ms);
+    const kids = prKids(p), org = lv === "E" ? prOrg(p).filter((x) => x !== p) : [p, ...kids] /* E SL 유지 직할 = 직도+간도+전입(본인 제외), G·S = 본인+직도 */, me3 = prSum([p], win3(-1).ms);
     let body = "", ok = true, need = [];
     if (lv === "E") {
-      const W3 = win3(-2), w3 = W3.ms, t3 = prSum(org, w3);
-      const st = prHist(p).filter((r) => r.구분 !== "유지" && r.구분 !== "탈락").pop(), aFrom = st && st.ym > prAdd(e, -12) ? st.ym : prAdd(e, -12), aTo = prAdd(e, -2) < lastFull ? prAdd(e, -2) : lastFull;
+      const W3 = win3(-1), w3 = W3.ms, t3 = prSum(org, w3); // v748: E SL 유지도 심사월 전월까지 3개월
+      const st = prHist(p).filter((r) => r.구분 !== "유지" && r.구분 !== "탈락").pop(), aFrom = st && st.ym > prAdd(e, -11) ? st.ym : prAdd(e, -11), aTo = prAdd(e, -1) < lastFull ? prAdd(e, -1) : lastFull; // v748: 유지기간 평균 = 심사월 전월까지 11개월
       const w11 = []; for (let m = aFrom; m <= aTo; m = prAdd(m, 1)) w11.push(m); if (!w11.length) w11.push(...prWin(lastFull, -2, 0));
       const t11 = prSum(org, w11), nA = w11.length, av = { g: t11.g / nA, e: t11.e / nA, cmip: t11.cmip / nA, canp: t11.canp / nA };
       const ok3 = Math.floor(t3.g) >= 15 && Math.floor(t3.e) >= 7 && (t3.cmip >= 45e5 || t3.canp >= 27e6), okA = av.g >= 5 && av.e >= 3 && (av.cmip >= 15e5 || av.canp >= 9e6);
@@ -4572,8 +4572,10 @@
   }
   function prPromo(p) { // 승급 도전 카드: 다음 단계 기준
     const lv = prLv(p), to = PR_UP[lv]; if (!to) return null;
+    // v748(2026-12-05 사용자 지시 "승급은 업적이나 가동 같은건 승급 전월까지, 팀원관련은 전월 입사자까지 도입으로 계산" → 같은 날 "지침대로 맞춤"):
+    //   G·S SL = 승급월 전월까지 3개월 업적, 직도는 전월 입사·전월 가동까지 / E SL = 승급월 전전월까지 3개월, 직도는 전전월 기준(2026 TFC 지침 46쪽)
     const R = PR_REQ[to], e = PR.ev, isE = to === "E", w = isE ? prWin(e, -4, -2) : prWin(e, -3, -1), base = prAdd(e, isE ? -2 : -1), ch = prCh(p, e);
-    const kids = prKids(p), act = kids.filter((x) => prIn(x, e) && !String(x.퇴직일 || "").trim() && prM(x.사번, base).n >= 1), miss = kids.filter((x) => !act.includes(x) && !String(x.퇴직일 || "").trim());
+    const kids = prKids(p), act = kids.filter((x) => prIn(x, base) && !String(x.퇴직일 || "").trim() && prM(x.사번, base).n >= 1), miss = kids.filter((x) => !act.includes(x) && prIn(x, base) && !String(x.퇴직일 || "").trim()); // v748: 평가월에 들어온 사람은 다음 평가로
     const me = prSum([p], w), okMe = me.cmip >= 1e6 || me.canp >= 6e6, okCh = ch >= R.ch, org = prOrg(p), t = R.opts.some((o) => o.team) ? prSum(org, w) : null;
     const okOpt = (o) => act.length >= o.dir && (!o.team || (Math.floor(t.g) >= o.team.g && Math.floor(t.e) >= o.team.e && (t.cmip >= o.team.cmip || t.canp >= o.team.canp)));
     const pass = okCh && okMe && R.opts.some(okOpt);
@@ -7773,7 +7775,7 @@
     const s_set = sec("설정", ["<b>회사 주소</b>: 일정 이동시간 계산의 출발·도착 기준입니다.", "<b>카카오 REST API 키</b>: 이동 거리·시간 계산에 씁니다. 실수로 바뀌지 않게 잠겨 있고, [수정]을 눌러야 고칠 수 있습니다. 저장하면 다시 잠깁니다."]);
     const s_rt = sec("세일즈 > 동선관리 (v580)", ["<b>v586</b>: 날짜 줄의 <b>[수정]</b>([추가] 왼쪽)을 누르면 그날 일정을 담은 채로 동선 짜기 화면이 열립니다. 고객이나 장소(검색어 그대로 '장소로 담기')를 더 담고, 장소·미팅 시간을 고치고, ×로 뺄 수 있습니다. 위 줄의 <b>[취소]</b>는 언제든 수정을 그만두고 날짜별 보기로 돌아가고(바꾼 것이 있으면 버릴지 물음), <b>[저장]</b>은 바뀐 것이 있을 때만 켜집니다(v588). [저장]을 누르면(새로 담은 것이 있으면 동선을 먼저 계산) 있던 일정은 시간·장소를 고치고, 새로 담은 것은 만들고, 뺀 것은 캘린더에서 지웁니다(확인창에 모두 보여 줌).", "<b>v584</b>: [집]은 내 FC의 팀원정보 주소를 씁니다(없으면 내 설정의 집 주소). 일정 줄 끝의 <b>[수정]</b>은 일정 화면의 그 일정 수정 창을 열고, <b>[삭제]</b>는 확인 뒤 캘린더에서 지웁니다.", "<b>날짜별 보기(v582)</b>: 동선관리를 열면 위에 일정 Today와 같은 날짜 이동(‹ 날짜 ›)이 있고, 처음엔 오늘이 나옵니다. 그날 영업일정 캘린더의 시간 있는 일정으로 동선·지도·이동 시간을 보여 줍니다(출발·도착 기본 회사). 장소는 일정 장소, 없으면 연결된 고객의 미팅장소·주소입니다.", "미팅 줄 오른쪽 손잡이를 끌어 순서를 바꾸면 첫 일정 시작 시각부터 이동 시간에 맞춰 시간을 다시 정하고(바뀐 시간은 주황색) <b>[저장]·[취소]</b>가 켜집니다. [저장]은 구글 캘린더 일정 시간을 고치고, [취소]는 처음 순서로 돌립니다.", "오른쪽 위 <b>[추가]</b>는 고객을 골라 [최적동선 제안]을 하는 화면입니다(아래 설명). [일정에 넣기]는 보고 있던 날짜로 넣습니다.", "<b>출발·도착</b>은 [회사]·[집] 버튼으로 고르거나 주소를 직접 넣습니다. 집 주소는 처음 한 번 넣으면 내 설정 파일(드라이브)에 저장됩니다. 출발 시각, 미팅당 시간, <b>점심 1시간</b>(넣을 시간대)을 정합니다.", "고객을 이름·주소로 검색해 <b>[+ 담기]</b>로 고릅니다(최대 8명). 고른 고객마다 주소(미팅장소)와 미팅 시간을 바꿀 수 있습니다.", "장소는 고객의 <b>미팅장소</b>가 먼저, 없으면 저장된 주소입니다(v581). 고른 고객 줄의 장소 칸에서 바로 고칠 수 있습니다.", "<b>[최적동선 제안]</b>을 누르면 카카오 길찾기로 이동 시간 합이 가장 짧은 순서를 찾아, 출발 예상 시각·차 몇 분·몇 km와 함께 시간표를 보여 줍니다. 위 <b>지도</b>에 출발(출)·미팅 번호·도착(도)과 길이 그려집니다. 미팅 줄 오른쪽 손잡이를 <b>끌어서</b> 순서를 바꾸면 시간이 다시 계산됩니다. [구글 지도 길찾기]는 구글 지도로 엽니다.", "<b>[일정에 넣기]</b>: 날짜(달력)·캘린더를 고르면 출발·미팅·도착 일정을 넣습니다. 미팅 일정에는 고객 연결이 미리 들어가고, 메모에 출발 예상 시각과 이동이 적힙니다. 점심은 일정으로 넣지 않습니다."]);
     const s_ph = sec("팀관리 > 팀원정보 > 승급 이력 (관리자, v673)", ["팀원정보 아래 <b>승급 이력</b>에 년월·구분(승급/유지/탈락/재도전/아래 단계 유지)·단계(G·S·E SL)·메모를 한 줄씩 쌓습니다. [＋ 기록]으로 넣고, 줄의 [고치기]로 고치거나 지웁니다.", "지금 단계 = 마지막 줄(탈락이면 FC), 다음 심사월 = 마지막 승급·재도전·아래 단계 유지 줄부터(G·S SL 3개월마다, E SL 1년마다). 조직도 카드와 승급관리 카드에 마지막 기록이 보입니다.", "<b>수수료명세서로 본 등급 변화</b>: 그 달 받은 'E SL 관리 성과수수료' 같은 SL 수수료 항목으로 등급이 바뀐 달을 찾아 후보로 보여 줍니다(두 달 이상 이어질 때만). [넣기]·[모두 넣기]로 이력에 넣습니다. <b>가장 정확한 것은 최근 달 명세서 머리글의 '신분'</b>입니다. 그 신분이 지금 단계와 다르면 '신분 바뀜' 후보가 맨 위에 나옵니다(지난 달 명세서는 다시 받으면 머리글이 지금 신분으로 바뀌어 있어 쓰지 않음)."]);
-    const s_pr = sec("팀관리 > 승급관리 (관리자, v669)", ["팀관리의 <b>[승급관리]</b>(예전 [도입현황] 자리)에서 평가월을 고르면 2026 TFC 영업관리지침 기준으로 SL 승급·유지 조건을 맞추고 있는지 숫자와 막대로 보여 줍니다. 업적 기간은 G·S SL = 평가월 전 3개월, E SL = 전전월까지 3개월입니다.", "<b>자격 유지</b>: SL인 사람마다 가동인원·정예화·CMIP 또는 CANP·팀도입이 기준의 몇 %인지, 몇 명 더 필요한지 보여 줍니다. E SL은 <b>[직전 3개월 합산]</b>과 <b>[유지기간 평균]</b>(11개월)을 바꿔 볼 수 있고, 월별 직할 가동인원 그래프(점선 = 월 목표)와 다음 심사월·D-day가 나옵니다.", "<b>승급 도전</b>: 다음 단계(FC→G SL→S SL→E SL)에 필요한 위촉 차월, 가동한 직접도입 수, 본인 3개월 CMIP 100만 또는 CANP 600만을 ✓/✗로 보여 주고 모자란 것을 한 줄로 적습니다. 직접도입은 기준월(G·S 전월, E 전전월)에 정산 1건 이상 한 사람만 셉니다.", "<b>도입현황</b>: 올해 도입자별 인원과 최근 도입을 간단히 보여 주고, <b>[도입현황 자세히]</b>로 전체 화면(연도·최근 3개월)을 엽니다.", "<b>승급 이력</b>(팀원정보 > 승급 이력, 또는 카드의 [승급 기록]·[유지]·[탈락] 버튼)의 마지막 줄로 지금 단계를 정하고, 마지막 승급 줄부터 다음 심사월을 계산합니다(G·S SL 3개월마다, E SL 1년마다). 업무정지 없음·변액 판매자격·필수교육(GROW)은 팀원정보의 <b>승급 자격</b> 체크로 넣습니다. 업적은 업적 자료(performance.json)로 계산해 회사 정산과 조금 다를 수 있습니다."]);
+    const s_pr = sec("팀관리 > 승급관리 (관리자, v669)", ["팀관리의 <b>[승급관리]</b>(예전 [도입현황] 자리)에서 평가월을 고르면 2026 TFC 영업관리지침 기준으로 SL 승급·유지 조건을 맞추고 있는지 숫자와 막대로 보여 줍니다. <b>기간(v748, 2026 TFC 지침대로)</b>: G·S SL <b>승급</b> = 승급월 전월까지 3개월 업적·가동·정예화, 직접도입은 전월 입사자까지(전월 가동). E SL <b>승급</b> = 승급월 전전월까지 3개월, 직접도입도 전전월 기준. <b>자격 유지</b> = 모든 단계 심사월 전월까지 3개월(E SL 유지기간 평균은 전월까지 11개월), E SL 팀도입은 평가월 포함 12개월(평가월 입사자는 잔존에서 뺌).", "<b>자격 유지</b>: SL인 사람마다 가동인원·정예화·CMIP 또는 CANP·팀도입이 기준의 몇 %인지, 몇 명 더 필요한지 보여 줍니다. E SL은 <b>[직전 3개월 합산]</b>과 <b>[유지기간 평균]</b>(11개월)을 바꿔 볼 수 있고, 월별 직할 가동인원 그래프(점선 = 월 목표)와 다음 심사월·D-day가 나옵니다.", "<b>승급 도전</b>: 다음 단계(FC→G SL→S SL→E SL)에 필요한 위촉 차월, 가동한 직접도입 수, 본인 3개월 CMIP 100만 또는 CANP 600만을 ✓/✗로 보여 주고 모자란 것을 한 줄로 적습니다. 직접도입은 기준월(G·S 전월, E 전전월)에 정산 1건 이상 한 사람만 셉니다.", "<b>도입현황</b>: 올해 도입자별 인원과 최근 도입을 간단히 보여 주고, <b>[도입현황 자세히]</b>로 전체 화면(연도·최근 3개월)을 엽니다.", "<b>승급 이력</b>(팀원정보 > 승급 이력, 또는 카드의 [승급 기록]·[유지]·[탈락] 버튼)의 마지막 줄로 지금 단계를 정하고, 마지막 승급 줄부터 다음 심사월을 계산합니다(G·S SL 3개월마다, E SL 1년마다). 업무정지 없음·변액 판매자격·필수교육(GROW)은 팀원정보의 <b>승급 자격</b> 체크로 넣습니다. 업적은 업적 자료(performance.json)로 계산해 회사 정산과 조금 다를 수 있습니다."]);
     const s_ib = sec("팀관리 > 승급관리 > 도입현황 자세히 (관리자, v578)", ["승급관리의 <b>[도입현황 자세히]</b>에서 연도를 고르면 그해 도입 합계, 도입자별 인원, 월별 '도입자 → 피도입자'가 나옵니다. <b>[최근 3개월]</b>을 누르면 이번 달을 포함한 3개월만 봅니다.", "도입 1건 = 팀원정보에서 도입자가 있는 팀원 1명입니다. 날짜는 <b>입사일</b>로 셉니다(v635: 도입일 칸 삭제). 퇴직해도 도입 기록은 남고 '퇴직'으로 표시합니다."]);
     const s_tm = sec("팀관리 > 팀원정보 (관리자, 2026-11-19)", ["<b>오늘 키값(v634, v736부터 팀원정보 화면에는 안 보임 — 저장된 값은 그대로 쓰임)</b>: 팀원정보의 <b>오늘 키값</b>에 키나 가입설계동의 링크 전체(today.shinhanlife.co.kr/om/…)를 넣으면 키만 뽑아 저장합니다. 그 FC로 [가입설계동의 문자]를 보내면 문구의 링크가 <b>today.shinhanlife.co.kr/om/키/omcomsm039m.mdv</b>로 바뀝니다(키가 없으면 예전 링크).", "팀관리의 <b>[팀원정보]</b>를 누르면 팀원 한 사람의 정보가 나옵니다. 위 <b>드롭다운</b>에서 팀원을 고르며, 순서는 <b>직급순 → 사번순</b>이고 처음에는 <b>로그인한 본인</b>이 골라져 있습니다.", "보이는 항목: <b>주민번호 · 연락처(앞에 통신사) · 이메일 · 주소([지도]) · 도입자 · 소개자 · 입사일 · 메모</b>, 구분선 아래에 <b>Sol FC(비번) · 신한이지(아이디 · 비번) · 지식인(비번) · 보험연수원(아이디 · 비번)</b>. 이름·사번·직급은 위 드롭다운에 나옵니다.", "주민번호와 비번은 가리지 않고 그대로 보여 주고(관리자만 보는 화면), 주민번호 옆에는 <b>[복사]</b> 버튼이 있습니다(구분선 아래 계정 항목에는 버튼 없이 글자만).", "<b>[수정]</b>을 누르면 보는 화면 그대로 그 자리에서 <b>주민번호 · 통신사 · 연락처 · 이메일 · 주소 · 입사일 · 메모와 구분선 아래 계정 항목</b>을 고칠 수 있고(<b>도입자</b>는 팀원 중에서 골라 사번으로 연결하고 화면에는 이름이 나옵니다. 우리 팀원이 아닌 사람(다른 팀에서 도입한 경우 포함)은 바로 아래 <b>소개자</b> 칸에 적습니다. 통신사는 SKT · KT · LG U+ · 각 알뜰폰 중에서 고름) <b>[저장]</b>하면 관리자 드라이브의 <b>Claude > 팀</b> 폴더 팀원 파일에 바로 저장됩니다. 팀원 정보는 관리자에게만 보이고 기기에 남기지 않습니다.", "<b>후보자 자료(v736)</b>: 후보자정보에서 팀원 전환한 팀원은 맨 아래에 후보자 때 넣어 둔 자료(이력서·명함 사진 등)가 나옵니다. 이름을 누르면 열립니다. 올리기·삭제는 후보자정보에서 합니다.", "<b>‹ 팀관리</b>로 돌아갑니다."]);
     const s_num = sec("주민번호·전화번호 '-' 자동 (v576)", ["주민번호와 전화번호는 <b>숫자만</b> 저장합니다. 화면에 보일 때는 '-'를 알아서 넣습니다(800823-1234567, 010-1234-5678, 02-123-4567). 수정 칸에서도 숫자만 치면 자리에 맞춰 '-'가 들어갑니다. 고객 정보·팀원정보·후보자정보·세일즈 목록·보고서에 모두 같습니다."]);
@@ -12574,10 +12576,18 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
   async function odFolder(fc) { // { files: {이름: id}, list: 목록.json 내용 } (없으면 null)
     if (OD.dirs.has(fc)) return OD.dirs.get(fc);
     const p = (async () => {
-      const dir = odFcDir(fc); if (!dir) return null;
-      const a = await gdFindIn(dir, "_보고서"); if (!a) return null;
-      const b = await gdFindIn(a.id, "연체실효"); if (!b) return null;
-      const files = {}; (await gdQuery("'" + qv(b.id) + "' in parents and trashed=false")).forEach((f) => { if (f.file) files[f.name] = f.id; });
+      const lk = "shlife.odDir." + fc, lsGet = () => { try { return localStorage.getItem(lk) || ""; } catch (e) { return ""; } };
+      const listIn = async (id) => (await gdQuery("'" + qv(id) + "' in parents and trashed=false").catch(() => [])).filter((f) => f.file);
+      let fl = [], bid = lsGet(); // v747: 연체실효 폴더 ID를 이 기기에 기억해 _보고서·연체실효 찾기(2번) 건너뜀
+      if (bid) fl = await listIn(bid);
+      if (!fl.length) {
+        const dir = odFcDir(fc); if (!dir) return null;
+        const a = await gdFindIn(dir, "_보고서"); if (!a) return null;
+        const b = await gdFindIn(a.id, "연체실효"); if (!b) return null;
+        bid = b.id; try { localStorage.setItem(lk, bid); } catch (e) { /* 무시 */ }
+        fl = await listIn(bid);
+      }
+      const files = {}; fl.forEach((f) => { files[f.name] = f.id; });
       const list = files["목록.json"] ? await odJson(files["목록.json"]).catch(() => null) : null;
       return { files, list };
     })().catch((e) => { console.warn("연체 폴더 못 읽음", fc, e); return null; });
@@ -12617,6 +12627,7 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const groups = await Promise.all(odFcsOf().map(async (fc) => { // FC마다 동시에
       const fo = await odFolder(fc), pk = odPick(fo && fo.list), g = { fc, cur: pk.cur, lapse: pk.lapse, rows: [], lrows: [], files: (fo && fo.files) || {} };
       const nByKey = new Map();
+      [pk.cur, pk.prev, pk.lapse].forEach((it) => { if (it && g.files[it.파일]) odJson(g.files[it.파일]).catch(() => {}); }); // v747: 세 파일을 한꺼번에 요청(아래는 받은 것을 기다림)
       if (pk.cur && g.files[pk.cur.파일]) {
         const rows = odRowsOf(await odJson(g.files[pk.cur.파일]));
         rows.forEach((r) => { if (r["납입회차"] != null && r["납입회차"] !== "") nByKey.set(odKey(r), r["납입회차"]); });
@@ -12690,7 +12701,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     return doc.output("blob");
   }
   async function odInit(data) {
-    OD.data = data; OD.dirs = new Map(); OD.cache = new Map();
+    OD.data = data;
+    if (!OD.at || Date.now() - OD.at > 300000) { OD.dirs = new Map(); OD.cache = new Map(); OD.at = Date.now(); } // v747(2026-12-05 사용자 "보고서 연체실효리스트도 늦고"): 들어갈 때마다 지우지 않고 5분 동안 다시 씀(데이터수집이 하루 한 번 씀)
     const myFc = await myFcName(), ord = CFG.fcOrder || [];
     const pm = salesPermsAll || (await readPerms().catch(() => null)), esl = isAdmin() || (!!pm && titleOf(pm, viewEm()) === "ESL"); // v632
     const fcs = [...new Set([...data.lists.map((e) => e.fc), ...knownFcs].filter(Boolean))].sort(byNoName);
@@ -12731,7 +12743,8 @@ ${fromNew ? "목록에서 옮겨집니다." : "보관 목록에서도 안 보이
     const box = $("salesView");
     box.innerHTML = `<div class="card"><h3 class="sec-title">조건 보고서</h3><p class="hint">불러오는 중…</p></div>`;
     try {
-      const [data] = await Promise.all([loadSalesData(), loadMyPrefs().catch(() => {}), refreshSalesExtra()]); if (req !== salesReq) return; // v597: 동시에
+      const ex = Promise.all([loadMyPrefs().catch(() => {}), refreshSalesExtra()]);
+      const [data] = await Promise.all([loadSalesData(), SALES.lastData ? null : ex]); if (req !== salesReq) return; // v597: 동시에 · v747: 한 번 받은 뒤에는 내 설정·권한 확인을 기다리지 않음
       const opts = await rptOptions(data); if (req !== salesReq) return;
       RPT.data = data; RPT.opts = opts; RPT.cache = null; RPT.built = null;
       if (!RPT.y) { const n = new Date(); RPT.y = n.getFullYear(); RPT.m = n.getMonth() + 1; }
