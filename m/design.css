@@ -3060,3 +3060,8 @@ html.is-pc .join-sms-btn:disabled, html.is-pc [data-joinsms]:disabled { opacity:
 html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !important; }
 .mode-tb .mf-cur { padding: 0 6px 0 8px; font-size: 12px; }
 .topbar:has(.mode-tb) .top-search { min-width: 64px; }
+/* v783 고객문자 자동·개인 페이지 버튼, 시작 전 문자 막음 */
+.cm-seg .cm-tab { height: 34px; font-size: 13.5px; }
+.cm-sb.cm-off { border-color: var(--line); color: var(--t3); cursor: default; }
+.cm-seg { justify-content: flex-start; }
+.cm-seg .cm-tab { flex: none; min-width: 92px; padding: 0 14px; }
