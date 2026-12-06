@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
   <link rel="stylesheet" href="style.css?v=150">
   <link rel="stylesheet" href="tokens.css?v=117">
-  <link rel="stylesheet" href="design.css?v=546">
+  <link rel="stylesheet" href="design.css?v=547">
   <script>
   /* v425(2026-11-18 사용자 지시): 다크 모드가 기본 — 첫 화면을 그리기 전에 미리 적용(폰이 라이트여도 밝게 번쩍이지 않게). 설정 > 화면 > 다크 모드에서 바꾸면 그 값(shlife.theme)을 따름. 같은 규칙을 app.js의 themeApply가 이어받음 */
   (function () {
@@ -83,7 +83,7 @@
           <button class="primary" type="submit">검색</button><button type="button" class="join-sms-btn nb-join" data-joinsms>가입설계동의</button>
         </div>
       </form>
-      <div id="searchOpts" class="sopts" role="group" aria-label="고객 범위"><button type="button" data-opt="all" class="on">전체</button><button type="button" data-opt="contract">직접모집</button><button type="button" data-opt="transfer">이관고객</button><button type="button" data-opt="db">DB</button><button type="button" data-opt="plan">가망</button><button type="button" id="gradeOpt" aria-label="성향 Good"><span class="gl gl-Good on">G</span><span class="gl gl-Bad">B</span><span class="gl gl-Shit">S</span></button><button type="button" id="introBtn" class="intro-open">소개찾기</button></div>
+      <div id="searchOpts" class="sopts sb-bar" role="group" aria-label="고객 기능"><button type="button" class="join-sms-btn sb-join" data-joinsms>가입설계동의</button><button type="button" id="bsOpt" aria-pressed="false">개자식</button><button type="button" id="introBtn" class="intro-open">소개찾기</button><a id="smsOpen" class="sb-sms" href="sms:">문자보내기</a></div>
       <p id="searchStatus" class="hint"></p>
       <ul id="results" class="list"></ul>
       <p class="data-stamp"></p>
@@ -185,6 +185,6 @@
   <script src="config.js?v=120"></script>
   <script src="datepick.js?v=2"></script>
   <script src="calcust.js?v=2"></script>
-  <script src="app.js?v=770"></script>
+  <script src="app.js?v=771"></script>
 </body>
 </html>

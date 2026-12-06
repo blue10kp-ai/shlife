@@ -2951,3 +2951,12 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 
 /* v769(2026-12-06 사용자 "전화나 문자와 같이 핸드폰에서만 가능한 기능은 핸드폰에서만 나오게, 가입설계동의 버튼도"): 진짜 PC에서는 흐리게가 아니라 아예 숨김 */
 html.is-pc .act-btn[href^="tel:"], html.is-pc .act-btn[href^="sms:"], html.is-pc .ev-act[href^="tel:"], html.is-pc .ev-act[href^="sms:"], html.is-pc .file-actions a[href^="tel:"], html.is-pc .file-actions a[href^="sms:"], html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joinsms], html.is-pc .join-go, html.is-pc #pageSearch .nb-join, html.is-pc [data-nb-act="joinsms"] { display: none !important; }
+
+/* v771 고객 화면 아래 줄: 가운데 정렬, 가입설계동의·개자식·소개찾기·문자보내기 */
+#searchOpts.sb-bar, .rh #searchOpts.sb-bar { justify-content: center; flex-wrap: nowrap; }
+#searchOpts.sb-bar > * { margin-left: 0; flex: none; font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--t1); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; white-space: nowrap; }
+#searchOpts.sb-bar .sb-join { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#searchOpts.sb-bar #bsOpt.on { border-color: #d9534f; color: #d9534f; font-weight: 600; }
+#searchOpts.sb-bar .intro-open { color: var(--accent, #2b6cb0); font-weight: 600; }
+html:not(.mode-newbie) #pageSearch .nb-join { display: none !important; }
+html.is-pc #searchOpts .sb-sms { display: none !important; }
