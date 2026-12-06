@@ -10505,7 +10505,7 @@
     ["y1", "1주년 감사·보장 설명 방문", "계약 1년째"], ["y2", "2주년 청구 확인·보장 설명 방문", "계약 2년째"]];
   const CM_DATE = [["birth", "생일 축하", "고객 생일 당일"], ["hol", "명절 인사", "설·추석 3일 전"]];
   const CM_DEF = {
-    d1: "{이름}님, 신한라이프 {FC명}입니다. {상품명} 가입해 주셔서 감사합니다. 궁금하신 점은 언제든 편하게 연락 주세요.",
+    d1: "안녕하세요, {이름} 고객님 신한라이프 {FC명} 입니다.\n어제 바쁘신 중에서도 믿고 진행해 주셔서 감사합니다. 앞으로 보장 유지 청구까지 게으르지 않게 꼼꼼히 잘 챙기겠습니다.\n하루하루 좋은 날 되시고 좋은 인연 만들어 주셔서 감사합니다.\n- 항상 곁에 신한 {FC명}FC", // v788(2026-12-06 사용자 리더 창 "이렇게 1번 수정")
     eom: "{이름}님, 신한라이프 {FC명}입니다. 이번 달 저를 믿고 가입해 주셔서 다시 한번 감사드립니다.",
     d15: "{이름}님, 신한라이프 {FC명}입니다. {상품명} 증권을 직접 전해 드리고 보장 내용도 설명드리려고 합니다. 편하신 날짜를 알려 주세요.",
     d90: "{이름}님, 신한라이프 {FC명}입니다. {상품명} 가입하신 지 90일이 지나 암 진단 보장이 시작됐습니다. 궁금하신 점은 편하게 연락 주세요.",
@@ -10535,7 +10535,8 @@
   const cmSent = () => { try { return JSON.parse(localStorage.getItem(CM_SKEY) || "{}") || {}; } catch (e) { return {}; } };
   const cmPers = () => ((myPrefs && Array.isArray(myPrefs.cmThemes)) ? myPrefs.cmThemes : []);
   const cmTitle = (k) => { if (k === "team") return "팀원 시험"; const a = [...CM_AUTO, ...CM_DATE].find((t) => t[0] === k); if (a) return a[1]; const p = cmPers().find((t) => t.id === k); return p ? p.name : ""; };
-  const cmTpl = (k) => { const m = (myPrefs && myPrefs.custMsg) || {}; return typeof m[k] === "string" ? m[k] : (CM_DEF[k] || CM_DEF._p); };
+  const cmMk = (k) => (k === "d1" ? "d1_2" : k); // v788: 1번 문구가 바뀌어 예전에 저장한 1번 문구는 쓰지 않음(새 이름으로 저장)
+  const cmTpl = (k) => { const m = (myPrefs && myPrefs.custMsg) || {}; return typeof m[cmMk(k)] === "string" ? m[cmMk(k)] : (CM_DEF[k] || CM_DEF._p); };
   let cmMe = "";
   const cmFill = (t, x) => String(t || "").replace(/\{이름\}/g, x.name || "").replace(/\{FC명\}/g, cmMe || "").replace(/\{상품명\}/g, x.goods || "").replace(/\{계약일\}/g, x.cdate ? cmMd(x.cdate) : "");
   const cmKeyOf = (e) => idOf(e) || (e.name + "|" + e.fc);
@@ -10700,7 +10701,7 @@
     if (t.hasAttribute("data-cm-edit")) { CM.edit = !CM.edit; renderCustMsg(); return; }
     if (t.hasAttribute("data-cm-def")) { const ta = $("cmText"); if (ta) ta.value = CM_DEF[CM.theme] || CM_DEF._p; return; }
     if (t.hasAttribute("data-cm-save")) {
-      const v = ($("cmText") || {}).value || "", p = { ...(myPrefs || {}) }; p.custMsg = { ...(p.custMsg || {}), [CM.theme]: v };
+      const v = ($("cmText") || {}).value || "", p = { ...(myPrefs || {}) }; p.custMsg = { ...(p.custMsg || {}), [cmMk(CM.theme)]: v };
       t.disabled = true; try { await saveMyPrefs(p); CM.edit = false; renderCustMsg(); toast("문구를 저장했습니다"); } catch (e) { t.disabled = false; handleError(e); } return;
     }
     if (t.hasAttribute("data-cm-new")) { CM.newOpen = !CM.newOpen; renderCustMsg(); return; }
