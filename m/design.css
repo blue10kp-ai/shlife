@@ -3067,3 +3067,7 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 .cm-seg .cm-tab { flex: none; min-width: 92px; padding: 0 14px; }
 .cm-seg { align-items: center; } .cm-seg .fco-sel { height: 34px; flex: none; }
 .rb-fld .rb-gu { flex: 0 0 96px; }
+/* v786 모드: 새로고침 왼쪽 초록 글자만 */
+.mode-tb .mf-cur, :root[data-theme="dark"] .mode-tb .mf-cur { border: 0; background: none; padding: 0 4px; height: 30px; font-size: 13px; font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-tb .mf-cur { border: 0; background: none; } }
+.mode-tb .mt-menu { right: auto; left: 0; transform-origin: top left; }
