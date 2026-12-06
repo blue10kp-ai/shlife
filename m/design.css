@@ -3089,3 +3089,6 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 .perf-tb th, .perf-tb td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .perf-tb th:first-child, .perf-tb td:first-child { text-align: left; }
 .perf-tb th { color: var(--t3); font-weight: 500; }
+/* v807: 폰 저장 스위치 */
+#perfCard .lc-sw { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+#perfCard .lc-sw .hint { margin: 0; }
