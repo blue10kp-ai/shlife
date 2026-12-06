@@ -10627,7 +10627,7 @@
   const cmAddM = (d, n) => { const t = cmD(d.getFullYear(), d.getMonth() + n, 1), last = cmD(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d.getDate(), last)); return t; };
   const CM_DUE = {
     d1: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 1), eom: (c) => cmD(c.getFullYear(), c.getMonth() + 1, 0), d15: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 15),
-    d90: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 91), // v798: 91일 후(사용자) m1: (c) => cmAddM(c, 1), m6: (c) => cmAddM(c, 6), y1: (c) => cmAddM(c, 12), y2: (c) => cmAddM(c, 24)
+    d90: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 91) /* v798: 91일 후(사용자), v801: 주석이 뒤를 지웠던 것 고침 */, m1: (c) => cmAddM(c, 1), m6: (c) => cmAddM(c, 6), y1: (c) => cmAddM(c, 12), y2: (c) => cmAddM(c, 24)
   };
   // v785: 음력 월일 → 그 해 양력 날짜(윤달 아닌 달 기준, 브라우저 음력 달력 사용). 못 찾으면 null
   const cmLunar = (y, m, d) => { try { const f = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric" }); for (let t = cmD(y, 0, 1); t.getFullYear() === y; t = cmD(y, t.getMonth(), t.getDate() + 1)) { const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, x.value])); if (String(p.month) === String(m) && +p.day === d) return t; } } catch (e) { /* 음력 달력 없음 */ } return null; };
