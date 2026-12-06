@@ -3092,3 +3092,6 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 /* v807: 폰 저장 스위치 */
 #perfCard .lc-sw { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
 #perfCard .lc-sw .hint { margin: 0; }
+/* v808: 고객문자 [안함][제외] */
+.cm-row .cm-xb { flex: none; margin-left: 6px; padding: 0 8px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--t2); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.cm-row .cm-xb[data-cm-bad] { color: var(--t3); }
