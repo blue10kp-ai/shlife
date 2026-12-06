@@ -3095,3 +3095,6 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 /* v808: 고객문자 [안함][제외] */
 .cm-row .cm-xb { flex: none; margin-left: 6px; padding: 0 8px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--t2); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .cm-row .cm-xb[data-cm-bad] { color: var(--t3); }
+/* v810: 고객문자 다른 FC 완료 표시 */
+.cm-row .cm-done { flex: none; display: inline-flex; flex-direction: column; align-items: flex-end; color: var(--ok, #3fb37f); font-size: 13px; font-weight: 600; line-height: 1.2; }
+.cm-row .cm-done small { color: var(--t3); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
