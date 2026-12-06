@@ -28,7 +28,7 @@
   /* 움직임 */
   --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: 120ms; --t-in: 200ms;
 }
-@media (prefers-color-scheme: dark) {
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */
   :root {
     --bg: #0F1217; --surface: #171B22; --raised: #1E232B; --line: rgba(255, 255, 255, .09);
     --t1: #E8EBF0; --t2: #A5ADBA; --t3: #747C8A;

@@ -741,7 +741,7 @@ html { scrollbar-gutter: stable; }
 /* 영업단계 태그(통화·AP·PC·계약): 칩과 같은 색 */
 .tag.stg::before { background: currentColor; }
 .tag.stg-통화 { color: #1f5fae; } .tag.stg-AP { color: #6a3fb5; } .tag.stg-PC { color: #00706a; } .tag.stg-계약 { color: #1d7a46; }
-@media (prefers-color-scheme: dark) { .tag.stg-통화 { color: #8db8f2; } .tag.stg-AP { color: #c3a8f0; } .tag.stg-PC { color: #6fd6cf; } .tag.stg-계약 { color: #6fd39a; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ .tag.stg-통화 { color: #8db8f2; } .tag.stg-AP { color: #c3a8f0; } .tag.stg-PC { color: #6fd6cf; } .tag.stg-계약 { color: #6fd39a; } }
 /* 진행 고객 삭제(진행에서 빼기): 목록 줄 아래 작은 버튼, 고객 정보 머리 카드 아래 버튼 */
 .prog-act { display: flex; justify-content: flex-end; padding: 0 14px 10px; }
 .prog-del { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--t3); font-size: 12px; font-weight: 500; }
@@ -785,7 +785,7 @@ html.embed .save-ind { bottom: calc(64px + env(safe-area-inset-bottom)); }
 #salesView .srow.lv { box-shadow: inset 4px 0 0 var(--lvc); }
 #salesView .srow.lv-send { --lvc: #1f5fae; } #salesView .srow.lv-resp { --lvc: #6a3fb5; }
 #salesView .srow.lv-cpn { --lvc: #00706a; } #salesView .srow.lv-done { --lvc: #1d7a46; }
-@media (prefers-color-scheme: dark) { #salesView .srow.lv-send { --lvc: #8db8f2; } #salesView .srow.lv-resp { --lvc: #c3a8f0; } #salesView .srow.lv-cpn { --lvc: #6fd6cf; } #salesView .srow.lv-done { --lvc: #6fd39a; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ #salesView .srow.lv-send { --lvc: #8db8f2; } #salesView .srow.lv-resp { --lvc: #c3a8f0; } #salesView .srow.lv-cpn { --lvc: #6fd6cf; } #salesView .srow.lv-done { --lvc: #6fd39a; } }
 :root[data-theme="dark"] #salesView .srow.lv-send { --lvc: #8db8f2; } :root[data-theme="dark"] #salesView .srow.lv-resp { --lvc: #c3a8f0; } :root[data-theme="dark"] #salesView .srow.lv-cpn { --lvc: #6fd6cf; } :root[data-theme="dark"] #salesView .srow.lv-done { --lvc: #6fd39a; }
 /* DB 보기 칩(영업 > DB 'N명' 줄 오른쪽), DB 줄 삭제 버튼은 상품 줄 오른쪽 */
 #salesView .sales-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -793,7 +793,7 @@ html.embed .save-ind { bottom: calc(64px + env(safe-area-inset-bottom)); }
 #salesView .sline.prod .r-day { flex: none; }
 /* 계약 탭: 참고 계약(담당이 다른 FC)의 모집 FC는 다른 색 */
 .entry-head .rec-fc.rec-other { color: #b26a00; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .entry-head .rec-fc.rec-other { color: #f0b25a; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ .entry-head .rec-fc.rec-other { color: #f0b25a; } }
 :root[data-theme="dark"] .entry-head .rec-fc.rec-other { color: #f0b25a; }
 /* v316: 영업 줄 [이동]/[원복] = 직업·모집 줄 오른쪽 */
 #salesView .sline.l3 .ar-act { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
@@ -1097,7 +1097,7 @@ html.pf-open, html.pf-open body { overflow: hidden; }
 .prow .dc.off { padding: 0 7px; }
 .prow .dc.off.past { border-style: solid; border-color: var(--line); color: var(--t3); }
 .dc.on.new { background: var(--surface-2, #eceff3); color: var(--t1, #1a2330); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dc.on.new { background: #2a3140; color: #d7dde8; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .dc.on.new { background: #2a3140; color: #d7dde8; } }
 :root[data-theme="dark"] .dc.on.new { background: #2a3140; color: #d7dde8; }
 .prow .nmw small.ins { font-size: 10.5px; color: var(--t3); font-weight: 400; margin-left: 4px; }
 
@@ -1170,7 +1170,7 @@ html.pf-open, html.pf-open body { overflow: hidden; }
 .dsh-bar .s2, .dsh-lg .s2::before { background: #5f8fd0; }
 .dsh-bar .s3, .dsh-lg .s3::before { background: #2f67b8; }
 .dsh-bar .s4, .dsh-lg .s4::before { background: #1f8a55; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dsh-bar .s0, :root:not([data-theme="light"]) .dsh-lg .s0::before, :root:not([data-theme="light"]) .dsh-bar .none { background: #3a4252; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .dsh-bar .s0, :root:not([data-theme="light"]) .dsh-lg .s0::before, :root:not([data-theme="light"]) .dsh-bar .none { background: #3a4252; } }
 :root[data-theme="dark"] .dsh-bar .s0, :root[data-theme="dark"] .dsh-lg .s0::before, :root[data-theme="dark"] .dsh-bar .none { background: #3a4252; }
 .dsh-rank { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .dsh-rank li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13.5px; }
@@ -1189,7 +1189,7 @@ html.pf-open, html.pf-open body { overflow: hidden; }
 /* v408(2026-11-17): 오른쪽 아래 AI 버튼(몰리 선 그림·녹색 테두리·반투명) */
 .ai-fab { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); z-index: 20; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #2e9e6b; color: #2e9e6b; background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
 .ai-fab:active { transform: scale(.96); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ai-fab { background: rgba(23, 27, 34, .55); color: #5cc795; border-color: #5cc795; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .ai-fab { background: rgba(23, 27, 34, .55); color: #5cc795; border-color: #5cc795; } }
 :root[data-theme="dark"] .ai-fab { background: rgba(23, 27, 34, .55); color: #5cc795; border-color: #5cc795; }
 html.ai-open .ai-fab, html[data-view="loginView"] .ai-fab { display: none; }
 html[data-view="customerView"] .ai-fab, html[data-view="introView"] .ai-fab { bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); } /* 고객 정보 수정의 취소·확인, 소개찾기 연결 버튼과 겹치지 않게 */
@@ -1372,7 +1372,7 @@ html[data-view="customerView"] .ai-fab, html[data-view="introView"] .ai-fab { bo
 
 /* v462(2026-11-19 사용자 지시): 계약진행 AP 단계 색을 또렷하게(연보라가 회색처럼 보여서) */
 .prow .dc.on.resp { background: #6a3fb5; color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .prow .dc.on.resp { background: #8f6ae0; color: #14101f; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .prow .dc.on.resp { background: #8f6ae0; color: #14101f; } }
 :root[data-theme="dark"] .prow .dc.on.resp { background: #8f6ae0; color: #14101f; }
 
 /* v463(2026-11-19 사용자 지시): 계약진행 줄 버튼 = 왼쪽 파랑, 오른쪽 녹색 */
@@ -1627,7 +1627,7 @@ button.copy-btn { font-family: inherit; cursor: pointer; margin: 0; box-shadow: 
 .sync-band .dot { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: currentColor; flex: none; }
 .sync-band small { display: block; opacity: .8; font-size: 11.5px; }
 :root[data-theme="dark"] .sync-band { background: #3a2f12; color: #ffd98a; border-color: #6b5420; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sync-band { background: #3a2f12; color: #ffd98a; border-color: #6b5420; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .sync-band { background: #3a2f12; color: #ffd98a; border-color: #6b5420; } }
 html.sync-lock #salesView [data-stg], html.sync-lock #salesView [data-arx], html.sync-lock #salesView .dc { opacity: .45; pointer-events: none; }
 
 /* v551 청구 탭 새 구조(메뉴 4개 + 칸 + 맨 아래 다운로드) */
@@ -1680,7 +1680,7 @@ html.sync-lock #salesView [data-stg], html.sync-lock #salesView [data-arx], html
 .cx-foot .go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .cx-foot .go[disabled] { background: var(--raised); color: var(--t3); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
 :root[data-theme="dark"] .cx-foot .go:not([disabled]) { color: var(--bg); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cx-foot .go:not([disabled]) { color: var(--bg); } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .cx-foot .go:not([disabled]) { color: var(--bg); } }
 
 /* v554 세일즈 > 자료 */
 .mt-bar { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; }
@@ -2369,7 +2369,7 @@ html.mode-newbie #salesSub [data-ssub]:not([data-ssub="prog"]) { display: none; 
 .mode-fab { border: 2px solid #2e9e6b; box-shadow: 0 0 10px rgba(46, 158, 107, .55), 0 6px 18px rgba(0,0,0,.3); }
 .mode-fab .mf-cur { color: #2e9e6b; }
 .mode-fab .mf-cur small { color: #2e9e6b; opacity: .8; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-fab { border-color: #4dffa6; box-shadow: 0 0 12px rgba(77, 255, 166, .6), 0 0 2px rgba(77, 255, 166, .9) inset; } :root:not([data-theme="light"]) .mode-fab .mf-cur, :root:not([data-theme="light"]) .mode-fab .mf-cur small { color: #4dffa6; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .mode-fab { border-color: #4dffa6; box-shadow: 0 0 12px rgba(77, 255, 166, .6), 0 0 2px rgba(77, 255, 166, .9) inset; } :root:not([data-theme="light"]) .mode-fab .mf-cur, :root:not([data-theme="light"]) .mode-fab .mf-cur small { color: #4dffa6; } }
 :root[data-theme="dark"] .mode-fab { border-color: #4dffa6; box-shadow: 0 0 12px rgba(77, 255, 166, .6), 0 0 2px rgba(77, 255, 166, .9) inset; }
 :root[data-theme="dark"] .mode-fab .mf-cur, :root[data-theme="dark"] .mode-fab .mf-cur small { color: #4dffa6; }
 /* v643(2026-11-27 사용자 지시): 내 손글씨 한 글자 칸 = 가로로 길지 않게 글자 크기에 맞춘 정사각 칸(가운데) */
@@ -2393,7 +2393,7 @@ html.is-pc #pageSearch .nb-join { opacity: .35; cursor: not-allowed; filter: gra
 .mode-fab .mf-cur .dot { background: #2e9e6b !important; box-shadow: 0 0 6px rgba(46, 158, 107, .8); }
 .mode-fab .mf-opt.on { background: #2e9e6b; color: #fff; }
 .mode-fab .mf-opt { border-bottom-color: rgba(46, 158, 107, .35); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-fab .mf-cur .dot { background: #4dffa6 !important; box-shadow: 0 0 6px rgba(77, 255, 166, .9); } :root:not([data-theme="light"]) .mode-fab .mf-opt.on { background: #4dffa6; color: #0b1a12; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .mode-fab .mf-cur .dot { background: #4dffa6 !important; box-shadow: 0 0 6px rgba(77, 255, 166, .9); } :root:not([data-theme="light"]) .mode-fab .mf-opt.on { background: #4dffa6; color: #0b1a12; } }
 :root[data-theme="dark"] .mode-fab .mf-cur .dot { background: #4dffa6 !important; box-shadow: 0 0 6px rgba(77, 255, 166, .9); }
 :root[data-theme="dark"] .mode-fab .mf-opt.on { background: #4dffa6; color: #0b1a12; }
 /* v645(2026-11-27 사용자 지시): 신입 모드에서는 아래 메뉴의 설정을 숨김 */
@@ -2562,7 +2562,7 @@ html.mode-newbie #pageSearch .nb-join { order: -1; }
 .mg-bar .in { max-width: 520px; margin: 0 auto; display: flex; gap: 6px; align-items: center; padding-right: 88px; }
 .mg-bar small { font-size: 12.5px; color: var(--t2); margin-right: auto; white-space: nowrap; }
 .mg-bar button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--t1); font: inherit; font-size: 13px; white-space: nowrap; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mg-st .mg-go, :root:not([data-theme="light"]) .mg-btns button.p { color: #0F1217; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .mg-st .mg-go, :root:not([data-theme="light"]) .mg-btns button.p { color: #0F1217; } }
 :root[data-theme="dark"] .mg-st .mg-go, :root[data-theme="dark"] .mg-btns button.p { color: #0F1217; }
 
 /* v671(2026-11-30 사용자 "펼친 화면에서 세일즈 화면을 위아래로 움직이면 아래 메뉴가 같이 올라오네"): 넓은 화면에서 옆으로 넘치는 줄이 있으면
@@ -2696,7 +2696,7 @@ html.mode-newbie #mainNav button[data-section="schedule"], html.mode-newbie #mai
 .nbs-fin { background: rgba(217,119,87,.10); border: 1px solid rgba(217,119,87,.35); border-radius: 10px; padding: 10px; }
 .nbs-fin b { display: block; color: #c4643f; font-size: 13px; margin-bottom: 4px; }
 .nbs-when { margin: 8px 0 0; font-size: 11px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nbs-st.b, :root:not([data-theme="light"]) .nbs-vd.o { color: #7aa8ff; } :root:not([data-theme="light"]) .nbs-st.c, :root:not([data-theme="light"]) .nbs-fin b { color: #e08a6a; } :root:not([data-theme="light"]) .nbs-st.g, :root:not([data-theme="light"]) .nbs-tb .hv, :root:not([data-theme="light"]) .nbs-h b.hv { color: #4cc07e; } :root:not([data-theme="light"]) .nbs-vd.w { color: #e8b04e; } :root:not([data-theme="light"]) .nbs-tb .hl, :root:not([data-theme="light"]) .nbs-bt.r, :root:not([data-theme="light"]) .nbs-h b.hl { color: #f0625a; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .nbs-st.b, :root:not([data-theme="light"]) .nbs-vd.o { color: #7aa8ff; } :root:not([data-theme="light"]) .nbs-st.c, :root:not([data-theme="light"]) .nbs-fin b { color: #e08a6a; } :root:not([data-theme="light"]) .nbs-st.g, :root:not([data-theme="light"]) .nbs-tb .hv, :root:not([data-theme="light"]) .nbs-h b.hv { color: #4cc07e; } :root:not([data-theme="light"]) .nbs-vd.w { color: #e8b04e; } :root:not([data-theme="light"]) .nbs-tb .hl, :root:not([data-theme="light"]) .nbs-bt.r, :root:not([data-theme="light"]) .nbs-h b.hl { color: #f0625a; } }
 :root[data-theme="dark"] .nbs-st.b, :root[data-theme="dark"] .nbs-vd.o { color: #7aa8ff; }
 :root[data-theme="dark"] .nbs-st.c, :root[data-theme="dark"] .nbs-fin b { color: #e08a6a; }
 :root[data-theme="dark"] .nbs-st.g, :root[data-theme="dark"] .nbs-tb .hv, :root[data-theme="dark"] .nbs-h b.hv { color: #4cc07e; }
@@ -2778,7 +2778,7 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 /* v722: 계약진행 [분석보기] · 고객 분석 탭(신입 분석 화면 모양) */
 #salesView .sline.l1 .ar-btn.an { color: #c4643f; border-color: rgba(217,119,87,.6); background: rgba(217,119,87,.08); margin-right: 4px; }
 :root[data-theme="dark"] #salesView .sline.l1 .ar-btn.an { color: #e08a6a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #salesView .sline.l1 .ar-btn.an { color: #e08a6a; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) #salesView .sline.l1 .ar-btn.an { color: #e08a6a; } }
 #tabBody .an-tab { padding-top: 0; }
 #tabBody .an-tab > .cov:first-child, #tabBody .an-tab > .nbs-h:first-child { margin-top: 4px; }
 #tabBody .an-f { border-top: 1px solid var(--line); }
@@ -3056,7 +3056,7 @@ html.is-pc .join-sms-btn:disabled, html.is-pc [data-joinsms]:disabled { opacity:
 .mode-tb .mf-opt.on { background: #2e9e6b; color: #fff; font-weight: 600; }
 :root[data-theme="dark"] .mode-tb .mf-cur { border-color: #4dffa6; color: #4dffa6; background: rgba(77, 255, 166, .1); }
 :root[data-theme="dark"] .mode-tb .mf-opt.on { background: #4dffa6; color: #0b1a12; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-tb .mf-cur { border-color: #4dffa6; color: #4dffa6; background: rgba(77, 255, 166, .1); } :root:not([data-theme="light"]) .mode-tb .mf-opt.on { background: #4dffa6; color: #0b1a12; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .mode-tb .mf-cur { border-color: #4dffa6; color: #4dffa6; background: rgba(77, 255, 166, .1); } :root:not([data-theme="light"]) .mode-tb .mf-opt.on { background: #4dffa6; color: #0b1a12; } }
 html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !important; }
 .mode-tb .mf-cur { padding: 0 6px 0 8px; font-size: 12px; }
 .topbar:has(.mode-tb) .top-search { min-width: 64px; }
@@ -3069,7 +3069,7 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 .rb-fld .rb-gu { flex: 0 0 96px; }
 /* v786 모드: 새로고침 왼쪽 초록 글자만 */
 .mode-tb .mf-cur, :root[data-theme="dark"] .mode-tb .mf-cur { border: 0; background: none; padding: 0 4px; height: 30px; font-size: 13px; font-weight: 600; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-tb .mf-cur { border: 0; background: none; } }
+@media all { /* v806: 늘 다크(예전 prefers-color-scheme: dark) */ :root:not([data-theme="light"]) .mode-tb .mf-cur { border: 0; background: none; } }
 .mode-tb .mt-menu { right: auto; left: 0; transform-origin: top left; }
 /* v787 제목 '신한FC / 페이지' */
 #title .tb-app { color: var(--t3); font-weight: 500; }
@@ -3083,3 +3083,9 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 /* v795: 회사 테마 문구 카드 */
 #cmTplCard .fco-sel { margin-bottom: 8px; }
 #cmTplCard .cm-tpl-n { margin-right: auto; color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; align-self: center; }
+/* v806: 속도 기록 표 */
+#perfCard .perf-wrap { overflow-x: auto; }
+.perf-tb { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.perf-tb th, .perf-tb td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.perf-tb th:first-child, .perf-tb td:first-child { text-align: left; }
+.perf-tb th { color: var(--t3); font-weight: 500; }
