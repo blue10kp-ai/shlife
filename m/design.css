@@ -2959,3 +2959,8 @@ html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joins
 #searchOpts.sb-bar #bsOpt.on { border-color: #d9534f; color: #d9534f; font-weight: 600; }
 #searchOpts.sb-bar .intro-open { color: var(--accent, #2b6cb0); font-weight: 600; }
 html:not(.mode-newbie) #pageSearch .nb-join { display: none !important; }
+
+/* v775: PC의 폰 전용 버튼 = 흐리게(투명)·금지 커서 없이, 색만 빼고(회색) 반응 없음 */
+html.is-pc .act-btn[href^="tel:"], html.is-pc .act-btn[href^="sms:"], html.is-pc .ev-act[href^="tel:"], html.is-pc .ev-act[href^="sms:"], html.is-pc .file-actions a[href^="tel:"], html.is-pc .file-actions a[href^="sms:"], html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joinsms], html.is-pc .join-go, html.is-pc #searchOpts .sb-sms, html.is-pc [data-nb-act="joinsms"], html.is-pc a[href^="sms:"], html.is-pc #pageSearch .nb-join { opacity: 1 !important; cursor: default !important; filter: grayscale(1) !important; }
+html.is-pc #searchOpts.sb-bar .sb-join, html.is-pc .join-sms-btn, html.is-pc [data-joinsms] { color: var(--t2) !important; border-color: var(--line) !important; }
+html.is-pc .join-sms-btn:disabled, html.is-pc [data-joinsms]:disabled { opacity: 1 !important; }
