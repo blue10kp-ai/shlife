@@ -3065,3 +3065,5 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 .cm-sb.cm-off { border-color: var(--line); color: var(--t3); cursor: default; }
 .cm-seg { justify-content: flex-start; }
 .cm-seg .cm-tab { flex: none; min-width: 92px; padding: 0 14px; }
+.cm-seg { align-items: center; } .cm-seg .fco-sel { height: 34px; flex: none; }
+.rb-fld .rb-gu { flex: 0 0 96px; }
