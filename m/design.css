@@ -3071,3 +3071,6 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 .mode-tb .mf-cur, :root[data-theme="dark"] .mode-tb .mf-cur { border: 0; background: none; padding: 0 4px; height: 30px; font-size: 13px; font-weight: 600; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-tb .mf-cur { border: 0; background: none; } }
 .mode-tb .mt-menu { right: auto; left: 0; transform-origin: top left; }
+/* v787 제목 '신한FC / 페이지' */
+#title .tb-app { color: var(--t3); font-weight: 500; }
+#title .tb-sep { color: var(--t3); font-weight: 400; margin: 0 6px; }
