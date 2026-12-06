@@ -3045,3 +3045,18 @@ html.is-pc .join-sms-btn:disabled, html.is-pc [data-joinsms]:disabled { opacity:
 .cm-foot { position: sticky; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-right: 96px; }
 .cm-foot span { flex: 1; font-size: 13px; color: var(--t2); }
 .cm-foot .primary { height: 36px; padding: 0 16px; font-size: 13.5px; }
+/* v780 모드 버튼: 위쪽 바(새로고침과 전원 사이) 초록 버튼 + 아래로 펼침, 관리자만 */
+.mode-tb { position: relative; flex: none; display: flex; align-items: center; margin: 0 2px; }
+.mode-tb .mf-cur { height: 30px; padding: 0 8px 0 10px; border: 1.5px solid #2e9e6b; border-radius: 15px; background: rgba(46, 158, 107, .12); color: #2e9e6b; font: inherit; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+.mode-tb .mt-car { font-size: 10px; }
+.mode-tb .mt-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 2600; min-width: 132px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); overflow: hidden; display: flex; flex-direction: column; animation: mtDown .16s ease-out; transform-origin: top right; }
+@keyframes mtDown { from { opacity: 0; transform: translateY(-6px) scaleY(.9); } to { opacity: 1; transform: none; } }
+.mode-tb .mf-opt { height: 44px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--t1); font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.mode-tb .mf-opt:first-child { border-top: 0; }
+.mode-tb .mf-opt.on { background: #2e9e6b; color: #fff; font-weight: 600; }
+:root[data-theme="dark"] .mode-tb .mf-cur { border-color: #4dffa6; color: #4dffa6; background: rgba(77, 255, 166, .1); }
+:root[data-theme="dark"] .mode-tb .mf-opt.on { background: #4dffa6; color: #0b1a12; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode-tb .mf-cur { border-color: #4dffa6; color: #4dffa6; background: rgba(77, 255, 166, .1); } :root:not([data-theme="light"]) .mode-tb .mf-opt.on { background: #4dffa6; color: #0b1a12; } }
+html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !important; }
+.mode-tb .mf-cur { padding: 0 6px 0 8px; font-size: 12px; }
+.topbar:has(.mode-tb) .top-search { min-width: 64px; }
