@@ -3080,3 +3080,6 @@ html[data-view="loginView"] .mode-tb, html.jh-open .mode-tb { display: none !imp
 #msgView, #msgView .cm-seg, #msgView .cm-top { min-width: 0; max-width: 100%; }
 /* v795: 고객문자 이름 누르면 고객 정보 */
 .cm-nmbtn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+/* v795: 회사 테마 문구 카드 */
+#cmTplCard .fco-sel { margin-bottom: 8px; }
+#cmTplCard .cm-tpl-n { margin-right: auto; color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; align-self: center; }
