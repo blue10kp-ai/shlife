@@ -10620,10 +10620,10 @@
     CM.view = "list";
     const today = new Date(), auto = [...CM_AUTO, ...CM_DATE].reduce((s, [k]) => s + unsent(k), 0);
     const row = (n, k, l, s, q) => { const c = (all[k] || []).length, u = unsent(k); return `<button type="button" class="cm-th" data-cm-th="${esc(k)}"><span class="cm-n">${n}</span><span class="cm-t"><b>${esc(l)}${q ? ` <span class="cm-q">· ${q}</span>` : ""}</b><small>${esc(s)}</small></span><span class="cm-cnt${u ? " on" : ""}">${u < c ? u + "/" + c : c}</span><span class="cm-chev">›</span></button>`; };
-    const seg = `<div class="cm-tabs cm-seg">${CM_PAGES.map(([v, l]) => `<button type="button" class="cm-tab${CM.page === v ? " on" : ""}" data-cm-page="${v}" aria-pressed="${CM.page === v}">${l}</button>`).join("")}<span class="cm-sp"></span>${fcSel}</div>`; // v784: 사용자(FC) 선택은 테마 버튼 줄 맨 오른쪽
+    const seg = `<div class="cm-tabs cm-seg">${CM_PAGES.map(([v, l]) => `<button type="button" class="cm-tab${CM.page === v ? " on" : ""}" data-cm-page="${v}" aria-pressed="${CM.page === v}">${l}</button>`).join("")}</div>`; // v791: 사용자(FC) 선택은 윗줄(‹ 고객) 오른쪽
     const testBox = `<div class="cm-box">${row("", "team", "팀원 시험", "팀원에게 시험 문자 · 모든 테마 시험 보내기")}</div>`;
     if (CM.page === "pers") {
-      box.innerHTML = `<div class="cm-top"><button type="button" class="ev-edit org-back-btn" data-cm-back aria-label="고객으로">‹ 고객</button></div>${seg}${CM_LIVE ? "" : `<p class="hint cm-empty">시작 전 · 지금은 팀원 시험 문자만 보낼 수 있습니다</p>`}
+      box.innerHTML = `<div class="cm-top"><button type="button" class="ev-edit org-back-btn" data-cm-back aria-label="고객으로">‹ 고객</button><span class="cm-sp"></span>${fcSel}</div>${seg}${CM_LIVE ? "" : `<p class="hint cm-empty">시작 전 · 지금은 팀원 시험 문자만 보낼 수 있습니다</p>`}
       <div class="cm-sec"><span>생일·명절 · 계약고객</span></div>
       <div class="cm-box">${CM_DATE.map(([k, l, s]) => row("", k, l, s)).join("")}</div>
       <div class="cm-sec"><span>직접 만든 테마</span><button type="button" class="link-btn" data-cm-new>+ 새 테마</button></div>
@@ -10633,7 +10633,7 @@
       if (CM.newOpen) { const i = $("cmNewName"); if (i) i.focus(); }
       return;
     }
-    box.innerHTML = `<div class="cm-top"><button type="button" class="ev-edit org-back-btn" data-cm-back aria-label="고객으로">‹ 고객</button></div>${seg}
+    box.innerHTML = `<div class="cm-top"><button type="button" class="ev-edit org-back-btn" data-cm-back aria-label="고객으로">‹ 고객</button><span class="cm-sp"></span>${fcSel}</div>${seg}
       <div class="cm-sec"><span>${CM_LIVE ? `오늘 보낼 사람 <b>${auto}명</b> · ${cmMd(today)}` : `시작 전 · 지금은 팀원 시험 문자만 보낼 수 있습니다`}</span></div>
       <div class="cm-sec"><span>자동 테마 · 계약일 기준</span></div>
       <div class="cm-box">${CM_AUTO.map(([k, l, s], i) => row(i + 1, k, l, s, k === "d90" ? "상품 확인" : "")).join("")}</div>
