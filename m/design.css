@@ -2949,8 +2949,8 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .ptr.ready { color: var(--accent); }
 .ptr.spin svg { animation: tabrf 1s linear infinite; }
 
-/* v769(2026-12-06 사용자 "전화나 문자와 같이 핸드폰에서만 가능한 기능은 핸드폰에서만 나오게, 가입설계동의 버튼도"): 진짜 PC에서는 흐리게가 아니라 아예 숨김 */
-html.is-pc .act-btn[href^="tel:"], html.is-pc .act-btn[href^="sms:"], html.is-pc .ev-act[href^="tel:"], html.is-pc .ev-act[href^="sms:"], html.is-pc .file-actions a[href^="tel:"], html.is-pc .file-actions a[href^="sms:"], html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joinsms], html.is-pc .join-go, html.is-pc #pageSearch .nb-join, html.is-pc [data-nb-act="joinsms"] { display: none !important; }
+/* v773(2026-12-06 사용자 "PC에서도 보이게 하는데 비활성화되게. 실 기능은 폰, 디자인은 노트북에서 봐야"): v769 숨김 → PC에서는 보이되 흐리게·눌러도 안 됨(클릭은 app.js가 막음) */
+html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joinsms], html.is-pc .join-go, html.is-pc #searchOpts .sb-sms, html.is-pc [data-nb-act="joinsms"], html.is-pc a[href^="sms:"], html.is-pc a[href^="tel:"].act-btn { opacity: .35; cursor: not-allowed; filter: grayscale(1); }
 
 /* v771 고객 화면 아래 줄: 가운데 정렬, 가입설계동의·개자식·소개찾기·문자보내기 */
 #searchOpts.sb-bar, .rh #searchOpts.sb-bar { justify-content: center; flex-wrap: nowrap; }
@@ -2959,4 +2959,3 @@ html.is-pc .act-btn[href^="tel:"], html.is-pc .act-btn[href^="sms:"], html.is-pc
 #searchOpts.sb-bar #bsOpt.on { border-color: #d9534f; color: #d9534f; font-weight: 600; }
 #searchOpts.sb-bar .intro-open { color: var(--accent, #2b6cb0); font-weight: 600; }
 html:not(.mode-newbie) #pageSearch .nb-join { display: none !important; }
-html.is-pc #searchOpts .sb-sms { display: none !important; }
