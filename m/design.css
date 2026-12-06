@@ -2996,3 +2996,52 @@ html.is-pc .join-sms-btn:disabled, html.is-pc [data-joinsms]:disabled { opacity:
 .cm-sb { flex: none; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); background: var(--surface); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; }
 .cm-sent { font-size: 12px; color: var(--t3); text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .cm-sb.again { border-color: var(--line); color: var(--t2); font-weight: 500; height: 28px; padding: 0 10px; font-size: 12px; margin-top: 2px; }
+
+/* v778(2026-12-06 사용자 "뒤로 가기 버튼은 다른 페이지와 동일하게 통일, 다른 페이지도"): 모든 ‹ 뒤로 버튼 = 위쪽 고객 정보 버튼과 같은 모양 */
+.back-btn, .org-back-btn, .org-back .org-back-btn, .tm-bar .org-back-btn, .org-top .org-top-sp.l .org-back-btn, #msgView .org-back-btn { height: 32px; padding: 0 12px 0 8px; margin-left: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--t2); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; flex: none; }
+.back-btn .chev-l { font-size: 20px; line-height: 1; }
+/* v779 고객문자 테마 */
+.cm-top { align-items: center; gap: 8px; }
+.cm-sp { flex: 1; }
+.cm-top .fco-sel { height: 32px; }
+.cm-sec { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--t3); padding: 0 2px; }
+.cm-sec b { color: var(--t1); font-weight: 600; }
+.cm-sec .link-btn { font-size: 12.5px; color: var(--accent); font-weight: 500; }
+.cm-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cm-th { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--t1); font: inherit; text-align: left; cursor: pointer; }
+.cm-th:first-child { border-top: 0; }
+.cm-n { width: 20px; flex: none; text-align: right; color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cm-t b { font-size: 13.5px; font-weight: 500; }
+.cm-t small { color: var(--t3); font-size: 11.5px; }
+.cm-q { color: #E0A458; font-size: 11px; font-weight: 500; }
+.cm-cnt { flex: none; font-size: 12.5px; color: var(--t3); font-variant-numeric: tabular-nums; }
+.cm-cnt.on { color: var(--accent); font-weight: 600; }
+.cm-chev { color: var(--t3); }
+.cm-empty { padding: 0 2px; font-size: 12px; }
+.cm-new { display: flex; gap: 8px; }
+.cm-in { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t1); font: inherit; font-size: 13px; padding: 0 12px; }
+.cm-new .primary { height: 36px; padding: 0 14px; font-size: 13px; }
+.cm-h2 { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.cm-h2 b { font-size: 15px; font-weight: 600; color: var(--t1); }
+.cm-h2 small { font-size: 12px; color: var(--t3); }
+.cm-tag { font-size: 10.5px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--t2); margin-right: 4px; }
+.cm-nm small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+.cm-lag { font-style: normal; color: #E0A458; }
+.cm-none { flex: none; font-size: 12px; color: var(--t3); }
+.cm-del { display: flex; justify-content: center; }
+.cm-del .link-btn { font-size: 12px; color: var(--t3); }
+.cm-tabs { display: flex; gap: 6px; }
+.cm-tab { flex: 1; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--t2); font: inherit; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.cm-tab b { font-weight: 500; font-size: 11.5px; color: var(--t3); font-variant-numeric: tabular-nums; }
+.cm-tab.on { border-color: var(--accent); color: var(--accent); background: var(--accent-weak); font-weight: 600; }
+.cm-tab.on b { color: var(--accent); }
+.cm-pk { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; color: var(--t1); cursor: pointer; padding: 6px 12px; }
+.cm-pk:first-child { border-top: 0; }
+.cm-pn { display: block; font-weight: 600; font-size: 14px; }
+.cm-pn small { display: inline; font-weight: 400; font-size: 11.5px; color: var(--t3); }
+.cm-ck { width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 6px; border: 1.5px solid var(--t3); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.cm-ck.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.cm-foot { position: sticky; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-right: 96px; }
+.cm-foot span { flex: 1; font-size: 13px; color: var(--t2); }
+.cm-foot .primary { height: 36px; padding: 0 16px; font-size: 13.5px; }
