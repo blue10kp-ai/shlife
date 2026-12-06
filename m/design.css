@@ -2754,7 +2754,7 @@ html.jh-open, html.jh-open body { overflow: hidden; }
 html.jh-open .mode-fab, html.jh-open #modeFab { display: none !important; }
 
 /* v712(2026-12-02 사용자 지시 "m 버전을 pc 버전으로… 가로폭 제한을 더 많이 늘려줘"): PC에서는 본문 폭 640 → 1040px (폰은 그대로) */
-html.is-pc main { max-width: 1040px; }
+main { max-width: 1040px; } /* v768: 넓은 화면 기본(모든 기기) — 좁은 폰은 화면 폭 그대로 */
 
 /* v715: PC 모드 띠(신입·FC 모드처럼 위쪽에 표시) */
 .mode-band.pc { background: #5b8def; }
@@ -2948,3 +2948,6 @@ html.mode-pc .mode-band { height: calc(env(safe-area-inset-top, 0px) + 16px); pa
 .ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 60px); left: 50%; z-index: 50; width: 36px; height: 36px; margin-top: -36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--t3); box-shadow: 0 2px 8px rgba(0,0,0,.15); opacity: 0; transform: translate(-50%, 0); pointer-events: none; transition: opacity .15s; }
 .ptr.ready { color: var(--accent); }
 .ptr.spin svg { animation: tabrf 1s linear infinite; }
+
+/* v769(2026-12-06 사용자 "전화나 문자와 같이 핸드폰에서만 가능한 기능은 핸드폰에서만 나오게, 가입설계동의 버튼도"): 진짜 PC에서는 흐리게가 아니라 아예 숨김 */
+html.is-pc .act-btn[href^="tel:"], html.is-pc .act-btn[href^="sms:"], html.is-pc .ev-act[href^="tel:"], html.is-pc .ev-act[href^="sms:"], html.is-pc .file-actions a[href^="tel:"], html.is-pc .file-actions a[href^="sms:"], html.is-pc .sbtn[data-contact], html.is-pc .join-sms-btn, html.is-pc [data-joinsms], html.is-pc .join-go, html.is-pc #pageSearch .nb-join, html.is-pc [data-nb-act="joinsms"] { display: none !important; }
