@@ -10583,10 +10583,10 @@
   const CM_PAGES = [["auto", "회사 테마"], ["pers", "개인 테마"]]; // v793: 회사 테마 먼저(사용자 지시) // v783: 페이지 버튼(나중에 더 넣을 수 있게 왼쪽부터 같은 폭으로 채움)
   const CM = { page: "auto", view: "list", theme: "", edit: false, fc: "", q: "", tab: "계약", pick: null, newOpen: false, data: null, cur: [] };
   const CM_AUTO = [
-    ["d1", "계약 다음날 인사·문의", "계약일 +1일"], ["eom", "계약한 달 마지막 날 감사", "계약월 말일"], ["d15", "증권 전달 방문 안내", "계약일 +15일"],
-    ["d90", "암 보장 개시 안내", "계약일 +90일"], ["m1", "보험금 청구 확인", "계약 1개월째"], ["m6", "궁금한 점 확인", "계약 6개월째"],
-    ["y1", "1주년 감사·보장 설명 방문", "계약 1년째"], ["y2", "2주년 청구 확인·보장 설명 방문", "계약 2년째"]];
-  const CM_DATE = [["birth", "생일 축하", "고객 생일 당일"], ["hol", "명절 인사", "설·추석 3일 전"]];
+    ["d1", "계약 다음날", "인사·문의"], ["eom", "계약월 말일", "감사"], ["d15", "계약 15일 후", "증권 전달 방문 안내"],
+    ["d90", "계약 91일 후", "암 보장 개시 안내"], ["m1", "계약 1개월", "보험금 청구 확인"], ["m6", "계약 6개월", "궁금한 점 확인"],
+    ["y1", "계약 1년", "1주년 감사·보장 설명 방문"], ["y2", "계약 2년", "2주년 청구 확인·보장 설명 방문"]]; // v798(사용자 "계약 다음 날 이런 식으로"): 제목 = 보내는 때, 작은 글 = 내용
+  const CM_DATE = [["birth", "생일 당일", "생일 축하"], ["hol", "설·추석 3일 전", "명절 인사"]];
   const CM_DEF = {
     d1: "안녕하세요, {이름} 고객님 신한라이프 {FC명} 입니다.\n어제 바쁘신 중에서도 믿고 진행해 주셔서 감사합니다. 앞으로 보장 유지 청구까지 게으르지 않게 꼼꼼히 잘 챙기겠습니다.\n하루하루 좋은 날 되시고 좋은 인연 만들어 주셔서 감사합니다.\n- 항상 곁에 신한 {FC명}FC", // v788(2026-12-06 사용자 리더 창 "이렇게 1번 수정")
     eom: "{이름}님, 신한라이프 {FC명}입니다. 이번 달 저를 믿고 가입해 주셔서 다시 한번 감사드립니다.",
@@ -10608,7 +10608,7 @@
   const cmAddM = (d, n) => { const t = cmD(d.getFullYear(), d.getMonth() + n, 1), last = cmD(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d.getDate(), last)); return t; };
   const CM_DUE = {
     d1: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 1), eom: (c) => cmD(c.getFullYear(), c.getMonth() + 1, 0), d15: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 15),
-    d90: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 90), m1: (c) => cmAddM(c, 1), m6: (c) => cmAddM(c, 6), y1: (c) => cmAddM(c, 12), y2: (c) => cmAddM(c, 24)
+    d90: (c) => cmD(c.getFullYear(), c.getMonth(), c.getDate() + 91), // v798: 91일 후(사용자) m1: (c) => cmAddM(c, 1), m6: (c) => cmAddM(c, 6), y1: (c) => cmAddM(c, 12), y2: (c) => cmAddM(c, 24)
   };
   // v785: 음력 월일 → 그 해 양력 날짜(윤달 아닌 달 기준, 브라우저 음력 달력 사용). 못 찾으면 null
   const cmLunar = (y, m, d) => { try { const f = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric" }); for (let t = cmD(y, 0, 1); t.getFullYear() === y; t = cmD(y, t.getMonth(), t.getDate() + 1)) { const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, x.value])); if (String(p.month) === String(m) && +p.day === d) return t; } } catch (e) { /* 음력 달력 없음 */ } return null; };
