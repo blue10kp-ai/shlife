@@ -3454,3 +3454,6 @@ html.embed .sched-fab { right: 104px; } /* 말만해요 버튼 자리 비움 */
 html.sq-live .sched-qa { right: 84px; }
 html.embed.sq-live .sched-qa { right: 172px; }
 html.tt-sheet .sched-fab { display: none; }
+/* v868 넓은 화면에서 오른쪽 30분 칸이 너무 넓던 것 — 최대 110px(폰은 그대로 24%) */
+.tt-main { right: calc(min(24%, 116px) + 38px); }
+.tt-slots { width: min(calc(24% - 6px), 110px); }
