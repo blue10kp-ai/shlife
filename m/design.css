@@ -3444,3 +3444,13 @@ html.split-sched.sched-full #scheduleView .sched-head .sched-top { margin-left: 
 /* v865 일정 카드 창: 수정 중 시간 줄은 창 맨 위에 붙음(바깥 화면 기준 56px 내려 붙던 것), 창이 열린 동안 뒤 화면 스크롤 막음 */
 #dayList.tt-cards .ev-card.editing .ev-top { top: -8px; }
 html.tt-sheet, html.tt-sheet body { overflow: hidden; overscroll-behavior: none; }
+
+/* v867 떠 있는 마이크: 입력 줄은 듣는 동안(sq-live)만 보이고 줄 안 마이크·확인은 숨김 */
+html:not(.sq-live) #schedQa { display: none; }
+#schedQa .sq-mic, #schedQa .sq-go { display: none; }
+.sched-fab { position: fixed; right: 16px; bottom: calc(var(--navh, 60px) + 16px); z-index: 8; width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: var(--t1); color: var(--bg); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); font-size: 13px; font-weight: 600; }
+.sched-fab.rec { background: #e5484d; color: #fff; }
+html.embed .sched-fab { right: 104px; } /* 말만해요 버튼 자리 비움 */
+html.sq-live .sched-qa { right: 84px; }
+html.embed.sq-live .sched-qa { right: 172px; }
+html.tt-sheet .sched-fab { display: none; }
