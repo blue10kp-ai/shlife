@@ -3468,3 +3468,6 @@ html.tt-sheet .sched-fab { display: none; }
 .cm-tl .cm-ck { width: 16px; height: 16px; border-radius: 5px; font-size: 10px; }
 .cm-tn { font-size: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
 .cm-cb { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 36px; margin: 0 -2px 0 -4px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+/* v875: 시간표 영업일정 사이 거리·시간 */
+.tt-leg { position: absolute; left: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; white-space: nowrap; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--t2); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.tt-leg.late { color: #e35d5d; border-color: rgba(227,93,93,.45); }
