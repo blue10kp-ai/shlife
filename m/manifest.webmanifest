@@ -3,7 +3,7 @@
   "short_name": "신한FC",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#0F1217",
   "theme_color": "#171B22",
   "icons": [

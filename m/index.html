@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="신한FC">
   <title>신한FC</title>
-  <link rel="manifest" href="manifest.webmanifest?v=8">
+  <link rel="manifest" href="manifest.webmanifest?v=9">
   <link rel="icon" href="favicon.png?v=4" type="image/png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
   <link rel="stylesheet" href="style.css?v=151">
@@ -22,12 +22,20 @@
   <script defer src="datepick.js?v=2"></script>
   <script defer src="calcust.js?v=2"></script>
   <script defer src="claudeai.js?v=1"></script>
-  <script defer src="app.js?v=889"></script>
+  <script defer src="app.js?v=891"></script>
   <link rel="stylesheet" href="tokens.css?v=118">
-  <link rel="stylesheet" href="design.css?v=598">
+  <link rel="stylesheet" href="design.css?v=599">
   <!-- v806(1-3): 늘 다크 — CSS 다크 블록이 늘 적용되어 시작 때 규칙 훑기 없음 -->
 </head>
 <body>
+  <script>/* v891 안드로이드 전체화면(홈 화면 설치)일 때 시계 줄이 숨으므로 머리글을 맨 위로 (2026-12-10 사용자 지시, app/_공통/안드로이드전체화면.md) */
+  try{(function(){var de=document.documentElement;if(!/Android/i.test(navigator.userAgent)||/[?&]embed=1/.test(location.search))return;
+    var inst=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+    var mark=function(){de.classList.toggle('andfs',matchMedia('(display-mode: fullscreen)').matches||!!document.fullscreenElement)};mark();
+    if(!inst||!de.requestFullscreen)return;
+    var go=function(){if(!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches){de.requestFullscreen({navigationUI:'hide'}).catch(function(){})}};
+    document.addEventListener('click',go,true);document.addEventListener('fullscreenchange',mark);
+  })()}catch(e){}</script>
   <header class="topbar">
     <button id="backBtn" class="back-btn" hidden aria-label="뒤로 가기"><span class="chev-l">‹</span><span id="backLabel">고객 정보</span></button>
     <div class="tb-title"><h1 id="title">고객</h1></div>
