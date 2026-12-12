@@ -3649,3 +3649,11 @@ html.tt-sheet .sched-fab { display: none; }
 .tv-pays span { top: 19px; color: var(--t2); }
 .tv-pays span.on { color: var(--ok); font-weight: 600; }
 .tv-sc + .tv-rr { border-top: 0; }
+/* v923: RTS 예상 지원금 표 */
+.tv-pt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tv-pt th { font-size: 10.5px; color: var(--t3); font-weight: 400; text-align: right; padding: 0 4px 6px; }
+.tv-pt th:first-child, .tv-pt th:nth-child(2), .tv-pt td:first-child, .tv-pt td:nth-child(2) { text-align: left; }
+.tv-pt td { text-align: right; padding: 6px 4px; border-top: 1px solid var(--line); }
+.tv-pt td.mu { font-size: 11px; color: var(--t3); }
+.tv-pt td.t { font-weight: 600; } .tv-pt td.t.ok { color: var(--ok); }
+.tv-pt tfoot td { font-weight: 600; border-top: 1px solid var(--t3); }
