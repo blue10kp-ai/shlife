@@ -3585,7 +3585,7 @@ html.tt-sheet .sched-fab { display: none; }
 .dsh-p2.p3 > div:nth-child(2) { border-left: 1px solid var(--line); }
 /* v914: 팀관리 그림·표 */
 .tv .ts-cap { color: var(--t3); font-size: 11.5px; margin: 0 0 8px; }
-.tv-rr { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.tv-rr { display: grid; grid-template-columns: 64px 1fr 65px 44px; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .tv-rr:first-of-type, .tv .ts-cap + .tv-rr { border-top: 0; }
 .tv-rr .nm { font-size: 13.5px; font-weight: 500; min-width: 0; }
 .tv-rr .nm small { display: block; color: var(--t3); font-size: 10.5px; font-weight: 400; }
@@ -3639,3 +3639,13 @@ html.tt-sheet .sched-fab { display: none; }
 .tv-amt b { display: block; font-size: 15px; font-weight: 600; color: var(--t3); font-variant-numeric: tabular-nums; }
 .tv-amt.ok b { color: var(--ok); }
 .tv-amt small { font-size: 9.5px; color: var(--t3); }
+/* v922: RTS 구간 위(CANP)·아래(지원금) */
+.tv-rr.tv-sc { padding: 0 0 2px; border-top: 0; }
+.tv-cut { position: relative; height: 14px; }
+.tv-cut span, .tv-pays span { position: absolute; transform: translateX(-50%); font-size: 9.5px; color: var(--t3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tv-cut span.e, .tv-pays span.e { transform: translateX(-100%); }
+.tv-rr:has(.tv-pays) { padding-bottom: 6px; }
+.tv-rr .tv-bar { margin-bottom: 14px; }
+.tv-pays span { top: 19px; color: var(--t2); }
+.tv-pays span.on { color: var(--ok); font-weight: 600; }
+.tv-sc + .tv-rr { border-top: 0; }
