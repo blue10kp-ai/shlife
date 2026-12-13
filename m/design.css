@@ -3659,3 +3659,33 @@ html.tt-sheet .sched-fab { display: none; }
 .tv-pt tfoot td { font-weight: 600; border-top: 1px solid var(--t3); }
 /* v924: 예상 지원금 표 — 머리글 가운데, 이름·구분 가운데 */
 .tv-pt th, .tv-pt th:first-child, .tv-pt th:nth-child(2), .tv-pt td:first-child, .tv-pt td:nth-child(2) { text-align: center; }
+/* v925: '또는' 두 조건을 한 묶음 테두리로 */
+.tv-orp { border: 1px solid var(--line); border-radius: 12px; padding: 6px 4px 6px; background: color-mix(in srgb, var(--t3) 6%, transparent); }
+.tv-orp .or { margin-top: -26px; color: var(--t2); }
+/* v925: RTS 지원금 안내 카드 */
+.tv-gd { display: grid; gap: 4px; font-size: 12px; margin-bottom: 10px; }
+.tv-gd > div { display: grid; grid-template-columns: 40px 1fr; gap: 8px; }
+.tv-gd .lb { color: var(--t3); font-size: 11px; }
+.tv-gt td { padding: 5px 4px; }
+.tv-gt td:first-child { text-align: left; font-size: 11.5px; color: var(--t2); white-space: nowrap; }
+.tv-gt th:first-child { text-align: left; }
+.tv-pt th, .tv-pt td { vertical-align: middle; } /* v925: 위아래 가운데 */
+/* v925: 안내 카드 본인·팀원 최소 */
+.tv-min { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--t3) 8%, transparent); }
+.tv-min .bad { color: var(--bad); } .tv-min .ok { color: var(--ok); } .tv-min .mu { color: var(--t3); } .tv-min b { font-weight: 600; margin-right: 4px; }
+/* v925: 내 RTS 원 그래프 */
+.tv-mr { display: grid; justify-items: center; gap: 4px; }
+.tv-mrs { width: 100%; max-width: 330px; height: auto; }
+.tv-mrs circle { fill: none; stroke-width: 14; stroke-linecap: round; }
+.tv-mrs .tr { stroke: color-mix(in srgb, var(--t3) 22%, transparent); }
+.tv-mrs .pg.ok { stroke: var(--ok); } .tv-mrs .pg.warn { stroke: var(--warn, #e0a040); } .tv-mrs .pg.bad { stroke: var(--bad); }
+.tv-mrs .tk { stroke: var(--t3); stroke-width: 1.5; } .tv-mrs .tk.got { stroke: var(--ok); }
+.tv-mrs text { fill: var(--t2); font-variant-numeric: tabular-nums; }
+.tv-mrs .cut { font-size: 10px; fill: var(--t3); } .tv-mrs .pay { font-size: 12.5px; font-weight: 600; } .tv-mrs .pay.got { fill: var(--t1, #e8e8e8); } .tv-mrs .pay.on { fill: var(--ok); }
+.tv-mrs .big { font-size: 26px; font-weight: 600; fill: var(--t1, #f0f0f0); } .tv-mrs .big.bad { fill: var(--bad); } .tv-mrs .lb { font-size: 11px; fill: var(--t3); }
+.tv-mrb { display: flex; align-items: center; gap: 14px; }
+.tv-mr .tv-pay { text-align: center; font-size: 12px; }
+.tv-kc { margin-top: 12px; }
+.tv-pt td.lo { color: var(--bad); } .tv-pt td.ok { color: var(--ok); } .tv-pt td.bad { color: var(--bad); }
+.tv-mr { display: flex !important; flex-direction: column; align-items: center; width: 100%; }
+.tv-mrs { width: 320px !important; max-width: 100%; flex: none; }
