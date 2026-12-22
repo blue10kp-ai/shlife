@@ -4,7 +4,7 @@
      const r = await ClaudeAI.ask({ app: "앱폴더명", prompt: "…" });            // r.text
      const r = await ClaudeAI.ask({ app, system, prompt, schema: {…} });       // r.data = JSON 결과
      const r = await ClaudeAI.ask({ app, messages: [{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:"…"}]}] });
-   옵션: model(claude-opus-5-5 기본 / claude-sonnet-5-5 / claude-haiku-5-5), maxTokens(기본 4096), effort(medium 기본), timeoutMs(기본 90초)
+   옵션: model(claude-opus-5-6 기본 / claude-sonnet-5-5 / claude-haiku-5-5), maxTokens(기본 4096), effort(medium 기본), timeoutMs(기본 90초)
    실패하면 Error를 던진다(err.message는 화면에 그대로 보여도 되는 한국어). 앱은 실패해도 멈추지 말고 직접 입력으로 넘어간다. */
 (function (g) {
   var RELAY = "https://onething-claude-relay.blue10kp.workers.dev";
