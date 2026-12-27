@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+    <meta name="theme-color" content="#171B22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="신한FC">
+  <title>신한FC</title>
+  <link rel="manifest" href="manifest.webmanifest?v=10">
+  <link rel="icon" href="favicon.png?v=4" type="image/png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+  <link rel="stylesheet" href="style.css?v=154">
+
+  <link rel="preconnect" href="https://www.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://accounts.google.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://oauth2.googleapis.com" crossorigin>
+
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <script defer src="config.js?v=121"></script>
+  <script defer src="datepick.js?v=2"></script>
+  <script defer src="calcust.js?v=2"></script>
+  <script defer src="claudeai.js?v=1"></script>
+  <script defer src="app.js?v=1003"></script>
+  <link rel="stylesheet" href="tokens.css?v=118">
+  <link rel="stylesheet" href="design.css?v=646">
+
+</head>
+<body>
+  <script>try{(function(){var SK=/^(checkbox|radio|button|submit|reset|file|hidden|range|color|image)$/i;var fix=function(el){if(el&&(el.tagName==="INPUT"&&!SK.test(el.type)||el.tagName==="TEXTAREA")&&!el.hasAttribute("autocomplete"))el.setAttribute("autocomplete","off")};var all=function(r){if(r.querySelectorAll)r.querySelectorAll("input,textarea").forEach(fix)};document.addEventListener("focusin",function(e){fix(e.target)},true);document.addEventListener("DOMContentLoaded",function(){all(document);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){fix(n);all(n)}})})}).observe(document.body,{childList:true,subtree:true})})})()}catch(e){}</script>
+  <header class="topbar">
+    <button id="backBtn" class="back-btn" hidden aria-label="뒤로 가기"><span class="chev-l">‹</span><span id="backLabel">고객 정보</span></button>
+    <div class="tb-title"><h1 id="title">고객</h1></div>
+    <form id="topSearch" class="top-search" hidden role="search">
+      <input id="q" type="search" placeholder="전체검색" autocomplete="off" enterkeyhint="search" aria-label="전체검색 (고객 이름·연락처·주소·메모·상담기록·일정)">
+      <button type="button" class="mic-btn top-mic" id="topMic" aria-label="음성으로 검색"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <ul id="recentList" class="recent" hidden></ul>
+    </form>
+    <button id="reloadBtn" class="text-btn icon-btn" hidden aria-label="새로고침" title="새로고침"><svg class="reload-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button id="pcViewBtn" class="text-btn icon-btn" hidden aria-label="PC·모바일 화면 바꾸기" title="PC·모바일 화면 바꾸기"></button>
+    <button id="logoutBtn" class="text-btn icon-btn" hidden aria-label="로그아웃" title="로그아웃"><svg class="power-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  </header>
+
+  <main>
+
+    <section id="loginView" class="view login" hidden>
+      <h1>신한FC</h1>
+      <p>나의 고객·일정·영업 도우미</p>
+      <div class="lm" id="lmsg"></div>
+      <button class="btn pri" id="loginBtn">Google 계정으로 로그인</button>
+      <button class="btn" id="loginOtherBtn" type="button" hidden>다른 계정으로 로그인</button>
+    </section>
+
+
+    <section id="scheduleView" class="view" hidden></section>
+
+
+    <section id="searchView" class="view" hidden>
+
+      <p id="scopeHint" class="hint"></p>
+
+      <div id="fcOpts" class="sopts fc-opts" role="group" aria-label="고객 FC" hidden></div>
+
+      <form id="pageSearch" class="card page-search" role="search">
+        <p class="hint">고객 이름·연락처·주소·미팅장소·증권번호로 고객을 검색하세요.</p>
+        <div class="search">
+          <input id="q2" type="search" placeholder="고객검색" autocomplete="off" enterkeyhint="search" aria-label="고객검색">
+          <button type="button" class="mic-btn page-mic" id="pageMic" aria-label="음성으로 검색"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button class="primary" type="submit">검색</button><button type="button" class="join-sms-btn nb-join" data-joinsms>가입설계동의</button><button type="button" class="nb-join nb-brf" data-brf>첫미팅</button>
+        </div>
+      </form>
+      <div id="searchOpts" class="sopts sb-bar" role="group" aria-label="고객 기능"><button type="button" class="join-sms-btn sb-join" data-joinsms>가입설계동의</button><button type="button" class="sb-brf" data-brf>첫미팅</button><button type="button" id="bsOpt" aria-pressed="false">개자식</button><button type="button" id="introBtn" class="intro-open">소개찾기</button><button type="button" id="cmOpen" class="sb-cm">고객문자</button></div>
+      <p id="searchStatus" class="hint"></p>
+      <ul id="results" class="list"></ul>
+      <p class="data-stamp"></p>
+    </section>
+
+
+    <section id="customerView" class="view" hidden>
+      <div class="cust-bar"><button type="button" id="docsUpBtn" class="edit-mini" data-docs-add>업로드</button><button type="button" id="editBtn" class="edit-mini">수정</button><button type="button" id="closeCust" class="edit-mini">닫기</button><span id="editBtns" class="edit-btns" hidden><button type="button" id="editCancel" class="edit-mini">취소</button><button type="button" id="editSave" class="edit-mini on">확인</button></span></div>
+      <div class="card cust-card">
+        <div class="cust-head">
+          <div class="avatar" id="avatar"></div>
+          <div class="cust-main">
+            <div class="name-row"><h2 id="custName"></h2><span id="custChurn" class="tag" hidden></span></div>
+            <div id="custSub" class="cust-sub"></div>
+          </div>
+        </div>
+        <div id="custTel" class="cust-tel" hidden></div>
+        <div id="custNote" class="cust-note" hidden></div>
+        <div id="photoMenu" class="photo-menu" hidden>
+          <button type="button" id="photoPick">사진 바꾸기</button>
+          <button type="button" id="photoDel" class="danger">사진 삭제</button>
+          <button type="button" id="photoMenuClose">취소</button>
+        </div>
+        <div id="gradeBtns" class="grade-btns" hidden></div>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+      </div>
+      <div class="tabs-row"><nav id="tabs" class="tabs"></nav><div id="stageAct" class="stage-act" hidden></div></div>
+      <div id="tabBody"></div>
+    </section>
+
+
+
+    <div id="salesSub" class="sales-sub" hidden><div class="seg"><button type="button" data-ssub="check" class="on">이달목표</button><button type="button" data-ssub="prog">계약진행</button><button type="button" data-ssub="route">동선관리</button><button type="button" data-ssub="material">보고서</button><button type="button" data-ssub="data">자료</button></div></div>
+    <section id="msgView" class="view" hidden></section>
+    <section id="salesView" class="view" hidden></section>
+    <section id="introView" class="view" hidden></section>
+    <section id="dashView" class="view" hidden></section>
+    <section id="teamView" class="view" hidden></section>
+
+    <section id="adminView" class="view" hidden>
+      <div id="adminBody"></div>
+      <p class="data-stamp"></p>
+      <p class="set-ver" id="setVer"></p>
+    </section>
+  </main>
+
+
+
+
+  <div id="floatSave" class="float-save" hidden><button type="button" class="secondary" id="fsHelp">설명서</button><button type="button" class="primary" id="fsSave" disabled>저장</button></div>
+  <nav id="mainNav" class="mainnav" hidden>
+    <button type="button" id="navAi" class="nav-ai" aria-label="AI" aria-expanded="false"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 L19 5.4 V11.2 C19 15.6 16.1 18.6 12 20.4 C7.9 18.6 5 15.6 5 11.2 V5.4 Z"/><path d="M8.4 13.6 L11 11 L13 12.8 L16.2 9.4"/><path d="M13.9 9.4 H16.2 V11.7"/></svg></span></button>
+    <button type="button" data-section="dash"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>대시보드</button>
+    <button type="button" data-section="schedule"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>일정</button>
+    <button type="button" data-section="customer"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>고객</button>
+    <button type="button" data-section="sales"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg></span>세일즈</button>
+    <button type="button" id="navJoin" class="nav-join"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>가입설계동의</button>
+    <button type="button" data-section="team" id="navTeam" hidden><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-5.5 6.5-5.5s6.5 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.6 3.5 2.3 3.5 5.2"/></svg></span><span id="navTeamLabel">팀관리</span></button>
+    <button type="button" data-section="admin" id="navAdmin" hidden><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span><span id="navAdminLabel">설정</span></button>
+  </nav>
+
+
+  <div id="aiScrim" class="ai-scrim" hidden></div>
+  <section id="aiSheet" class="ai-sheet" hidden role="dialog" aria-label="AI 도우미">
+    <div id="aiHead" class="ai-head">
+      <div class="ai-grab" aria-hidden="true"></div>
+    </div>
+    <div class="ai-body">
+      <p class="ai-q">무엇을 도와드릴까요?</p>
+      <button type="button" id="aiMic" class="ai-mic" aria-label="말로 입력"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <p class="ai-st">눌러서 말씀하세요</p>
+      <form id="aiForm" class="ai-form"><input id="aiInp" type="text" placeholder="말하거나 입력하세요" autocomplete="off" enterkeyhint="send" aria-label="AI 도우미에게 말하기"><button type="submit">보내기</button></form>
+      <div class="ai-chips" id="aiChips"><button type="button">홍길동 검색</button><button type="button">내일 오후 3시 홍길동 상담 일정 추가</button></div>
+      <div id="aiConfirm" class="ai-confirm" hidden></div>
+      <p id="aiMsg" class="ai-msg" hidden></p>
+    </div>
+  </section>
+
+
+  <div id="cropModal" class="modal" hidden>
+    <div class="modal-box">
+      <h3 class="sec-title">사진 위치·크기 맞추기</h3>
+      <p class="hint">사진을 끌어서 옮기고, 아래 막대(또는 두 손가락)로 크기를 조절하세요.</p>
+      <div id="cropView" class="crop-view"><img id="cropImg" alt="" draggable="false"></div>
+      <input id="cropZoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="사진 크기">
+      <p id="cropFace" class="hint crop-face" hidden aria-live="polite"></p>
+      <div class="file-actions">
+        <button type="button" class="secondary" id="cropCancel">취소</button>
+        <button type="button" class="primary" id="cropOk">적용</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="photoViewer" class="viewer" hidden><img id="photoViewerImg" alt="고객 사진"></div>
+
+  <div id="toast" class="toast" hidden></div>
+
+</body>
+</html>
